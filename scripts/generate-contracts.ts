@@ -1,5 +1,11 @@
 import { z } from "zod";
 import {
+  financeBeneficiarySchema,
+  financeBeneficiaryListSchema,
+  financeBeneficiaryReviewsSchema,
+  financeBeneficiaryProposalSchema,
+  financeBeneficiaryDecisionSchema,
+  financeBeneficiaryResultSchema,
   financeWorkspaceSchema,
   financeReadinessSchema,
   financeAccountingSchema,
@@ -320,6 +326,45 @@ const spec = {
   paths: {
     ...Object.fromEntries(
       [
+        [
+          "/finance/entities/{entityId}/beneficiaries",
+          {
+            get: read(
+              "Explicitly authorised private beneficiary register",
+              financeBeneficiaryListSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/beneficiaries/{id}",
+          {
+            get: read("Reviewed beneficiary profile", financeBeneficiarySchema),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/beneficiary-proposals",
+          {
+            get: read(
+              "Private beneficiary proposal history",
+              financeBeneficiaryReviewsSchema,
+            ),
+            post: write(
+              "Propose beneficiary profile or correction",
+              financeBeneficiaryProposalSchema,
+              financeBeneficiaryResultSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/beneficiary-proposals/{id}/decision",
+          {
+            post: write(
+              "Independent beneficiary profile decision",
+              financeBeneficiaryDecisionSchema,
+              financeBeneficiaryResultSchema,
+            ),
+          },
+        ],
         [
           "/finance/entities/{entityId}/reviews",
           {

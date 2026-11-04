@@ -64,3 +64,7 @@ This slice does not provide the planned checklist permission editor, templates, 
 ## Reviewed ledger capabilities
 
 Migrations 084�087 allow `workspace.read`, `accounting.read`, `accounting.manage`, `journal.prepare`, `journal.post`, and `period.close`. Every write capability requires both read actions. Existing memberships are unchanged: new actions require a fresh independently reviewed operator/checker request. Prepare and post can be assigned separately. A master reviewer currently shares `accounting.manage` with a proposer but must be a different identity. No generic HR role gains these capabilities. `access.manage` remains reserved and ungrantable here. [Ledger operations](finance-ledger.md) covers opening review, corrections and final close.
+
+## Beneficiary profile capabilities
+
+Migrations088-092 add beneficiaries.read and beneficiaries.manage to the explicit reviewed grant allowlist. Read requires workspace.read; manage requires workspace.read, accounting.read and beneficiaries.read. Existing memberships do not expand. Use a fresh operator/checker request and sign in again after access changes. Profile authority does not grant banking, document verification, payment execution or HR employee access. See [beneficiary operations](finance-beneficiaries.md).

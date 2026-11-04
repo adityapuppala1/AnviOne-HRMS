@@ -145,3 +145,15 @@
     grid-template-columns: 1fr;
   }
 }
+
+dl.finance-profile-values {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.finance-profile-values dt {
+  font-weight: 600;
+  margin-top: 0.5rem;
+}
+.finance-profile-values dd {
+  margin: 0;
+}

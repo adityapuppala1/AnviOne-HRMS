@@ -3365,3 +3365,5 @@ export * from "./finance-accounting";
 export * from "./finance-review";
 export * from "./finance-ledger";
 export * from "./finance-money";
+
+export * from "./finance-beneficiaries";

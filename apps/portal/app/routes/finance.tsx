@@ -4,6 +4,7 @@ import { useWorkspace } from "./workspace";
 import { useFinanceWorkspace, useFinanceReadiness } from "../lib/finance-api";
 import { financeCopy as text } from "../lib/copy/finance";
 import "./finance.css";
+import { Beneficiaries } from "./finance-beneficiaries";
 import { AccountingSetup } from "./finance-accounting";
 
 export default function Finance() {
@@ -107,6 +108,13 @@ function FinanceWorkspace() {
           entityId={entity.id}
           canManage={entity.actions.includes("accounting.manage")}
           actions={entity.actions}
+        />
+      )}
+      {entity.actions.includes("beneficiaries.read") && (
+        <Beneficiaries
+          key={`beneficiaries:${me.actorId}:${me.role}:${entity.id}`}
+          entityId={entity.id}
+          canManage={entity.actions.includes("beneficiaries.manage")}
         />
       )}
     </div>

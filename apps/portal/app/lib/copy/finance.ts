@@ -63,6 +63,8 @@ export const financeCopy = {
     "journal.prepare": "Prepare journals",
     "journal.post": "Review and post journals",
     "period.close": "Close accounting periods",
+    "beneficiaries.read": "Read private beneficiary profiles",
+    "beneficiaries.manage": "Propose and review beneficiary profiles",
     "access.manage": "Manage privileged access",
   },
 };

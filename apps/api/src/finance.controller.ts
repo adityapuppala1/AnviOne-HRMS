@@ -9,6 +9,8 @@ import {
   Query,
 } from "@nestjs/common";
 import {
+  financeBeneficiaryProposalSchema,
+  financeBeneficiaryDecisionSchema,
   financeConfigInputSchema,
   financeAccountInputSchema,
   financePeriodInputSchema,
@@ -24,6 +26,7 @@ import {
 } from "@anvi/contracts";
 import { z } from "zod";
 import { PlatformStore } from "./platform.store";
+import { FinanceBeneficiaryStore } from "./finance-beneficiary.store";
 import { FinanceStore } from "./finance.store";
 import { FinanceReviewStore } from "./finance-review.store";
 import { FinanceLedgerStore } from "./finance-ledger.store";
@@ -35,10 +38,77 @@ export class FinanceController {
   private readonly finance;
   private readonly reviews;
   private readonly ledger;
+  private readonly beneficiaries;
   constructor(@Inject(PlatformStore) platform: PlatformStore) {
     this.finance = new FinanceStore(platform);
     this.reviews = new FinanceReviewStore(platform);
     this.ledger = new FinanceLedgerStore(platform);
+    this.beneficiaries = new FinanceBeneficiaryStore(platform);
+  }
+  @Get("entities/:entityId/beneficiaries") beneficiariesList(
+    @Req() req: AppRequest,
+    @Param("entityId") entity: string,
+    @Query() query: unknown,
+  ) {
+    return this.beneficiaries.list(
+      req.actor,
+      parse(z.uuid(), entity),
+      parse(financePageQuerySchema, query),
+    );
+  }
+  @Get("entities/:entityId/beneficiaries/:id") beneficiary(
+    @Req() req: AppRequest,
+    @Param("entityId") entity: string,
+    @Param("id") id: string,
+  ) {
+    return this.beneficiaries.detail(
+      req.actor,
+      parse(z.uuid(), entity),
+      parse(z.uuid(), id),
+    );
+  }
+  @Get("entities/:entityId/beneficiary-proposals") beneficiaryReviews(
+    @Req() req: AppRequest,
+    @Param("entityId") entity: string,
+    @Query() query: unknown,
+  ) {
+    const q = parse(
+      financePageQuerySchema.extend({ beneficiaryId: z.uuid().optional() }),
+      query,
+    );
+    return this.beneficiaries.reviews(
+      req.actor,
+      parse(z.uuid(), entity),
+      { page: q.page, limit: q.limit },
+      q.beneficiaryId,
+    );
+  }
+  @Post("entities/:entityId/beneficiary-proposals") proposeBeneficiary(
+    @Req() req: AppRequest,
+    @Param("entityId") entity: string,
+    @Body() body: unknown,
+  ) {
+    return this.beneficiaries.propose(
+      req.actor,
+      parse(z.uuid(), entity),
+      parse(financeBeneficiaryProposalSchema, body),
+      req.requestId,
+    );
+  }
+  @Post("entities/:entityId/beneficiary-proposals/:id/decision")
+  decideBeneficiary(
+    @Req() req: AppRequest,
+    @Param("entityId") entity: string,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    return this.beneficiaries.decide(
+      req.actor,
+      parse(z.uuid(), entity),
+      parse(z.uuid(), id),
+      parse(financeBeneficiaryDecisionSchema, body),
+      req.requestId,
+    );
   }
   @Get("entities/:entityId/journals") journals(
     @Req() req: AppRequest,

@@ -108,3 +108,5 @@ Persistent accounting setup extends the same route with shared free MIT `Input`,
 - Accordion: hand-built from kit tokens and primitives (the kit has none). Used on the Help centre topics.
 
 Reviewed Finance masters, journals and balances use existing free MIT shared `Tabs`, `Table`, `Checkbox`, `Select`, `Input`, `Button`, `Badge` and `DialogPanel`. Static screen text lives in Finance copy catalogues. No paid component or bespoke duplicated kit primitive was introduced.
+
+The beneficiary register/profile review uses existing shared free MIT Input, Select, Checkbox, Button, Badge and DialogPanel. All static text and error messages use the beneficiary copy catalogue. No paid or duplicated kit component is introduced.

@@ -2,7 +2,7 @@
 
 Read this first, whichever model or tool you are. It says what exists, what is still open, and how to start. Project rules are in [CLAUDE.md](../CLAUDE.md) (also summarised in [AGENTS.md](../AGENTS.md)). Product overview is in the [README](../README.md).
 
-Last updated: 2026-11-01. Branch `feat/phase-0-foundation`, remote `origin`.
+Last updated: 2026-11-04. Current Finance branch `feat/finance-beneficiaries`; remote `origin`. Earlier foundation checkpoint notes below are dated 2026-11-01; current Finance evidence is linked at the end.
 
 ## 1. Start the app
 
@@ -129,3 +129,5 @@ Finance accounting setup follow-up (2026-11-04, feat/finance-ledger): forward mi
 ## Reviewed ledger follow-up (2026-11-04)
 
 Forward migrations 082-087 implement reviewed account name/active changes with version history, explicit contiguous fiscal-year adoption, exact persistent journals, independent opening review, immutable posted accounting, withdrawal, linked inverses, ordered final close and a posted-only trial balance. API and portal use six explicitly grantable actions; existing grants are not expanded. See [operations](runbooks/finance-ledger.md) and [execution evidence](acceptance-evidence/finance-reviewed-ledger.md). This is the functional-currency ledger core, not completion of M2 or the entire Finance platform. FX, statutory mappings/statements, subledgers, payments and HR settlement remain pending.
+
+Reviewed non-employee beneficiary profiles are the next Finance M3 core: explicit read/manage grants, private versioned proposals and independent review. See [operations](runbooks/finance-beneficiaries.md) and [evidence](acceptance-evidence/finance-beneficiaries.md). Bank destinations, uploaded evidence, employee links, request approval/execution and full permission administration remain pending.

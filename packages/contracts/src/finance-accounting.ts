@@ -31,7 +31,11 @@ export const financeAccountingSchema = z.strictObject({
   entityId: z.uuid(),
   config: financeConfigInputSchema.nullable(),
   accounts: z.array(
-    financeAccountInputSchema.extend({ id: z.uuid(), active: z.boolean() }),
+    financeAccountInputSchema.extend({
+      id: z.uuid(),
+      active: z.boolean(),
+      version: z.number().int().positive(),
+    }),
   ),
   periods: z.array(
     z.strictObject({
@@ -40,7 +44,8 @@ export const financeAccountingSchema = z.strictObject({
       startsOn: z.iso.date(),
       endsOn: z.iso.date(),
       state: z.enum(["open", "closed"]),
+      version: z.number().int().positive(),
     }),
   ),
-  openingBalances: z.literal("pending_review"),
+  openingBalances: z.enum(["pending_review", "reviewed"]),
 });

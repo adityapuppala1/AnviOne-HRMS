@@ -2,9 +2,9 @@ export const financeCopy = {
   title: "ANVI FINANCE",
   masters: "Accounting masters",
   readinessNotPermitted: "Accounting status requires accounting read access",
-  mastersConfigured: "Accounting masters configured; opening balances pending",
+  mastersConfigured: "Accounting masters configured",
   immutableSetup:
-    "Confirm currency, precision, account classification and dates before saving. Saved masters cannot yet be edited. Journal posting and opening-balance review are not available in this setup release.",
+    "Confirm currency, precision, account classification and dates before saving. Currency, codes, classifications and period dates remain fixed. Account names and active state change only through independent review. Journals use adopted open periods and require a different reviewer before posting.",
   openingPending: "Opening balances pending independent review",
   readOnly:
     "You have read access. An independently granted accounting setup permission is required to make changes.",
@@ -27,7 +27,7 @@ export const financeCopy = {
   },
   periods: "Accounting periods",
   periodHint:
-    "Enter your reviewed period dates explicitly. Periods must not overlap; short transition periods are supported. Fiscal-year grouping and period closure are pending.",
+    "Enter your reviewed period dates explicitly. Periods must not overlap; short transition periods are supported. Adopt their fiscal year in Reviews before posting. Closing is final and blocks later posting into the period.",
   periodName: "Period name",
   periodStart: "Period starts",
   periodEnd: "Period ends",

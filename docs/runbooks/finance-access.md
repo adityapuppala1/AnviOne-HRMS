@@ -60,3 +60,7 @@ The independent operator/checker path is the recovery path even when no usable F
 Generic audit rows contain action and record IDs, not subjects, evidence text, amounts or bank details. Protected request records retain identity/authorisation references; the fixed DB actor IDs identify the operator/checker channels. Human accountability depends on the separately held credentials and referenced external records, and is not represented as a completed in-app human approval system.
 
 This slice does not provide the planned checklist permission editor, templates, field policies, account scopes, delegated intake, reauthentication for bank changes or Finance accounting workflows. No actual opening balances are entered or approved. [Acceptance evidence](../acceptance-evidence/finance-access.md) records executed tests and review disposition.
+
+## Reviewed ledger capabilities
+
+Migrations 084�087 allow `workspace.read`, `accounting.read`, `accounting.manage`, `journal.prepare`, `journal.post`, and `period.close`. Every write capability requires both read actions. Existing memberships are unchanged: new actions require a fresh independently reviewed operator/checker request. Prepare and post can be assigned separately. A master reviewer currently shares `accounting.manage` with a proposer but must be a different identity. No generic HR role gains these capabilities. `access.manage` remains reserved and ungrantable here. [Ledger operations](finance-ledger.md) covers opening review, corrections and final close.

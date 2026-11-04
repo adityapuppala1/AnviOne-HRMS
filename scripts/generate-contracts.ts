@@ -6,6 +6,21 @@ import {
   financeConfigInputSchema,
   financeAccountInputSchema,
   financePeriodInputSchema,
+  financeAccountProposalSchema,
+  financeFiscalProposalSchema,
+  financeMasterDecisionSchema,
+  financeMasterResultSchema,
+  financeReviewListSchema,
+  financeFiscalYearsSchema,
+  financeAccountHistorySchema,
+  financeJournalPrepareSchema,
+  financeJournalDecisionSchema,
+  financeJournalReverseSchema,
+  financeJournalResultSchema,
+  financePeriodResultSchema,
+  financeJournalListSchema,
+  financeJournalSchema,
+  financeTrialBalanceSchema,
 } from "../packages/contracts/src/index";
 import { writeFile, mkdir } from "node:fs/promises";
 import {
@@ -306,6 +321,135 @@ const spec = {
     ...Object.fromEntries(
       [
         [
+          "/finance/entities/{entityId}/reviews",
+          {
+            get: read(
+              "Paginated protected master review history",
+              financeReviewListSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/journals",
+          {
+            get: read(
+              "Paginated journal register with exact per-journal totals",
+              financeJournalListSchema,
+            ),
+            post: write(
+              "Prepare a balanced journal or explicit zero-opening attestation",
+              financeJournalPrepareSchema,
+              financeJournalResultSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/journals/{id}",
+          {
+            get: read(
+              "Immutable journal detail and account snapshots",
+              financeJournalSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/journals/{id}/post",
+          {
+            post: write(
+              "Independent version-bound journal posting",
+              financeJournalDecisionSchema,
+              financeJournalResultSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/journals/{id}/withdraw",
+          {
+            post: write(
+              "Preparer withdrawal of an unposted draft",
+              financeJournalDecisionSchema,
+              financeJournalResultSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/journals/{id}/reversal",
+          {
+            post: write(
+              "Prepare an exact linked reversal for independent review",
+              financeJournalReverseSchema,
+              financeJournalResultSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/periods/{id}/close",
+          {
+            post: write(
+              "Close an adopted period after resolving every draft",
+              financeJournalDecisionSchema,
+              financePeriodResultSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/trial-balance",
+          {
+            get: read(
+              "Posted-only trial balance; complete totals across paginated rows",
+              financeTrialBalanceSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/fiscal-years",
+          {
+            get: read(
+              "Independently adopted fiscal calendars",
+              financeFiscalYearsSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/accounts/{accountId}/history",
+          {
+            get: read(
+              "Paginated immutable account states",
+              financeAccountHistorySchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/account-proposals",
+          {
+            post: write(
+              "Propose a version-bound account correction",
+              financeAccountProposalSchema,
+              financeMasterResultSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/fiscal-year-proposals",
+          {
+            post: write(
+              "Propose explicit fiscal-year adoption",
+              financeFiscalProposalSchema,
+              financeMasterResultSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/proposals/{id}/decision",
+          {
+            post: write(
+              "Independent master review decision",
+              financeMasterDecisionSchema,
+              financeMasterResultSchema,
+            ),
+          },
+        ],
+        [
           "/finance/entities/{entityId}/accounting",
           {
             get: read(
@@ -347,14 +491,15 @@ const spec = {
       ].map(([path, operations]) => [
         path,
         {
-          parameters: [
-            {
-              name: "entityId",
+          parameters: Array.from(
+            String(path).matchAll(/\{(\w+)\}/g),
+            (match) => ({
+              name: match[1],
               in: "path",
               required: true,
               schema: { type: "string", format: "uuid" },
-            },
-          ],
+            }),
+          ),
           ...(operations as object),
         },
       ]),

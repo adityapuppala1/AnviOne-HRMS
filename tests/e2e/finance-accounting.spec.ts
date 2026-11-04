@@ -111,10 +111,7 @@ test("Finance: explicit accounting masters, persisted setup and pending opening 
       .getByRole("button", { name: "Add accounting period", exact: true })
       .click();
     await expect(
-      page.getByText(
-        "Accounting masters configured; opening balances pending",
-        { exact: true },
-      ),
+      page.getByText("Accounting masters configured", { exact: true }),
     ).toBeVisible();
     await page.reload();
     await expect(

@@ -81,12 +81,28 @@ export const financeAccessRequestSchema = z.strictObject({
   displayName: z.string().trim().min(2).max(120),
   role: z.enum(["founder", "super_admin"]),
   actions: z
-    .array(z.enum(["workspace.read", "accounting.read", "accounting.manage"]))
+    .array(
+      z.enum([
+        "workspace.read",
+        "accounting.read",
+        "accounting.manage",
+        "journal.prepare",
+        "journal.post",
+        "period.close",
+      ]),
+    )
     .min(1)
-    .max(3)
+    .max(6)
     .refine(
       (actions) =>
-        !actions.includes("accounting.manage") ||
+        !actions.some((action) =>
+          [
+            "accounting.manage",
+            "journal.prepare",
+            "journal.post",
+            "period.close",
+          ].includes(action),
+        ) ||
         (actions.includes("workspace.read") &&
           actions.includes("accounting.read")),
       "Accounting setup requires workspace and accounting read access",

@@ -1,0 +1,31 @@
+# Reviewed Finance ledger acceptance evidence
+
+2026-11-04, branch `feat/finance-reviewed-ledger`. Scope: functional-currency M2 ledger core and reviewed masters, not completed V3 or production accounting approval. [Execution plan](../plans/finance-reviewed-ledger.md), [operations and limits](../runbooks/finance-ledger.md), [full requirements](../plans/finance-requirements.md).
+
+## Implemented behavior
+
+Forward migrations 082-087 add independent account corrections/history, explicit contiguous fiscal-calendar adoption, exact persistent journals, independently posted monetary or explicit zero opening attestations, immutable posted snapshots, withdrawal, linked inverse preparation, ordered final close and posted-only trial balance. Six actions are explicitly grantable through existing operator/checker review; no existing grant is expanded. UI uses shared free MIT components and copy catalogues. No real financial books, policy or approvals are invented; AI stays off.
+
+## Verification record
+
+- Targeted live Finance integration: 25 passed, including parent. Tests use runtime and private writer credentials against isolated synthetic entities. They cover independent review, stale versions, source replay/conflict, amount precision, balanced lines, scope denial, inactive/snapshot behavior, immutability, explicit zero openings, withdrawal non-revival, reversal chronology, close ordering, retroactive-calendar rejection, and audit/outbox privacy.
+- Deterministic report concurrency regression failed before the fix: separately read rows reflected a posting absent from totals. One SQL statement now returns totals, rows and opening status in one MVCC snapshot; the regression passes.
+- Deterministic master/revocation regression failed before 086: revocation succeeded during an uncommitted approval. Live membership SHARE locks now make revocation time out until approval commits; revocation then succeeds and later access fails.
+- Full unit baseline: 114 passed across 14 files. Final verification recorded below.
+- Full browser invocation: 55 scenarios, 51 passed and four failed. Isolated closure run passed chart (two tests), expenses and the complete Finance lifecycle; recruitment required another isolated rerun after formatting restarted the API during sign-in. No green full-browser invocation is claimed.
+- Initial full integration invocation: 384 tests, 382 passed and two reported failures (one rate-limit test and its parent). Running E2E alongside integration reset shared Valkey counters. Clean sequential integration verification is recorded below; no rate-limit assertion was weakened.
+- Finance lifecycle verifies independent correction and fiscal adoption, opening100, manual20, inverse20, posted bank balance100, final period close, refresh persistence, absent self-post action, 1440/390 widths, light/dark and zero axe WCAG2/2.1/2.2 AA violations. Amounts are synthetic. Desktop/phone captures are [light desktop](finance/reviewed-1440-light.png), [dark desktop](finance/reviewed-1440-dark.png), [light phone](finance/reviewed-390-light.png), [dark phone](finance/reviewed-390-dark.png). Phone light and desktop dark were visually inspected; the financial table scrolls within its labelled container.
+
+## Independent review and disposition
+
+The fresh read-only whole-slice reviewer found two Important concurrency issues: inconsistent report snapshots and unlocked master approval authorization. Both were observed red, fixed, and verified green. Follow-up inspection explicitly closed both and identified no Important blocker in 086/087 and the changed report scope; that reviewer did not independently execute tests.
+
+The initial Opus source review of 082-085 prompted forward-only fixes in 086/087: membership locking, reversal date floor, ordered close/fiscal-adoption serialization, immutable proposal transitions, scoped lookups and indexes. Opening replacement and inactive-account reversal limits are prominently stated in UI and runbook. Existing 078 triggers already cover INSERT/UPDATE/DELETE; new private-writer tests prove update bypass denial. The historical action constraints were widened, not narrowed: 074 allowed two reads, 078 added setup, and 084 adds implemented ledger actions. Caller reversal sources are rejected by the prepare schema; derived reversal output is separate. Final Opus closure found no Critical blocker and closed the prior findings, with one conditional source check: 084 line262 already loads p before the key87 advisory lock injected by087 at line265. The condition is confirmed safe; no extra migration is needed. Non-blocking residue is documented below.
+
+Non-blocking Opus residue: applied087 textual replacements lack two optional postcondition/needle assertions, covered by live prepare/reversal tests; an older register index is retained pending measured cleanup. Minor limits retained: shared accounting.manage capability for distinct master proposer/reviewer; identity separation needs external evidence that subjects represent different humans; bounded catalogues and 1000-line journals need production scale testing; API problem messages follow existing English server conventions; pre-083 upgrade history records only current-state snapshots; production DDL lock rehearsal remains pending. These are documented, not inferred complete controls.
+
+The original two untracked shift screenshots are preserved and excluded. Unrelated screenshots generated by full regression runs are restored. No applied migration is edited. No deployment, production OIDC, accountant sign-off, real opening approval, payment execution or completed Finance release is claimed.
+
+## Final verification
+
+Format, ESLint, TypeScript and production build pass. All 114 unit tests pass across 14 files. Generated OpenAPI regenerates without drift. All four initially failing browser scenarios have passing targeted evidence: chart/expenses/Finance closure run 4 passed, followed by recruitment 1 passed in 3.6 minutes; the chart file includes a second already-passing scenario. No assertion was disabled. The Finance journey passes in 39.3 seconds with all four axe viewport/theme combinations. Clean sequential full integration passes all 390 tests, with zero failures, skips or cancellations (256 seconds).

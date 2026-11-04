@@ -1,0 +1,21 @@
+# Reviewed Finance ledger operations
+
+Use the independently provisioned Founder/Super Admin workspace at `/finance`. Select the intended entity and active role. The user selected clean books with reviewed opening balances; no actual amounts, calendar, currency policy or approvals are supplied by demo tests.
+
+1. With `accounting.manage`, explicitly configure functional currency/precision, classified accounts and non-overlapping periods in Setup.
+2. In Reviews, propose fiscal-year dates and exactly contiguous periods covering those dates. A different authorised identity reviews the evidence and adopts the calendar. Account name/active corrections also need an independent review; account code/classification are fixed. History distinguishes created records, reviewed corrections and current-state upgrade snapshots.
+3. With `journal.prepare`, choose an adopted open period, date and evidence. Enter balanced one-sided decimal string amounts at the configured precision. Explicitly choose opening balances for the first entry. Declare zero openings only when supported by reviewed evidence; zero is never inferred from missing lines.
+4. Another identity with `journal.post` inspects the draft and supplies review evidence. No self-posting is permitted, even when the preparer has both actions. Review the correct entity, account versions, date, period, source and amounts. Manual journals cannot post before reviewed opening balances at or before their posting date.
+5. Withdraw a mistaken unposted draft; its history remains. A new source version is required to replace withdrawn intent. Unchanged network retries reuse the same source and do not duplicate posting. Posted amounts require a linked inverse prepared from the original and independently posted into an adopted open period on or after the original date.
+6. Balances shows posted-only functional-currency totals through the selected date. Pagination changes visible accounts, never the global totals. A balanced report alone does not establish complete books; opening review status is shown independently.
+7. With `period.close`, resolve all drafts and close earlier adopted periods first. Record external reconciliation/checklist evidence. Close is final in this workflow; no reopening or late backdating is supported. Period locking serializes posting and close. New fiscal adoption cannot introduce earlier periods behind an existing close.
+
+## Correction and operational boundaries
+
+The reviewed opening record and its date cannot be replaced or redated. Correct monetary balances through independently reviewed manual adjustments on or after the opening date, or a linked monetary reversal followed by an independently reviewed correcting entry as appropriate to approved accounting policy. A zero-opening attestation has no monetary reversal. Correcting an earlier opening date requires a separately designed, reviewed workflow; it is not silently supported here.
+
+Reversing a journal that references an inactive account first requires a separately reviewed account reactivation. Reviewers must check the resulting current account state/version. Distinct authenticated identities enforce system separation; operations must ensure they represent different humans and retain supporting identity/approval evidence. Master review uses the shared accounting.manage capability with distinct identities; the complete checklist permission editor and stronger privileged reauthentication remain pending.
+
+Private domain records retain evidence references; generic audit/outbox events carry ids, states and counts only. Keep evidence references free of secrets. These are references, not uploaded/validated supporting documents. Catalogue limits are 1000 accounts, 600 periods and 100 fiscal years per entity; larger catalogues fail explicitly. Journal limit is 1000 lines. Production migration-lock and performance rehearsal remains pending.
+
+No FX, statutory statements, bank execution/reconciliation, settlement bridge, payroll posting, tax policy, consolidation or AI is activated by this core. Existing HRMS expense payment remains separate until the canonical settlement bridge is implemented. Follow the complete requirement matrix before claiming a Finance release.

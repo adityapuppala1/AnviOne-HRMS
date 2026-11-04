@@ -4,6 +4,55 @@
   min-width: 0;
   gap: 24px;
 }
+.finance-tabs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  min-width: 0;
+}
+.finance-tabs [role="tablist"] {
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+}
+.finance-ledger-area,
+.finance-ledger-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.finance-journal-line {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+  min-width: 0;
+}
+.finance-ledger-totals {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.finance-ledger-totals dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.finance-table-scroll {
+  max-width: 100%;
+  overflow: auto;
+  border-radius: 12px;
+}
+@media (max-width: 800px) {
+  .finance-journal-line {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border, #d0d5dd);
+  }
+}
 .finance-page .badge {
   max-width: 100%;
   white-space: normal;
@@ -16,6 +65,36 @@
   display: grid;
   gap: 16px;
   margin-top: 20px;
+}
+.finance-review-area,
+.finance-review-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  min-width: 0;
+}
+.finance-review-card {
+  border: 1px solid var(--border, #d0d5dd);
+  border-radius: 16px;
+  padding: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.finance-controls {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.finance-review-area fieldset {
+  display: grid;
+  gap: 12px;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.finance-review-area legend {
+  margin-bottom: 12px;
 }
 .finance-accounting {
   overflow-wrap: anywhere;

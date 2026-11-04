@@ -25,11 +25,19 @@ export class FinanceStore {
       [entityId],
     );
     const accounts = await client.query(
-      "SELECT id,code,name,type,postable,active FROM finance_account WHERE entity_id=$1 ORDER BY code,id",
+      "SELECT id,code,name,type,postable,active,version FROM finance_account WHERE tenant_id=nullif(current_setting('app.tenant_id',true),'')::uuid AND entity_id=$1 ORDER BY code,id LIMIT 1001",
       [entityId],
     );
     const periods = await client.query(
-      `SELECT id,name,to_char(starts_on,'YYYY-MM-DD') AS "startsOn",to_char(ends_on,'YYYY-MM-DD') AS "endsOn",state FROM finance_period WHERE entity_id=$1 ORDER BY starts_on,id`,
+      `SELECT id,name,to_char(starts_on,'YYYY-MM-DD') AS "startsOn",to_char(ends_on,'YYYY-MM-DD') AS "endsOn",state,version FROM finance_period WHERE tenant_id=nullif(current_setting('app.tenant_id',true),'')::uuid AND entity_id=$1 ORDER BY starts_on,id LIMIT 601`,
+      [entityId],
+    );
+    if (accounts.rows.length > 1000 || periods.rows.length > 600)
+      throw new ConflictException(
+        "This setup catalog exceeds the supported 1000 accounts or 600 periods. A paginated catalog upgrade is required.",
+      );
+    const opening = await client.query(
+      "SELECT EXISTS(SELECT 1 FROM finance_journal WHERE tenant_id=nullif(current_setting('app.tenant_id',true),'')::uuid AND entity_id=$1 AND source_type='opening_balance' AND status='posted') AS reviewed",
       [entityId],
     );
     return financeAccountingSchema.parse({
@@ -37,7 +45,9 @@ export class FinanceStore {
       config: config.rows[0] ?? null,
       accounts: accounts.rows,
       periods: periods.rows,
-      openingBalances: "pending_review",
+      openingBalances: opening.rows[0]?.reviewed
+        ? "reviewed"
+        : "pending_review",
     });
   }
   private async allowed(client: PoolClient, entityId: string, action: string) {

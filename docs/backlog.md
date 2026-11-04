@@ -111,3 +111,5 @@ F0.30 hardens personal details and search (migrations 045-048): profile values a
 F0.31 adds [configuration history and administration views](plans/configuration-admin.md) (migrations 049-050): immutable branding history, safe rollback that publishes a new version, and read-only permission matrix and integration readiness for platform admins and auditors. An Opus review found nothing critical; its medium and lower findings are fixed in migration 050.
 
 F0.32 adds [projects, tasks and time tracking](plans/projects-and-time.md) (migrations 051-052): HR and managers run projects with members and a task board, people log time on active projects (15-minute steps, 24 hours a day cap, 60-day window), and owners or HR approve it; nobody decides their own time. An Opus review found nothing critical; its medium findings are fixed in migration 052.
+
+Finance FIN-L01 now delivers the reviewed functional-currency ledger core: [operations](runbooks/finance-ledger.md), [evidence](acceptance-evidence/finance-reviewed-ledger.md). This does not complete the full V3 backlog; beneficiary/evidence and payment-request workflows are next after the remaining permission controls.

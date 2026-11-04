@@ -10,6 +10,8 @@ export default [
       "**/build/**",
       "**/.react-router/**",
       ".scratch/**",
+      ".superpowers/**",
+      ".claude/**",
       "playwright-report/**",
       "test-results/**",
     ],

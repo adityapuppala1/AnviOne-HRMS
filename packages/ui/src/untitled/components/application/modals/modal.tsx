@@ -24,7 +24,7 @@ export const ModalOverlay = (props: AriaModalOverlayProps) => {
           // Vertical padding
           "pt-(--modal-pt) pb-(--modal-pb) [--modal-pb:clamp(16px,8vh,64px)] [--modal-pt:16px] sm:[--modal-pb:32px] sm:[--modal-pt:32px]",
           // Animations
-          state.isEntering && "duration-300 ease-out animate-in fade-in",
+          state.isEntering && "duration-300 ease-out animate-in",
           state.isExiting && "duration-200 ease-in animate-out fade-out",
           typeof props.className === "function"
             ? props.className(state)

@@ -56,8 +56,10 @@ export function Accordion({
     >
       {items.map((item) => {
         const expanded = open.includes(item.id);
-        const buttonId = `${base}-${item.id}-button`;
-        const panelId = `${base}-${item.id}-panel`;
+        // Item keys may be human-readable questions; ARIA IDREFs cannot contain spaces.
+        const domId = encodeURIComponent(item.id);
+        const buttonId = `${base}-${domId}-button`;
+        const panelId = `${base}-${domId}-panel`;
         return (
           <div key={item.id}>
             <Heading className="m-0 text-md font-semibold">

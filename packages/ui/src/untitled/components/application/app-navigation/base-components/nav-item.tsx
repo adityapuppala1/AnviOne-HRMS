@@ -126,6 +126,10 @@ export const NavItemBase = (props: NavItemBaseProps) => {
     <AriaLink
       aria-current={current ? "page" : undefined}
       {...linkProps}
+      aria-label={
+        linkProps["aria-label"] ??
+        (typeof children === "string" ? children : linkProps.title)
+      }
       // Dropping `href` when disabled prevents navigation via middle-click or "open in new tab".
       href={isDisabled ? undefined : href}
       isDisabled={isDisabled}

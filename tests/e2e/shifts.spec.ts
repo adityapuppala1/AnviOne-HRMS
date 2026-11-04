@@ -44,6 +44,39 @@ async function pick(
   await expect(page.getByRole("listbox")).toHaveCount(0);
 }
 
+// Retained swaps are server-paginated by work date, not by this test's creation time.
+async function swapAction(
+  page: Page,
+  mode: "mine" | "approvals",
+  name: string,
+) {
+  const collection = page.locator(`[data-collection="shf-swaps-${mode}"]`);
+  const range = collection.getByText(/^Showing /);
+  await expect(range).toBeVisible();
+  const action = collection.getByRole("button", { name, exact: true }).first();
+  for (let index = 0; index < 100 && !(await action.isVisible()); index++) {
+    const next = collection.getByRole("button", {
+      name: "Next Page",
+      exact: true,
+    });
+    if (!(await next.isVisible()) || (await next.isDisabled())) break;
+    const previous = await range.textContent();
+    const refreshed = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        response.request().method() === "GET" &&
+        url.pathname === "/api/v1/shifts/swaps" &&
+        url.searchParams.get("view") === mode
+      );
+    });
+    await next.click();
+    await (await refreshed).finished();
+    await expect(range).not.toHaveText(previous!);
+  }
+  await expect(action).toBeVisible();
+  return action;
+}
+
 // Dates are local wall-clock days in the entity's zone; these mirror the app's helpers.
 const DAY = 24 * 3600 * 1000;
 const todayIso = () =>
@@ -340,10 +373,9 @@ test("shifts run from templates and a published week to swaps and open shifts", 
       ).toBeVisible();
 
       await openShifts(neel.page, "Swaps");
-      await neel.page
-        .getByRole("button", { name: `Accept: ${long(dateA)}` })
-        .first()
-        .click();
+      await (
+        await swapAction(neel.page, "mine", `Accept: ${long(dateA)}`)
+      ).click();
       const accept = neel.page.getByRole("dialog", {
         name: "Accept this swap?",
       });
@@ -381,10 +413,9 @@ test("shifts run from templates and a published week to swaps and open shifts", 
       await openShifts(hr, "Swaps");
       await expect(hr.getByText("Swaps to decide")).toBeVisible();
       await shot(hr, "swap-approvals");
-      await hr
-        .getByRole("button", { name: `Approve: ${long(dateA)}` })
-        .first()
-        .click();
+      await (
+        await swapAction(hr, "approvals", `Approve: ${long(dateA)}`)
+      ).click();
       const approve = hr.getByRole("dialog", { name: "Approve this swap?" });
       await approve.getByRole("button", { name: "Approve swap" }).click();
       await expect(hr.getByRole("dialog")).toHaveCount(0);
@@ -402,20 +433,18 @@ test("shifts run from templates and a published week to swaps and open shifts", 
       await form.getByRole("button", { name: "Send swap request" }).click();
       await expect(aarav.page.getByRole("dialog")).toHaveCount(0);
       await openShifts(neel.page, "Swaps");
-      await neel.page
-        .getByRole("button", { name: `Accept: ${long(dateB)}` })
-        .first()
-        .click();
+      await (
+        await swapAction(neel.page, "mine", `Accept: ${long(dateB)}`)
+      ).click();
       await neel.page
         .getByRole("dialog", { name: "Accept this swap?" })
         .getByRole("button", { name: "Accept swap" })
         .click();
       await expect(neel.page.getByRole("dialog")).toHaveCount(0);
       await openShifts(hr, "Swaps");
-      await hr
-        .getByRole("button", { name: `Reject: ${long(dateB)}` })
-        .first()
-        .click();
+      await (
+        await swapAction(hr, "approvals", `Reject: ${long(dateB)}`)
+      ).click();
       const reject = hr.getByRole("dialog", { name: "Reject this swap?" });
       await expect(
         reject.getByRole("button", { name: "Reject swap" }),

@@ -128,6 +128,8 @@ test("helpdesk runs from a raised case to a rated close", async ({
 
     await test.step("HR writes and publishes a knowledge article", async () => {
       await openHelpdesk(hr, "Settings");
+      // Prior runs retain published articles; keep this run's draft in the current result set.
+      await hr.getByRole("textbox", { name: "Search", exact: true }).fill(tag);
       await expect(
         hr.getByText(/wall-clock hours, not business hours/i).first(),
       ).toBeVisible();
@@ -404,15 +406,39 @@ test("helpdesk runs from a raised case to a rated close", async ({
       await hr.getByRole("button", { name: "Add category" }).click();
       const form = hr.getByRole("dialog", { name: "Add category" });
       await form.getByLabel("Name").fill(`Test ${tag}`);
+      const refreshed = hr.waitForResponse(
+        (response) =>
+          response.request().method() === "GET" &&
+          new URL(response.url()).pathname === "/api/v1/helpdesk/categories",
+      );
       await form.getByRole("button", { name: "Save" }).click();
       await expect(hr.getByRole("dialog")).toHaveCount(0);
-      await expect(hr.getByText(`Test ${tag}`).first()).toBeVisible();
+      await (await refreshed).finished();
+      const categories = hr.getByRole("region", {
+        name: "Categories",
+        exact: true,
+      });
+      const created = categories.getByText(`Test ${tag}`, { exact: true });
+      // Categories are retained and alphabetically paginated; a new row need not be on page one.
+      for (let page = 0; page < 100 && !(await created.isVisible()); page++) {
+        const next = categories.getByRole("button", {
+          name: "Next Page",
+          exact: true,
+        });
+        if (!(await next.isVisible()) || (await next.isDisabled())) break;
+        const range = categories.getByText(/^Showing /);
+        const previous = await range.textContent();
+        await next.click();
+        await expect(range).not.toHaveText(previous!);
+      }
+      await expect(created).toBeVisible();
       await hr.getByRole("button", { name: "Edit: Urgent" }).click();
       const sla = hr.getByRole("dialog", { name: "Service target: Urgent" });
       await expect(sla).toContainText("not business hours");
       await accessible(hr);
       await shot(hr, "settings-sla");
       await sla.getByRole("button", { name: "Cancel" }).click();
+      await hr.getByRole("textbox", { name: "Search", exact: true }).fill(tag);
       await hr
         .getByRole("button", { name: `Archive: ${articleTitle}` })
         .first()

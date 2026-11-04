@@ -24,6 +24,12 @@
   margin-bottom: 0;
   border-radius: 14px;
   color: #dedcfb;
+  /* Keep both entering and leaving selection at their full-contrast colours. */
+  transition-property: transform, box-shadow;
+}
+.kit-nav .nav-link span,
+.kit-nav .nav-link svg {
+  transition-property: transform;
 }
 .kit-nav h3.sidebar-label {
   margin: 0 0 4px;
@@ -31,12 +37,14 @@
   letter-spacing: 0.04em;
 }
 .kit-nav .nav-link[aria-current="page"] {
+  transition: none;
   background: var(--marigold);
   color: var(--indigo-deep);
   box-shadow: 0 10px 22px -12px var(--marigold);
 }
 .kit-nav .nav-link[aria-current="page"] span,
 .kit-nav .nav-link[aria-current="page"] svg {
+  transition: none;
   color: var(--indigo-deep);
 }
 .kit-nav .nav-link[aria-current="page"] .nav-count {

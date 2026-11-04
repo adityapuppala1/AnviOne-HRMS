@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "./support/test";
 import AxeBuilder from "@axe-core/playwright";
+import { randomUUID } from "node:crypto";
+import { leaveOverviewSchema } from "../../packages/contracts/src/index";
 
 async function login(page: Page) {
   await page.goto("/login");
@@ -26,14 +28,39 @@ async function accessible(page: Page) {
     })),
   ).toEqual([]);
 }
-// A random weekday 4–30 weeks ahead keeps reruns from overlapping earlier requests.
-function futureWeekday() {
-  const d = new Date();
-  d.setUTCDate(d.getUTCDate() + 28 + Math.floor(Math.random() * 180));
-  if (d.getUTCMonth() === 11 && d.getUTCDate() > 20)
-    d.setUTCDate(d.getUTCDate() + 21);
-  while (d.getUTCDay() % 6 === 0) d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
+// Use the actual work calendar and retained request dates rather than a random collision.
+async function futureWeekday(page: Page) {
+  const response = await page.request.get("/api/v1/leave");
+  expect(response.ok()).toBe(true);
+  const overview = leaveOverviewSchema.parse(await response.json());
+  const start = Date.parse(`${overview.today}T00:00:00Z`);
+  const day = 86400000;
+  const latest = overview.requests.reduce(
+    (date, request) =>
+      Math.max(date, Date.parse(`${request.endDate}T00:00:00Z`) + day),
+    start + 28 * day,
+  );
+  const holidays = new Set(
+    overview.calendar.holidays.map((holiday) => holiday.date),
+  );
+  for (let date = latest; date <= start + 365 * day; date += day) {
+    const value = new Date(date);
+    const iso = value.toISOString().slice(0, 10);
+    if (
+      overview.calendar.workDays.includes(value.getUTCDay() || 7) &&
+      !holidays.has(iso) &&
+      !overview.requests.some(
+        (request) =>
+          (request.state === "pending" || request.state === "approved") &&
+          request.startDate <= iso &&
+          request.endDate >= iso,
+      )
+    )
+      return iso;
+  }
+  throw new Error(
+    "No unused working day remains within the permitted leave window",
+  );
 }
 
 test("request, cancel and review leave across employee and manager workspaces", async ({
@@ -49,7 +76,8 @@ test("request, cancel and review leave across employee and manager workspaces", 
   await expect(page.getByRole("heading", { name: /balance$/ })).toBeVisible();
   await accessible(page);
 
-  const day = futureWeekday();
+  const day = await futureWeekday(page);
+  const reason = `Moving house ${randomUUID()}`;
   await page.getByRole("button", { name: "Request leave" }).click();
   const dialog = page.getByRole("dialog", { name: "Request leave" });
   await dialog.getByRole("button", { name: /Leave type/ }).click();
@@ -58,31 +86,18 @@ test("request, cancel and review leave across employee and manager workspaces", 
     .click();
   // Let the listbox finish closing so axe does not read it mid-fade.
   await expect(page.getByRole("listbox")).toHaveCount(0);
-  // A random weekday can land on a holiday; step forward until it counts.
-  let chosen = day;
-  for (let attempt = 0; attempt < 7; attempt += 1) {
-    await dialog.getByLabel("First day").fill(chosen);
-    await dialog.getByLabel("Last day").fill(chosen);
-    if (
-      await dialog
-        .getByText("1 day of leave, not counting days off or holidays.")
-        .isVisible()
-    )
-      break;
-    const next = new Date(`${chosen}T00:00:00Z`);
-    next.setUTCDate(next.getUTCDate() + 1);
-    chosen = next.toISOString().slice(0, 10);
-  }
+  await dialog.getByLabel("First day").fill(day);
+  await dialog.getByLabel("Last day").fill(day);
   await expect(
     dialog.getByText("1 day of leave, not counting days off or holidays."),
   ).toBeVisible();
-  await dialog.getByRole("textbox", { name: "Reason" }).fill("Moving house");
+  await dialog.getByRole("textbox", { name: "Reason" }).fill(reason);
   await accessible(page);
   await dialog.getByRole("button", { name: "Send request" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const item = page
     .locator(".leave-item")
-    .filter({ hasText: "Moving house" })
+    .filter({ hasText: reason })
     .filter({ hasText: "Awaiting decision" })
     .first();
   await expect(item).toBeVisible();
@@ -97,7 +112,7 @@ test("request, cancel and review leave across employee and manager workspaces", 
   await expect(
     page
       .locator(".leave-item")
-      .filter({ hasText: "Moving house" })
+      .filter({ hasText: reason })
       .filter({ hasText: "Cancelled" })
       .first(),
   ).toBeVisible();

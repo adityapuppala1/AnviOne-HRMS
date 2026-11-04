@@ -134,7 +134,10 @@ test("an employee submits and cancels a claim; HR manages categories", async ({
     await expect(
       page.getByRole("dialog", { name: "Claim details" }),
     ).toContainText("Cancelled");
-    await page.keyboard.press("Escape");
+    await details
+      .getByRole("button", { name: "Close dialog", exact: true })
+      .click();
+    await expect(details).toHaveCount(0);
 
     // HR adds and renames a category.
     await role(page, "HR admin");

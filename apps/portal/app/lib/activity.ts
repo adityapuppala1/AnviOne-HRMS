@@ -46,7 +46,10 @@ export function markTouched() {
 
 // Real input only: moving the mouse across the screen is not activity.
 export function trackActivity() {
-  const events = ["pointerdown", "keydown", "touchstart", "wheel", "scroll"];
+  // Programmatic scrolling (focus, dialogs, charts) is not user input.
+  // Wheel, touch and keyboard scrolling remain activity; native-scrollbar-only
+  // reading may require the explicit Stay action.
+  const events = ["pointerdown", "keydown", "touchstart", "wheel"];
   for (const name of events)
     window.addEventListener(name, markActive, { passive: true, capture: true });
   markActive();

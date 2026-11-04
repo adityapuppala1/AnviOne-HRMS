@@ -124,7 +124,10 @@ test("HR publishes a policy, an employee acknowledges it, HR sees the evidence",
     await expect(
       page.getByRole("dialog", { name: "Policy details" }),
     ).toContainText("Published v1");
-    await page.keyboard.press("Escape");
+    await details
+      .getByRole("button", { name: "Close dialog", exact: true })
+      .click();
+    await expect(details).toHaveCount(0);
 
     // The employee sees it on Today and in Policies, reads it and acknowledges.
     await role(page, "Employee");
@@ -162,7 +165,10 @@ test("HR publishes a policy, an employee acknowledges it, HR sees the evidence",
     await expect(evidence).toContainText("acknowledged");
     await expect(evidence).toContainText("Maya Iyer");
     await page.screenshot({ path: info.outputPath("policies-hr-details.png") });
-    await page.keyboard.press("Escape");
+    await evidence
+      .getByRole("button", { name: "Close dialog", exact: true })
+      .click();
+    await expect(evidence).toHaveCount(0);
 
     // Dark mode and a phone: still accessible, nothing wider than the screen.
     await page.getByRole("button", { name: "Use dark theme" }).click();

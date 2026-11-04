@@ -35,10 +35,13 @@ test("idle people are warned, can stay signed in, and are signed out when they l
   await page.screenshot({ path: info.outputPath("idle-warning.png") });
 
   // Saying "stay" closes it and tells the server.
+  const keptAlive = page.waitForResponse(
+    (r) => r.url().endsWith("/api/v1/me") && r.ok(),
+  );
   await warning.getByRole("button", { name: "Stay signed in" }).click();
+  await keptAlive;
   await expect(warning).toHaveCount(0);
-  // Let the heartbeat reach the server before time moves again.
-  await page.waitForTimeout(800);
+  // The real heartbeat has completed before virtual time advances again.
 
   // Walking away for longer than the limit ends the session and explains why.
   await page.clock.fastForward("16:00");

@@ -1,3 +1,8 @@
+import { FileInterceptor } from "@nestjs/platform-express";
+import type { Response } from "express";
+import type { UploadedFile as EvidenceUpload } from "./document.store";
+import { MAX_DOCUMENT_BYTES } from "./document.validation";
+import { FinanceEvidenceStore } from "./finance-evidence.store";
 import {
   Body,
   Controller,
@@ -7,8 +12,13 @@ import {
   Param,
   Req,
   Query,
+  Res,
+  UploadedFile,
+  UseInterceptors,
 } from "@nestjs/common";
 import {
+  financeEvidenceUploadSchema,
+  financeEvidenceDecisionSchema,
   financeBeneficiaryProposalSchema,
   financeBeneficiaryDecisionSchema,
   financeConfigInputSchema,
@@ -39,11 +49,108 @@ export class FinanceController {
   private readonly reviews;
   private readonly ledger;
   private readonly beneficiaries;
+  private readonly evidence;
   constructor(@Inject(PlatformStore) platform: PlatformStore) {
     this.finance = new FinanceStore(platform);
     this.reviews = new FinanceReviewStore(platform);
     this.ledger = new FinanceLedgerStore(platform);
     this.beneficiaries = new FinanceBeneficiaryStore(platform);
+    this.evidence = new FinanceEvidenceStore(platform);
+  }
+  @Get("entities/:entityId/beneficiaries/:beneficiaryId/evidence") listEvidence(
+    @Req() req: AppRequest,
+    @Param("entityId") entity: string,
+    @Param("beneficiaryId") party: string,
+    @Query() query: unknown,
+  ) {
+    return this.evidence.list(
+      req.actor,
+      parse(z.uuid(), entity),
+      parse(z.uuid(), party),
+      parse(financePageQuerySchema, query),
+    );
+  }
+  @Post("entities/:entityId/beneficiaries/:beneficiaryId/evidence")
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: {
+        fileSize: MAX_DOCUMENT_BYTES,
+        files: 1,
+        fields: 1,
+        parts: 2,
+        fieldSize: 2048,
+      },
+    }),
+  )
+  uploadEvidence(
+    @Req() req: AppRequest,
+    @Param("entityId") entity: string,
+    @Param("beneficiaryId") party: string,
+    @Body() body: unknown,
+    @UploadedFile() file: EvidenceUpload | undefined,
+  ) {
+    const form = parse(
+      z.strictObject({ metadata: z.string().max(2048) }),
+      body,
+    );
+    let metadata: unknown;
+    try {
+      metadata = JSON.parse(form.metadata);
+    } catch {
+      metadata = null;
+    }
+    return this.evidence.upload(
+      req.actor,
+      parse(z.uuid(), entity),
+      parse(z.uuid(), party),
+      parse(financeEvidenceUploadSchema, metadata),
+      file,
+      req.requestId,
+    );
+  }
+  @Post("entities/:entityId/evidence/:id/decision") decideEvidence(
+    @Req() req: AppRequest,
+    @Param("entityId") entity: string,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    return this.evidence.decide(
+      req.actor,
+      parse(z.uuid(), entity),
+      parse(z.uuid(), id),
+      parse(financeEvidenceDecisionSchema, body),
+      req.requestId,
+    );
+  }
+  @Get("entities/:entityId/evidence/:id/content") async downloadEvidence(
+    @Req() req: AppRequest,
+    @Param("entityId") entity: string,
+    @Param("id") id: string,
+    @Res() res: Response,
+  ) {
+    const file = await this.evidence.download(
+      req.actor,
+      parse(z.uuid(), entity),
+      parse(z.uuid(), id),
+      req.requestId,
+    );
+    const name = file.file_name
+      .replace(/[^\x20-\x7e]/g, "_")
+      .replaceAll('"', "");
+    const encoded = encodeURIComponent(file.file_name).replace(
+      /['()*!]/g,
+      (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+    );
+    res
+      .status(200)
+      .set({
+        "Content-Type": file.content_type,
+        "Content-Length": String(file.bytes.length),
+        "Content-Disposition": `attachment; filename="${name}"; filename*=UTF-8''${encoded}`,
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+      })
+      .end(file.bytes);
   }
   @Get("entities/:entityId/beneficiaries") beneficiariesList(
     @Req() req: AppRequest,

@@ -65,6 +65,9 @@ export const financeCopy = {
     "period.close": "Close accounting periods",
     "beneficiaries.read": "Read private beneficiary profiles",
     "beneficiaries.manage": "Propose and review beneficiary profiles",
+    "documents.read": "Read private Finance supporting documents",
+    "documents.upload": "Upload and withdraw own Finance evidence",
+    "documents.review": "Independently review Finance evidence",
     "access.manage": "Manage privileged access",
   },
 };

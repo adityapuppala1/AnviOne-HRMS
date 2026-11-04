@@ -6,6 +6,9 @@ import {
   financeBeneficiaryProposalSchema,
   financeBeneficiaryDecisionSchema,
   financeBeneficiaryResultSchema,
+  financeEvidenceListSchema,
+  financeEvidenceResultSchema,
+  financeEvidenceDecisionSchema,
   financeWorkspaceSchema,
   financeReadinessSchema,
   financeAccountingSchema,
@@ -326,6 +329,107 @@ const spec = {
   paths: {
     ...Object.fromEntries(
       [
+        [
+          "/finance/entities/{entityId}/beneficiaries/{beneficiaryId}/evidence",
+          {
+            get: {
+              ...read(
+                "Private paginated supporting documents",
+                financeEvidenceListSchema,
+              ),
+              parameters: [
+                {
+                  name: "page",
+                  in: "query",
+                  schema: {
+                    type: "integer",
+                    minimum: 1,
+                    maximum: 10000,
+                    default: 1,
+                  },
+                },
+                {
+                  name: "limit",
+                  in: "query",
+                  schema: {
+                    type: "integer",
+                    minimum: 1,
+                    maximum: 100,
+                    default: 20,
+                  },
+                },
+              ],
+            },
+            post: {
+              ...write(
+                "Upload version-bound evidence, structurally checked, not malware scanned",
+                z.any(),
+                financeEvidenceResultSchema,
+              ),
+              requestBody: {
+                required: true,
+                content: {
+                  "multipart/form-data": {
+                    schema: {
+                      type: "object",
+                      additionalProperties: false,
+                      required: ["metadata", "file"],
+                      properties: {
+                        metadata: {
+                          type: "string",
+                          description:
+                            "JSON object: requestId UUID, beneficiaryVersion positive integer, title, category tax_identity or contract, issuedOn and expiresOn ISO dates or null",
+                        },
+                        file: {
+                          type: "string",
+                          format: "binary",
+                          description:
+                            "One PDF, PNG or JPEG, maximum5242880bytes",
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/evidence/{id}/decision",
+          {
+            post: write(
+              "Independent accept/reject or own history-preserving withdrawal",
+              financeEvidenceDecisionSchema,
+              financeEvidenceResultSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/evidence/{id}/content",
+          {
+            get: {
+              summary: "Audited private attachment download",
+              responses: {
+                "200": {
+                  description:
+                    "Attachment; Cache-Control:no-store; X-Content-Type-Options:nosniff",
+                  content: {
+                    "application/pdf": {
+                      schema: { type: "string", format: "binary" },
+                    },
+                    "image/png": {
+                      schema: { type: "string", format: "binary" },
+                    },
+                    "image/jpeg": {
+                      schema: { type: "string", format: "binary" },
+                    },
+                  },
+                },
+                "403": { description: "Unavailable or not authorised" },
+              },
+            },
+          },
+        ],
         [
           "/finance/entities/{entityId}/beneficiaries",
           {

@@ -2,7 +2,7 @@ export const beneficiaryCopy = {
   title: "Beneficiaries",
   hint: "Maintain reviewed vendor, consultant and other approved non-employee profiles. Employees will link through the HRMS integration; do not add them as generic parties.",
   limit:
-    "Profile review does not verify tax or identity documents and does not make this party payment-ready. Bank destinations, document uploads and payment approvals are not enabled here.",
+    "Profile review does not verify tax or identity documents and does not make this party payment-ready. Supporting files require separate document grants and evidence review. Bank destinations and payment approvals are not enabled here.",
   register: "Reviewed beneficiary register",
   reviews: "Beneficiary proposals and history",
   prepare: "Propose beneficiary profile",

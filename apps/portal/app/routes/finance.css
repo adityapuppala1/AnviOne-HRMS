@@ -157,3 +157,22 @@ dl.finance-profile-values {
 .finance-profile-values dd {
   margin: 0;
 }
+
+.finance-evidence {
+  margin-top: 1.5rem;
+  min-width: 0;
+}
+.finance-evidence input[type="file"] {
+  display: block;
+  min-height: 44px;
+  max-width: 100%;
+  width: 100%;
+}
+.finance-evidence .finance-review-card {
+  margin-top: 1rem;
+}
+.finance-evidence h4,
+.finance-evidence h5 {
+  font-weight: 600;
+  margin: 1rem 0;
+}

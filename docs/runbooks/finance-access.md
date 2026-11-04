@@ -68,3 +68,7 @@ Migrations 084�087 allow `workspace.read`, `accounting.read`, `accounting.mana
 ## Beneficiary profile capabilities
 
 Migrations088-092 add beneficiaries.read and beneficiaries.manage to the explicit reviewed grant allowlist. Read requires workspace.read; manage requires workspace.read, accounting.read and beneficiaries.read. Existing memberships do not expand. Use a fresh operator/checker request and sign in again after access changes. Profile authority does not grant banking, document verification, payment execution or HR employee access. See [beneficiary operations](finance-beneficiaries.md).
+
+## Supporting-document grants
+
+Forward093/094 add documents.read, documents.upload and documents.review, requiring workspace.read, beneficiaries.read and documents.read. No accounting.read grant is needed for document-only readers. Upload permits own withdrawal, including after review; review permits independent accept/reject only. Existing grants are unchanged. Use the existing reviewed operator/checker process; see [evidence operations](finance-evidence.md).

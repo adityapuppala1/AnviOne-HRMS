@@ -110,3 +110,7 @@ Persistent accounting setup extends the same route with shared free MIT `Input`,
 Reviewed Finance masters, journals and balances use existing free MIT shared `Tabs`, `Table`, `Checkbox`, `Select`, `Input`, `Button`, `Badge` and `DialogPanel`. Static screen text lives in Finance copy catalogues. No paid component or bespoke duplicated kit primitive was introduced.
 
 The beneficiary register/profile review uses existing shared free MIT Input, Select, Checkbox, Button, Badge and DialogPanel. All static text and error messages use the beneficiary copy catalogue. No paid or duplicated kit component is introduced.
+
+Supporting-document controls inside beneficiary details use existing free MIT shared Input, Select, Button, Badge and error/loading components. The native labelled file input follows the existing employee-document pattern; no paid or copied upload component is introduced. All static text comes from the evidence catalogue.
+
+Evidence downloads use the existing portal attachment-link pattern (`a.button.button-secondary`), as employee documents do: the shared Button wrapper exposes React Aria button props and does not render links/download attributes. This native navigation fallback is intentional; it preserves browser attachment downloads and keyboard link semantics without copying a paid component.

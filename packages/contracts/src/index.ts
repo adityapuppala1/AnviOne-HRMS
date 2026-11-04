@@ -3367,3 +3367,5 @@ export * from "./finance-ledger";
 export * from "./finance-money";
 
 export * from "./finance-beneficiaries";
+
+export * from "./finance-evidence";

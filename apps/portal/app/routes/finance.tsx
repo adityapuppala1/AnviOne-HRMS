@@ -115,6 +115,7 @@ function FinanceWorkspace() {
           key={`beneficiaries:${me.actorId}:${me.role}:${entity.id}`}
           entityId={entity.id}
           canManage={entity.actions.includes("beneficiaries.manage")}
+          actions={entity.actions}
         />
       )}
     </div>

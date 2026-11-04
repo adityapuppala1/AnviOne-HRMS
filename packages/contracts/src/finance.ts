@@ -54,6 +54,9 @@ export const financeActionSchema = z.enum([
   "period.close",
   "beneficiaries.read",
   "beneficiaries.manage",
+  "documents.read",
+  "documents.upload",
+  "documents.review",
   "access.manage",
 ]);
 export const financeWorkspaceSchema = z.strictObject({
@@ -93,10 +96,13 @@ export const financeAccessRequestSchema = z.strictObject({
         "period.close",
         "beneficiaries.read",
         "beneficiaries.manage",
+        "documents.read",
+        "documents.upload",
+        "documents.review",
       ]),
     )
     .min(1)
-    .max(8)
+    .max(11)
     .refine(
       (actions) =>
         !actions.some((action) =>
@@ -124,6 +130,14 @@ export const financeAccessRequestSchema = z.strictObject({
           actions.includes("accounting.read") &&
           actions.includes("beneficiaries.read")),
       "Beneficiary management requires explicit read access",
+    )
+    .refine(
+      (actions) =>
+        !actions.some((a) => a.startsWith("documents.")) ||
+        (actions.includes("workspace.read") &&
+          actions.includes("beneficiaries.read") &&
+          actions.includes("documents.read")),
+      "Document actions require explicit profile and document read access",
     ),
   expiresAt: z.iso.datetime().nullable(),
   identityEvidence: z.string().trim().min(3).max(300),

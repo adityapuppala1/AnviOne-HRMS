@@ -2,11 +2,11 @@
 
 Read this first, whichever model or tool you are. It says what exists, what is still open, and how to start. Project rules are in [CLAUDE.md](../CLAUDE.md) (also summarised in [AGENTS.md](../AGENTS.md)). Product overview is in the [README](../README.md).
 
-Last updated: 2026-11-04. Current Finance branch `feat/finance-beneficiaries`; remote `origin`. Earlier foundation checkpoint notes below are dated 2026-11-01; current Finance evidence is linked at the end.
+Last updated: 2026-11-04. Current Finance branch `feat/finance-evidence`; remote `origin`. Earlier foundation checkpoint notes below are dated 2026-11-01; current Finance evidence is linked at the end.
 
 ## 1. Start the app
 
-Prerequisites: Node 22 or newer, pnpm (`corepack enable`), Docker Desktop running.
+Prerequisites: Node 24.18 or newer within the pinned 24.x release, pnpm (`corepack enable`), Docker Desktop running.
 
 ```bash
 pnpm install
@@ -131,3 +131,5 @@ Finance accounting setup follow-up (2026-11-04, feat/finance-ledger): forward mi
 Forward migrations 082-087 implement reviewed account name/active changes with version history, explicit contiguous fiscal-year adoption, exact persistent journals, independent opening review, immutable posted accounting, withdrawal, linked inverses, ordered final close and a posted-only trial balance. API and portal use six explicitly grantable actions; existing grants are not expanded. See [operations](runbooks/finance-ledger.md) and [execution evidence](acceptance-evidence/finance-reviewed-ledger.md). This is the functional-currency ledger core, not completion of M2 or the entire Finance platform. FX, statutory mappings/statements, subledgers, payments and HR settlement remain pending.
 
 Reviewed non-employee beneficiary profiles are the next Finance M3 core: explicit read/manage grants, private versioned proposals and independent review. See [operations](runbooks/finance-beneficiaries.md) and [evidence](acceptance-evidence/finance-beneficiaries.md). Bank destinations, uploaded evidence, employee links, request approval/execution and full permission administration remain pending.
+
+Beneficiary supporting documents now have private uploads/downloads, pinned-profile independent review, expiry/profile-change indicators and own history-preserving withdrawal. See [operations](runbooks/finance-evidence.md) and [verification](acceptance-evidence/finance-evidence.md). Explicit documents.read/upload/review grants are required; no automatic tax/identity/bank verification or payment authority is granted. Banking, transaction invoices, employee mapping and payment policy/execution remain pending.

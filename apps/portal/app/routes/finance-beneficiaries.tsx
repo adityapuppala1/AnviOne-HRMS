@@ -25,14 +25,17 @@ import type { z } from "zod";
 import { api, mutate } from "../lib/api";
 import { useWorkspace } from "./workspace";
 import { beneficiaryCopy as text } from "../lib/copy/finance-beneficiaries";
+import { BeneficiaryEvidence } from "./finance-evidence";
 type Profile = z.infer<typeof financeBeneficiaryProfileSchema>;
 type Party = z.infer<typeof financeBeneficiarySchema>;
 export function Beneficiaries({
   entityId,
   canManage,
+  actions,
 }: {
   entityId: string;
   canManage: boolean;
+  actions: string[];
 }) {
   const { me } = useWorkspace(),
     client = useQueryClient();
@@ -82,6 +85,7 @@ export function Beneficiaries({
     queryKey: [...prefix, "detail", selected],
     enabled: !!selected,
     staleTime: 0,
+    refetchInterval: 30000,
     queryFn: ({ signal }) =>
       api(
         `${base}/beneficiaries/${encodeURIComponent(selected ?? "")}`,
@@ -282,6 +286,15 @@ export function Beneficiaries({
             <p>{text.version(detail.data.version)}</p>
             <ProfileValues profile={detail.data.profile} asOf={asOf} />
             <p>{text.limit}</p>
+            {actions.includes("documents.read") && (
+              <BeneficiaryEvidence
+                key={`${detail.data.id}:${detail.data.version}`}
+                entityId={entityId}
+                beneficiaryId={detail.data.id}
+                beneficiaryVersion={detail.data.version}
+                actions={actions}
+              />
+            )}
             {canManage && (
               <Button
                 onPress={() => {

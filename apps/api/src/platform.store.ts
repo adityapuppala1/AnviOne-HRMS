@@ -86,12 +86,29 @@ export class PlatformStore {
         "Database runtime identity must not own tables or bypass row isolation",
       );
   }
-  async resolveIdentity(issuer: string, subject: string): Promise<Principal> {
+  resolveIdentity(
+    issuer: string,
+    subject: string,
+  ): Promise<Principal & { employeeId: string }>;
+  resolveIdentity(
+    issuer: string,
+    subject: string,
+    options: { allowExternal: true },
+  ): Promise<Principal>;
+  async resolveIdentity(
+    issuer: string,
+    subject: string,
+    options?: { allowExternal: true },
+  ): Promise<Principal> {
     const { rows } = await this.pool.query<{
       actor: Omit<Principal, "role"> | null;
     }>("SELECT resolve_identity($1,$2) AS actor", [issuer, subject]);
     const actor = rows[0]?.actor;
-    if (!actor || !actor.roles[0])
+    if (
+      !actor ||
+      !actor.roles[0] ||
+      (!options?.allowExternal && !actor.employeeId)
+    )
       throw new UnauthorizedException(
         "Access is not available. Contact your HR team.",
       );
@@ -164,6 +181,13 @@ export class PlatformStore {
       throw new ForbiddenException(
         "Your current workspace does not have access.",
       );
+  }
+  employment(actor: Principal): string {
+    if (!actor.employeeId)
+      throw new ForbiddenException(
+        "This action requires an employment record.",
+      );
+    return actor.employeeId;
   }
   async switchRole(
     actor: SessionActor,

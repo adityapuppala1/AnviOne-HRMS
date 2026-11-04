@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { ArrowUpRight } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { Users } from "@phosphor-icons/react/dist/csr/Users";
 import { Buildings } from "@phosphor-icons/react/dist/csr/Buildings";
@@ -59,6 +59,8 @@ function nextSteps(permissions: string[], waiting: number): Suggestion[] {
 
 export default function Home() {
   const { me } = useWorkspace();
+  if (me.permissions.includes("finance.enter"))
+    return <Navigate to="/finance" replace />;
   return me.permissions.includes("directory.read") ? (
     <PeopleHome />
   ) : (

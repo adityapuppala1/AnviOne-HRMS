@@ -82,7 +82,7 @@ export class ExitStore {
     return this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const id = await this.insert(client, actor, {
-          employeeId: actor.employeeId,
+          employeeId: this.platform.employment(actor),
           kind: "resignation",
           reason: input.reason,
           noticeGivenOn: null,

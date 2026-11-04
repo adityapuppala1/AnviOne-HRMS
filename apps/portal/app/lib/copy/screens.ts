@@ -201,7 +201,7 @@ export const loginCopy = {
   personas: {
     title: "Or sign in as",
     body: "Synthetic people, each with only their own roles.",
-    allRoles: "All roles",
+    allRoles: "Multiple roles",
     signInAs: (name: string, role: string) => `Sign in as ${name} (${role})`,
     opening: (name: string) => `Opening ${name}’s workspace…`,
   },

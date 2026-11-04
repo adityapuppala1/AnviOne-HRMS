@@ -1,5 +1,7 @@
 # Delivery backlog
 
+Finance V3 is authorised as a new integration workstream. [Discovery and milestones](plans/finance-discovery.md) and the [requirement matrix](plans/finance-requirements.md) track the full scope. Exact-money/journal preflight and the guarded Finance setup workspace are implemented and tested. Persistent accounting and the full permission editor remain pending. Cutover decision (2026-11-04): clean start with reviewed opening balances, as requested by the user.
+
 Current increment: F0.8, assigned onboarding task workspace, implemented and under branch acceptance. Date: 25 October 2026. Owners below are required roles, not assigned people.
 
 F0.2 adds the Atlas design system to all available screens, a scoped department/location explorer, profile sections, audit filters/details, display preferences, responsive branding previews and reduced-motion handling. These advance UX-01/UX-02 and EMP-01 without changing their access policy. Activation and the remaining HR domains below are not implemented by this visual increment.

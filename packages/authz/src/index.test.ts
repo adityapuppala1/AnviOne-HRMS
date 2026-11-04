@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { scopeFor, canSwitch, permissionsFor, type Principal } from "./index";
+import {
+  scopeFor,
+  canSwitch,
+  permissionsFor,
+  type Principal,
+  type Permission,
+} from "./index";
+import type { Role } from "@anvi/contracts";
 const actor: Principal = {
   actorId: "actor",
   employeeId: "employee",
@@ -10,6 +17,37 @@ const actor: Principal = {
   name: "Synthetic",
 };
 describe("deny-by-default role contexts", () => {
+  it("allows Finance entry only in an explicitly active finance role", () => {
+    for (const role of ["founder", "super_admin"] as Role[]) {
+      const privileged = { ...actor, role, roles: [role, "employee" as const] };
+      expect(scopeFor(privileged, "finance.enter" as Permission)).toBe(
+        "entity",
+      );
+      expect(
+        scopeFor(
+          { ...privileged, role: "employee" },
+          "finance.enter" as Permission,
+        ),
+      ).toBeUndefined();
+      expect(scopeFor(privileged, "organization.write")).toBeUndefined();
+    }
+  });
+  it("does not infer Finance entry from any existing HRMS role", () => {
+    for (const role of [
+      "employee",
+      "manager",
+      "hr_admin",
+      "platform_admin",
+      "auditor",
+    ] as const) {
+      expect(
+        scopeFor(
+          { ...actor, role, roles: [role] },
+          "finance.enter" as Permission,
+        ),
+      ).toBeUndefined();
+    }
+  });
   it("reduces scope after a role switch", () => {
     expect(scopeFor(actor, "directory.read")).toBe("entity");
     expect(scopeFor({ ...actor, role: "employee" }, "directory.read")).toBe(

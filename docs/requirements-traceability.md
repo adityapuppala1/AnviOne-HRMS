@@ -1,3 +1,5 @@
+Finance V3 traceability is maintained in the [Finance requirement matrix](plans/finance-requirements.md), preserving all original acceptance IDs. The guarded setup workspace, separately reviewed provisioning and exact-money preflight are tested; financial workflows and full release acceptance remain pending.
+
 | Notifications | Atomic outbox/internal receipts, encrypted preview tray, in-app Updates feed for decisions on your own requests | Real dispatch/provider console, retries, templates, reminders, escalation, delivery evidence |
 | Reporting and analytics | Insights: scoped counts for people, joiners, leave and attendance; every chart has a table | Shared and scheduled reports, grouping and totals, formats beyond CSV |
 | Shared workflow | Shared routing rules and one approvals inbox for leave, attendance, documents and readiness; maker-checker on every decision | Reusable definitions, delegation, escalation, administration |

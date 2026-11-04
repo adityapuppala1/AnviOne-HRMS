@@ -331,7 +331,7 @@ await test("Configuration history, rollback and read-only administration", async
         assert.deepEqual(grants("report.export"), [
           { role: "hr_admin", scope: "entity" },
         ]);
-        assert.equal(matrix.roles.length, 5);
+        assert.equal(matrix.roles.length, 7);
         assert.ok(matrix.permissions.every((p) => p.description.length > 0));
       }
     });

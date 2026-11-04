@@ -7,6 +7,22 @@ const credentials = [
   ["anvione_worker", process.env.WORKER_DB_PASSWORD],
   ["anvione_identity_operator", process.env.IDENTITY_OPERATOR_DB_PASSWORD],
   ["anvione_candidate", process.env.CANDIDATE_DB_PASSWORD],
+  ...(process.env.FINANCE_OPERATOR_DB_PASSWORD
+    ? [
+        [
+          "anvione_finance_operator",
+          process.env.FINANCE_OPERATOR_DB_PASSWORD,
+        ] as const,
+      ]
+    : []),
+  ...(process.env.FINANCE_REVIEWER_DB_PASSWORD
+    ? [
+        [
+          "anvione_finance_reviewer",
+          process.env.FINANCE_REVIEWER_DB_PASSWORD,
+        ] as const,
+      ]
+    : []),
 ] as const;
 if (credentials.some(([, password]) => !password || password.length < 32)) {
   throw new Error(
@@ -52,6 +68,16 @@ try {
       [role, password],
     );
     await client.query(result.rows[0]!.sql);
+    if (
+      role === "anvione_finance_operator" ||
+      role === "anvione_finance_reviewer"
+    ) {
+      const login = await client.query<{ sql: string }>(
+        "SELECT format('ALTER ROLE %I LOGIN', $1::text) AS sql",
+        [role],
+      );
+      await client.query(login.rows[0]!.sql);
+    }
   }
 } finally {
   await client.end();

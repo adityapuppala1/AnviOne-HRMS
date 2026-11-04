@@ -14,6 +14,8 @@ const valkey = () => {
   ];
 };
 const pairs = [
+  ["FINANCE_OPERATOR", "anvione_finance_operator"],
+  ["FINANCE_REVIEWER", "anvione_finance_reviewer"],
   ["IDENTITY_OPERATOR", "anvione_identity_operator"],
   ["CANDIDATE", "anvione_candidate"],
 ];

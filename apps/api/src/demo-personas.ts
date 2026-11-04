@@ -3,7 +3,7 @@ import type { Role } from "@anvi/contracts";
 
 // Synthetic sign-in personas for demo mode only. Each one is an identity binding
 // on an employee the demo seed already creates; `pnpm demo:personas` writes them.
-// Maya keeps every role so the role switcher can still be explored in one session.
+// Maya keeps the five HRMS roles; Finance requires separately reviewed membership.
 export const DEMO_ISSUER = "urn:anvione:local-demo";
 export const demoPersonaKeys = [
   "maya",
@@ -34,7 +34,8 @@ export const demoPersonas: readonly DemoPersona[] = [
     name: "Maya Iyer",
     title: "People experience lead",
     roles: ["hr_admin", "employee", "manager", "platform_admin", "auditor"],
-    summary: "Holds every role. Use the avatar menu to switch between them.",
+    summary:
+      "Holds the five HRMS roles. Finance access is provisioned separately.",
   },
   {
     key: "employee",

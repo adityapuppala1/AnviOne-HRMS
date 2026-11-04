@@ -23,6 +23,7 @@ export default [
     route("policies", "routes/policies.tsx"),
     route("exit", "routes/exit.tsx"),
     route("expenses", "routes/expenses.tsx"),
+    route("finance", "routes/finance.tsx"),
     route("details", "routes/details.tsx"),
     route("chart", "routes/chart.tsx"),
     route("reports", "routes/reports.tsx"),

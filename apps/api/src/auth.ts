@@ -177,7 +177,9 @@ export class OidcService {
       throw new UnauthorizedException(
         "Required authentication policy was not satisfied.",
       );
-    const actor = await this.store.resolveIdentity(claims.iss, claims.sub);
+    const actor = await this.store.resolveIdentity(claims.iss, claims.sub, {
+      allowExternal: true,
+    });
     const session = await this.store.createSession(
       actor,
       req.requestId,

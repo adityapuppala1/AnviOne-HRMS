@@ -6,6 +6,8 @@ export const roleSchema = z.enum([
   "hr_admin",
   "platform_admin",
   "auditor",
+  "founder",
+  "super_admin",
 ]);
 export type Role = z.infer<typeof roleSchema>;
 export const roleLabels: Record<Role, string> = {
@@ -14,8 +16,11 @@ export const roleLabels: Record<Role, string> = {
   hr_admin: "HR admin",
   platform_admin: "Platform admin",
   auditor: "Auditor",
+  founder: "Founder",
+  super_admin: "Super Admin",
 };
 export const permissionSchema = z.enum([
+  "finance.enter",
   "directory.read",
   "branding.write",
   "audit.read",
@@ -213,7 +218,7 @@ export type IntegrationReadiness = z.infer<typeof integrationReadinessSchema>;
 export const meSchema = z.object({
   actorId: z.uuid(),
   name: z.string(),
-  employeeId: z.uuid(),
+  employeeId: z.uuid().nullable(),
   role: roleSchema,
   roles: z.array(roleSchema),
   csrfToken: z.string(),
@@ -3355,3 +3360,4 @@ export * from "./helpdesk";
 export * from "./engage";
 export * from "./learn";
 export * from "./shift";
+export * from "./finance";

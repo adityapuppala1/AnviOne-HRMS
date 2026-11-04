@@ -64,6 +64,7 @@ import { roleLabels, type Me, type Branding } from "@anvi/contracts";
 import { ApiError, useMe, useBranding, useApprovals, mutate } from "../lib/api";
 import { usePreferences } from "../lib/preferences";
 import { copy } from "../lib/copy";
+import { financeCopy } from "../lib/copy/finance";
 import { Brand } from "../components/brand";
 import { Command } from "../components/command";
 import { UpdatesBell } from "../components/updates";
@@ -174,6 +175,12 @@ function Shell({ me }: { me: Me }) {
     me.permissions.includes("document.review");
   const waiting = useApprovals(approver).data?.waiting ?? 0;
   const links = [
+    {
+      to: "/finance",
+      label: financeCopy.title,
+      icon: Wallet,
+      visible: me.permissions.includes("finance.enter"),
+    },
     { to: "/", label: copy.nav.overview, icon: SquaresFour, visible: true },
     {
       to: "/people",
@@ -408,7 +415,7 @@ function Shell({ me }: { me: Me }) {
     ],
     [
       copy.nav.groups.money,
-      ["/documents", "/policies", "/assets", "/expenses", "/exit"],
+      ["/finance", "/documents", "/policies", "/assets", "/expenses", "/exit"],
     ],
     [
       copy.nav.groups.admin,
@@ -642,7 +649,7 @@ function Shell({ me }: { me: Me }) {
                 <span>{copy.shell.searchHint}</span>
                 <kbd>⌘ K</kbd>
               </Button>
-              <UpdatesBell employeeId={me.employeeId} />
+              {me.employeeId && <UpdatesBell employeeId={me.employeeId} />}
               <span className="toolbar-divider" />
               <Button
                 variant="icon"

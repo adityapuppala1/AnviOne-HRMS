@@ -117,7 +117,13 @@ export class ProfileStore {
     const key = this.key;
     return this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
-        await this.applyDue(client, actor, requestId, actor.employeeId, "read");
+        await this.applyDue(
+          client,
+          actor,
+          requestId,
+          this.platform.employment(actor),
+          "read",
+        );
         return this.own(client, actor, key);
       }),
     );
@@ -128,7 +134,12 @@ export class ProfileStore {
     const key = this.key;
     return scoped(this.platform.pool, actor, async (client) =>
       profileHistorySchema.parse({
-        items: await this.historyFor(client, key, actor.employeeId, 200),
+        items: await this.historyFor(
+          client,
+          key,
+          this.platform.employment(actor),
+          200,
+        ),
       }),
     );
   }
@@ -150,7 +161,12 @@ export class ProfileStore {
             value:
               change.value === null
                 ? null
-                : sealValue(key, actor.employeeId, column, change.value),
+                : sealValue(
+                    key,
+                    this.platform.employment(actor),
+                    column,
+                    change.value,
+                  ),
           };
         });
         await client.query(
@@ -724,16 +740,17 @@ export class ProfileStore {
     actor: Principal,
     key: ProfileKeys,
   ): Promise<MyProfile> {
-    const open = await this.openFor(client, actor.employeeId);
+    const employeeId = this.platform.employment(actor);
+    const open = await this.openFor(client, employeeId);
     const requests = await client.query<RequestRow>(
       `SELECT ${requestColumns} ${requestFrom} WHERE r.employee_id=$1 ORDER BY r.created_at DESC LIMIT 20`,
       [actor.employeeId],
     );
     return myProfileSchema.parse({
-      profile: await this.profileFor(client, key, actor.employeeId),
+      profile: await this.profileFor(client, key, employeeId),
       open: open ? this.shape(actor, open, key) : null,
       requests: requests.rows.map((row) => this.shape(actor, row, key)),
-      history: await this.historyFor(client, key, actor.employeeId, 20),
+      history: await this.historyFor(client, key, employeeId, 20),
     });
   }
 

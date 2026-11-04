@@ -99,6 +99,8 @@ The Shifts screen (`/shifts`, SHF-01) is built on the kit from the start: `UTabs
 
 ## Navigation, menus and accordion (U1 to U3)
 
+Finance setup (2026-11-04): the new guarded setup route imports the shared `Select`, `PageHeader`, `Badge`, loading and error components from `@anvi/ui`. The entity picker uses the vendored free Untitled UI Select; it has no locally copied kit component. Desktop/phone, light/dark and axe evidence is in [finance-access.md](../acceptance-evidence/finance-access.md).
+
 - Sidebar: `SidebarNavSections` (kit sections with sub-headings) and `SidebarNavDividers`/`NavList` (kit simple list with dividers and collapsible groups) are vendored from the starter kit under `app-navigation`. The workspace rail uses sub-headings; the phone and tablet drawer uses the kit slide-in modal (`MobileNavigationDrawer`). Not vendored: dual-tier and slim sidebars (the portal keeps its own collapse-to-icons rail), the kit mobile header (the portal top bar already has the menu button) and the kit account card. The 800px breakpoint that swaps the rail for the drawer and bottom bar is unchanged.
 - Menus: `Dropdown.Submenu` (flyout), `RowActionsMenu` (icon menu, 44px trigger) and `ContextMenu` are composed from the vendored `Dropdown`. Organization row actions use `RowActionsMenu`. The account and role switcher stays a dialog because many tests drive it. Search dropdown variants are not vendored; `ComboBox` covers search.
 - Accordion: hand-built from kit tokens and primitives (the kit has none). Used on the Help centre topics.

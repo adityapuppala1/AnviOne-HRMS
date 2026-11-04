@@ -1757,6 +1757,7 @@ export class RecruitStore {
       canSubmit: s === "draft",
       canApprove:
         s === "pending_approval" &&
+        me !== null &&
         ![createdByEmployee, row.managerId, hiringManagerId].includes(me),
       canSend: s === "approved",
       canRecordResponse: s === "sent",

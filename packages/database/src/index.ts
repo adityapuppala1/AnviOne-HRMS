@@ -50,7 +50,8 @@ export async function setContext(client: PoolClient, actor: Principal) {
     set_config('app.helpdesk_scope',$23,true),
     set_config('app.engage_scope',$24,true),
     set_config('app.learn_scope',$25,true),
-    set_config('app.shift_scope',$26,true)`,
+    set_config('app.shift_scope',$26,true),
+    set_config('app.active_role',$27,true)`,
     [
       actor.tenantId,
       actor.entityId,
@@ -143,6 +144,7 @@ export async function setContext(client: PoolClient, actor: Principal) {
           : scopeFor(actor, "shift.self")
             ? "self"
             : "none",
+      actor.role,
     ],
   );
 }

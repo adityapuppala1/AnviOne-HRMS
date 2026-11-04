@@ -15,6 +15,7 @@
     "node": ">=24.18.0 <25"
   },
   "scripts": {
+    "finance:access": "tsx --env-file=.env scripts/finance-access.ts",
     "contracts:generate": "tsx scripts/generate-contracts.ts && prettier --write docs/api/*.json",
     "dev": "pnpm --parallel --filter @anvi/api --filter @anvi/portal dev",
     "db:up": "docker compose up -d --wait",

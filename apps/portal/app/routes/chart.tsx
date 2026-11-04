@@ -39,18 +39,17 @@ const VIEWS: readonly View[] = ["network", "3d", "list", "whole"];
 
 export default function Chart() {
   const { me } = useWorkspace();
-  return me.permissions.includes("directory.read") ? (
-    <ChartView />
+  return me.employeeId && me.permissions.includes("directory.read") ? (
+    <ChartView employeeId={me.employeeId} />
   ) : (
     <ErrorState message={text.noAccess} />
   );
 }
 
-function ChartView() {
-  const { me } = useWorkspace();
+function ChartView({ employeeId }: { employeeId: string }) {
   const [params, setParams] = useSearchParams();
   const requested = params.get("focus");
-  const focusId = isUuid(requested) ? requested : me.employeeId;
+  const focusId = isUuid(requested) ? requested : employeeId;
   const [view, setView] = useState<View>("network");
   const [orientation, setOrientation] = useState<Orientation>("vertical");
   const reduced = useReducedMotion();
@@ -64,7 +63,7 @@ function ChartView() {
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (id === me.employeeId) next.delete("focus");
+        if (id === employeeId) next.delete("focus");
         else next.set("focus", id);
         return next;
       },
@@ -147,8 +146,8 @@ function ChartView() {
             <div className="chart-focusbar">
               <Button
                 variant="secondary"
-                isDisabled={focusId === me.employeeId}
-                onPress={() => refocus(me.employeeId)}
+                isDisabled={focusId === employeeId}
+                onPress={() => refocus(employeeId)}
               >
                 {text.focusBar.mine}
               </Button>
@@ -176,17 +175,17 @@ function ChartView() {
               <Neighborhood
                 state={hood}
                 onRetry={() => void hood.refetch()}
-                onMine={() => refocus(me.employeeId)}
+                onMine={() => refocus(employeeId)}
               >
                 {(hoodData) =>
                   key === "network" ? (
                     <OrgNetwork
                       data={hoodData}
-                      meId={me.employeeId}
+                      meId={employeeId}
                       orientation={orientation}
                       reduced={reduced}
                       onFocus={refocus}
-                      onHome={() => refocus(me.employeeId)}
+                      onHome={() => refocus(employeeId)}
                     />
                   ) : key === "3d" ? (
                     <Suspense
@@ -198,7 +197,7 @@ function ChartView() {
                     >
                       <Org3D
                         data={hoodData}
-                        meId={me.employeeId}
+                        meId={employeeId}
                         orientation={orientation}
                         reduced={reduced}
                         onFocus={refocus}
@@ -208,7 +207,7 @@ function ChartView() {
                   ) : (
                     <OrgList
                       data={hoodData}
-                      meId={me.employeeId}
+                      meId={employeeId}
                       onFocus={refocus}
                     />
                   )

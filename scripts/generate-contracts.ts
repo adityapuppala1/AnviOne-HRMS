@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  financeWorkspaceSchema,
+  financeReadinessSchema,
+} from "../packages/contracts/src/index";
 import { writeFile, mkdir } from "node:fs/promises";
 import {
   brandingSchema,
@@ -295,6 +299,23 @@ const spec = {
     },
   },
   paths: {
+    "/finance/workspace": {
+      get: read(
+        "Explicit Finance entity memberships for the active role",
+        financeWorkspaceSchema,
+      ),
+    },
+    "/finance/entities/{entityId}/readiness": {
+      parameters: [
+        {
+          name: "entityId",
+          in: "path",
+          required: true,
+          schema: { type: "string", format: "uuid" },
+        },
+      ],
+      get: read("Scoped Finance setup readiness", financeReadinessSchema),
+    },
     "/auth/config": {
       get: { ...read("Authentication mode", authConfigSchema), security: [] },
     },

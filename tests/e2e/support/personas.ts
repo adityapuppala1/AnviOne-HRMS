@@ -4,7 +4,7 @@ import { expect, type Page } from "./test";
 export const personas = {
   maya: {
     name: "Maya Iyer",
-    role: "All roles",
+    role: "Multiple roles",
     roles: [
       "HR admin",
       "Employee",

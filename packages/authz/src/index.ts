@@ -5,7 +5,7 @@ import type { Permission } from "@anvi/contracts";
 export type Scope = "self" | "team" | "entity";
 export interface Principal {
   actorId: string;
-  employeeId: string;
+  employeeId: string | null;
   tenantId: string;
   entityId: string;
   role: Role;
@@ -13,6 +13,8 @@ export interface Principal {
   name: string;
 }
 const policy: Record<Role, Partial<Record<Permission, Scope>>> = {
+  founder: { "finance.enter": "entity" },
+  super_admin: { "finance.enter": "entity" },
   employee: {
     "directory.read": "self",
     "onboarding.task.update": "self",
@@ -103,6 +105,7 @@ const policy: Record<Role, Partial<Record<Permission, Scope>>> = {
   auditor: { "audit.read": "entity", "admin.read": "entity" },
 };
 export const permissionDescriptions: Record<Permission, string> = {
+  "finance.enter": "Enter Finance with explicit entity and action grants",
   "directory.read": "Read the people directory",
   "branding.write":
     "Publish, review history of and roll back workspace branding",

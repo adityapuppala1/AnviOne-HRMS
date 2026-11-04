@@ -113,6 +113,8 @@ Current as of 2026-11-01. The live list with statuses is in [TRACKER.md](TRACKER
 
 ## 7. Where things are
 
+Finance integration update (2026-11-04, `feat/finance-foundations`): the guarded `/finance` setup workspace and independently reviewed operator/checker provisioning are implemented. Existing HRMS roles do not receive Finance access. Forward migrations 071–077 add scoped memberships, external Founder identities, expiry/revocation and stale-approval protection. See [access operations](runbooks/finance-access.md), [execution evidence](acceptance-evidence/finance-access.md), and [full requirement matrix](plans/finance-requirements.md). The user selected clean start with reviewed opening balances. The full permission editor, persistent ledger and subsequent financial workflows remain pending; no complete Finance release is claimed.
+
 - `apps/api/src` NestJS API: one `*.store.ts` and `*.controller.ts` per module.
 - `apps/portal/app` React Router portal: `routes/`, `components/<module>/`, `lib/api.ts` and `lib/*-api.ts` hooks, `lib/copy/` text.
 - `packages/contracts/src` zod schemas. OpenAPI is generated into `docs/api/openapi.json` by `pnpm contracts:generate`.

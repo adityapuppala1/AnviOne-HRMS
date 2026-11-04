@@ -10,6 +10,7 @@ import {
 import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync } from "node:fs";
 import { loginAs, type PersonaKey } from "./support/personas";
+import { shfRosterSchema } from "../../packages/contracts/src/index";
 
 // Behaviour under test: Shifts and rosters (SHF-01) with HR (Kabir), an employee (Aarav) and a
 // manager (Neel). HR creates shift templates, assigns Aarav and Neel for two days in a random
@@ -45,15 +46,15 @@ async function pick(
 }
 
 // Retained swaps are server-paginated by work date, not by this test's creation time.
-async function swapAction(
+async function swapRecord(
   page: Page,
   mode: "mine" | "approvals",
-  name: string,
+  locate: (collection: Locator) => Locator,
 ) {
   const collection = page.locator(`[data-collection="shf-swaps-${mode}"]`);
   const range = collection.getByText(/^Showing /);
   await expect(range).toBeVisible();
-  const action = collection.getByRole("button", { name, exact: true }).first();
+  const action = locate(collection);
   for (let index = 0; index < 100 && !(await action.isVisible()); index++) {
     const next = collection.getByRole("button", {
       name: "Next Page",
@@ -75,6 +76,11 @@ async function swapAction(
   }
   await expect(action).toBeVisible();
   return action;
+}
+function swapAction(page: Page, mode: "mine" | "approvals", name: string) {
+  return swapRecord(page, mode, (collection) =>
+    collection.getByRole("button", { name, exact: true }).first(),
+  );
 }
 
 // Dates are local wall-clock days in the entity's zone; these mirror the app's helpers.
@@ -247,13 +253,28 @@ test("shifts run from templates and a published week to swaps and open shifts", 
     let dateA = "";
     let dateB = "";
     await test.step("HR assigns Aarav and Neel for two days and publishes the week", async () => {
-      const options = [2, 3, 4, 5, 6, 7, 8, 9, 10].sort(
-        () => Math.random() - 0.5,
-      );
+      const options = Array.from({ length: 49 }, (_, index) => index + 2);
       let done = false;
       for (const k of options) {
         const monday = addDays(mondayOf(todayIso()), 7 * k);
-        const first = addDays(monday, Math.floor(Math.random() * 4));
+        // Read all retained active rows, including neighbouring days for rest
+        // constraints, before assigning either party. Avoid leaving partial
+        // assignments merely because the second person's week was occupied.
+        let occupied = false;
+        for (let page = 1; page <= 100; page++) {
+          const response = await hr.request.get(
+            `/api/v1/shifts/roster?view=all&from=${addDays(monday, -2)}&to=${addDays(monday, 8)}&page=${page}&limit=100`,
+          );
+          expect(response.ok()).toBe(true);
+          const roster = shfRosterSchema.parse(await response.json());
+          occupied ||= roster.items.some((item) =>
+            ["Aarav Shah", "Neel Rao"].includes(item.employeeName),
+          );
+          if (occupied || roster.page * roster.limit >= roster.total) break;
+          expect(page, "roster pagination remains bounded").toBeLessThan(100);
+        }
+        if (occupied) continue;
+        const first = monday;
         const second = addDays(first, 1);
         await openShifts(hr, "Team roster");
         await nextWeeks(hr, k);
@@ -453,9 +474,11 @@ test("shifts run from templates and a published week to swaps and open shifts", 
       await reject.getByRole("button", { name: "Reject swap" }).click();
       await expect(hr.getByRole("dialog")).toHaveCount(0);
       await openShifts(aarav.page, "Swaps");
-      await expect(
-        aarav.page.getByText(`Cover needed ${tag}`).first(),
-      ).toBeVisible();
+      await swapRecord(aarav.page, "mine", (collection) =>
+        collection
+          .getByText(`Reason given: Cover needed ${tag}`, { exact: true })
+          .first(),
+      );
       await shot(aarav.page, "swap-rejected");
     });
 

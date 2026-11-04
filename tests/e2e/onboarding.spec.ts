@@ -482,6 +482,7 @@ test("candidate invitation, autosave, correction and approval across isolated ho
   await dialog
     .getByRole("button", { name: "Request independent review", exact: true })
     .click();
+  await expect(dialog).toHaveCount(0);
   await expect(decisionLane).toContainText("Waiting for another HR reviewer");
   await accessible(page);
   for (const width of [320, 768, 1440]) {

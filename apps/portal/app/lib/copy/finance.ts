@@ -1,5 +1,43 @@
 export const financeCopy = {
   title: "ANVI FINANCE",
+  masters: "Accounting masters",
+  readinessNotPermitted: "Accounting status requires accounting read access",
+  mastersConfigured: "Accounting masters configured; opening balances pending",
+  immutableSetup:
+    "Confirm currency, precision, account classification and dates before saving. Saved masters cannot yet be edited. Journal posting and opening-balance review are not available in this setup release.",
+  openingPending: "Opening balances pending independent review",
+  readOnly:
+    "You have read access. An independently granted accounting setup permission is required to make changes.",
+  currency: "Functional currency",
+  currencyCode: "Currency code (three uppercase letters)",
+  precision: "Decimal places",
+  adoptCurrency: "Adopt functional currency",
+  accounts: "Chart of accounts",
+  accountCode: "Account code",
+  accountName: "Account name",
+  accountType: "Account classification",
+  addAccount: "Add posting account",
+  noAccounts: "No accounts configured.",
+  accountTypes: {
+    asset: "Asset",
+    liability: "Liability",
+    equity: "Equity",
+    revenue: "Revenue",
+    expense: "Expense",
+  },
+  periods: "Accounting periods",
+  periodHint:
+    "Enter your reviewed period dates explicitly. Periods must not overlap; short transition periods are supported. Fiscal-year grouping and period closure are pending.",
+  periodName: "Period name",
+  periodStart: "Period starts",
+  periodEnd: "Period ends",
+  periodStates: { open: "Open", closed: "Closed" },
+  addPeriod: "Add accounting period",
+  noPeriods: "No periods configured.",
+  invalidSetup:
+    "Check the required fields, currency, account code and period date order.",
+  saved: "Accounting setup saved.",
+  failed: "Accounting setup could not be saved. Try again.",
   subtitle: "Entity setup and accounting readiness",
   denied:
     "Finance is available only in an authorised Founder or Super Admin workspace.",

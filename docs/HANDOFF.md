@@ -123,3 +123,5 @@ Finance integration update (2026-11-04, `feat/finance-foundations`): the guarded
 - `packages/ui` shared Untitled UI wrappers and `CollectionView` (ADR 0010).
 - `tests/` integration, unit and e2e. `tests/e2e/support/test.ts` clears sign-in rate limits before each test.
 - `docs/plans` one plan per module. `docs/adr` decisions. `docs/research` benchmark against Keka and other HRMS.
+
+Finance accounting setup follow-up (2026-11-04, feat/finance-ledger): forward migrations 078–081 add immutable functional currency/precision, classified accounts and explicit non-overlapping periods. See [setup plan](plans/finance-accounting-setup.md) and [verification evidence](acceptance-evidence/finance-accounting-setup.md). Only a new independently reviewed accounting.manage grant enables writes. Masters are initially immutable; reviewed corrections, fiscal years, persistent journals, opening-balance review, close and trial balance remain next. AI stays off; no real books are seeded. PostgreSQL btree_gist is required by the exclusion constraint.

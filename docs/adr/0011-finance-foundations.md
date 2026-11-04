@@ -32,4 +32,8 @@ Migrations 071–077 and the existing session/CSRF/OIDC architecture implement t
 
 ## Consequences
 
+### Persistent master-data follow-up (2026-11-04)
+
+The first persistent M2 slice adopts an explicit currency/precision, classified accounts and non-overlapping accounting periods. See [setup plan](../plans/finance-accounting-setup.md). `accounting.manage` is now grantable only with both read actions, through the existing independent operator/checker process; existing grants are unchanged. Immutable masters are an initial boundary, and reviewed correction/deactivation must precede journal release. PostgreSQL `btree_gist` exclusion protects periods under snapshot isolation. The event writer uses a fixed trigger-only definer without changing HR entity context. No balances, fiscal-year grouping, ledger posting or close behavior are claimed by master setup.
+
 The first change is usable shared validation code with exact arithmetic, not a financial platform or ledger. It deliberately has no user-visible posting action. FX, tax, accounting policy, rounding adjustments, opening-balance acceptance and financial statements cannot be inferred from the validator. No real financial data is needed for its tests.

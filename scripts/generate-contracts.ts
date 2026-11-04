@@ -2,6 +2,10 @@ import { z } from "zod";
 import {
   financeWorkspaceSchema,
   financeReadinessSchema,
+  financeAccountingSchema,
+  financeConfigInputSchema,
+  financeAccountInputSchema,
+  financePeriodInputSchema,
 } from "../packages/contracts/src/index";
 import { writeFile, mkdir } from "node:fs/promises";
 import {
@@ -299,6 +303,62 @@ const spec = {
     },
   },
   paths: {
+    ...Object.fromEntries(
+      [
+        [
+          "/finance/entities/{entityId}/accounting",
+          {
+            get: read(
+              "Entity accounting masters; no balances inferred",
+              financeAccountingSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/accounting/config",
+          {
+            post: write(
+              "Adopt immutable functional currency and precision",
+              financeConfigInputSchema,
+              financeAccountingSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/accounting/accounts",
+          {
+            post: write(
+              "Add an immutable account",
+              financeAccountInputSchema,
+              financeAccountingSchema,
+            ),
+          },
+        ],
+        [
+          "/finance/entities/{entityId}/accounting/periods",
+          {
+            post: write(
+              "Add an explicit non-overlapping accounting period",
+              financePeriodInputSchema,
+              financeAccountingSchema,
+            ),
+          },
+        ],
+      ].map(([path, operations]) => [
+        path,
+        {
+          parameters: [
+            {
+              name: "entityId",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          ...(operations as object),
+        },
+      ]),
+    ),
     "/finance/workspace": {
       get: read(
         "Explicit Finance entity memberships for the active role",

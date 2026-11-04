@@ -4,40 +4,40 @@ Updated 2026-11-04. Source: [ANVI FINANCE V3](ANVI_FINANCE_V3_AnviOne_End_to_End
 
 ## Specification coverage
 
-| ID      | Source section / scope                                  | Owner       | Status      | Evidence / remaining work                                                                |
-| ------- | ------------------------------------------------------- | ----------- | ----------- | ---------------------------------------------------------------------------------------- |
-| FIN-S1  | Repository evidence, inputs and discovery               | Engineering | in progress | [Discovery](finance-discovery.md); full baseline pending                                 |
-| FIN-S2  | Integration architecture                                | Engineering | in progress | [ADR 0011](../adr/0011-finance-foundations.md); pure preflight only, persistence pending |
-| FIN-S3  | Users, entry roles and granular permissions             | Engineering | in progress | Access slice implemented; see finance-access evidence; full section pending              |
-| FIN-S4  | Organisation, fiscal calendars and master data          | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S5  | Database structure and canonical relationships          | Engineering | in progress | [ADR 0011](../adr/0011-finance-foundations.md); pure preflight only, persistence pending |
-| FIN-S6  | Native accounting and financial invariants              | Engineering | in progress | [ADR 0011](../adr/0011-finance-foundations.md); pure preflight only, persistence pending |
-| FIN-S7  | Beneficiaries and supporting documents                  | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S8  | Payment requests, conditional approvals and execution   | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S9  | Banking, treasury, statements and reconciliation        | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S10 | HRMS employee lifecycle, payroll and financial profiles | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S11 | Recurring expenses, financing and projected costs       | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S12 | Projects, annual budgets, revisions and carry-forward   | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S13 | Procurement, purchase history, inventory and assets     | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S14 | Receivables, income and CRM integration                 | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S15 | Founder dashboard, analytics and financial health       | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S16 | Thirteen-week and twelve-month cash forecasts           | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S17 | Group intercompany and consolidation                    | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S18 | Monthly close and accounting assurance                  | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S19 | Data quality and completeness workbench                 | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S20 | Reports, saved views, exports and board packs           | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S21 | Navigation and screen architecture                      | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S22 | Complete financial record-detail architecture           | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S23 | API, events and integration contracts                   | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S24 | Security, privacy and privileged controls               | Engineering | in progress | Access slice implemented; see finance-access evidence; full section pending              |
-| FIN-S25 | Administrator configuration and first-run setup         | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S26 | Practical implementation plan and milestones            | Engineering | in progress | Milestones and requirement inventory recorded; full implementation pending               |
-| FIN-S27 | Legacy migration and cutover strategy                   | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S28 | Complete local Mac Docker and server deployment         | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S29 | Verification strategy and acceptance tests              | Engineering | in progress | Access slice implemented; see finance-access evidence; full section pending              |
-| FIN-S30 | Requirement traceability and known-issue closure        | Engineering | in progress | Milestones and requirement inventory recorded; full implementation pending               |
-| FIN-S31 | Required implementation deliverables and release gates  | Engineering | not started | Implementation and acceptance evidence pending                                           |
-| FIN-S32 | First actions for the implementation agent              | Engineering | in progress | Milestones and requirement inventory recorded; full implementation pending               |
+| ID      | Source section / scope                                  | Owner       | Status      | Evidence / remaining work                                                                                |
+| ------- | ------------------------------------------------------- | ----------- | ----------- | -------------------------------------------------------------------------------------------------------- |
+| FIN-S1  | Repository evidence, inputs and discovery               | Engineering | in progress | [Discovery](finance-discovery.md); full baseline pending                                                 |
+| FIN-S2  | Integration architecture                                | Engineering | in progress | [ADR 0011](../adr/0011-finance-foundations.md); persisted masters now added; journal persistence pending |
+| FIN-S3  | Users, entry roles and granular permissions             | Engineering | in progress | Access slice implemented; see finance-access evidence; full section pending                              |
+| FIN-S4  | Organisation, fiscal calendars and master data          | Engineering | in progress | [Persisted setup](finance-accounting-setup.md); fiscal years and correction workflow pending             |
+| FIN-S5  | Database structure and canonical relationships          | Engineering | in progress | [ADR 0011](../adr/0011-finance-foundations.md); persisted masters now added; journal persistence pending |
+| FIN-S6  | Native accounting and financial invariants              | Engineering | in progress | [ADR 0011](../adr/0011-finance-foundations.md); persisted masters now added; journal persistence pending |
+| FIN-S7  | Beneficiaries and supporting documents                  | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S8  | Payment requests, conditional approvals and execution   | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S9  | Banking, treasury, statements and reconciliation        | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S10 | HRMS employee lifecycle, payroll and financial profiles | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S11 | Recurring expenses, financing and projected costs       | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S12 | Projects, annual budgets, revisions and carry-forward   | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S13 | Procurement, purchase history, inventory and assets     | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S14 | Receivables, income and CRM integration                 | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S15 | Founder dashboard, analytics and financial health       | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S16 | Thirteen-week and twelve-month cash forecasts           | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S17 | Group intercompany and consolidation                    | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S18 | Monthly close and accounting assurance                  | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S19 | Data quality and completeness workbench                 | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S20 | Reports, saved views, exports and board packs           | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S21 | Navigation and screen architecture                      | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S22 | Complete financial record-detail architecture           | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S23 | API, events and integration contracts                   | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S24 | Security, privacy and privileged controls               | Engineering | in progress | Access slice implemented; see finance-access evidence; full section pending                              |
+| FIN-S25 | Administrator configuration and first-run setup         | Engineering | in progress | [Persisted setup](finance-accounting-setup.md); complete first-run adoption pending                      |
+| FIN-S26 | Practical implementation plan and milestones            | Engineering | in progress | Milestones and requirement inventory recorded; full implementation pending                               |
+| FIN-S27 | Legacy migration and cutover strategy                   | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S28 | Complete local Mac Docker and server deployment         | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S29 | Verification strategy and acceptance tests              | Engineering | in progress | Access slice implemented; see finance-access evidence; full section pending                              |
+| FIN-S30 | Requirement traceability and known-issue closure        | Engineering | in progress | Milestones and requirement inventory recorded; full implementation pending                               |
+| FIN-S31 | Required implementation deliverables and release gates  | Engineering | not started | Implementation and acceptance evidence pending                                                           |
+| FIN-S32 | First actions for the implementation agent              | Engineering | in progress | Milestones and requirement inventory recorded; full implementation pending                               |
 
 ## Implemented foundation subrequirements
 
@@ -147,3 +147,7 @@ Cutover decision (2026-11-04): the user selected a clean start with reviewed ope
 | FIN-ACCESS-04 | Responsive, accessible setup screen and planned cutover label                         | finance.tsx, shared @anvi/ui, copy catalogue                                                 | Four screenshot/axe viewport/theme probes                                   | Engineering                                 | tested |
 
 Read-only setup access is available. Full M1 permission checklists/templates, field/account scopes and in-app privileged decisions remain unimplemented. M2 and later milestones are not accepted by these access tests.
+
+## Persistent M2 master-data slice (2026-11-04)
+
+[Setup plan](finance-accounting-setup.md) and [evidence](../acceptance-evidence/finance-accounting-setup.md) cover explicit functional currency/precision, classified accounts, non-overlapping periods, entity/action isolation, transactional id-only events and pending opening-review state. This is partial FIN-S4/S5/S6/S25 coverage, not acceptance of the full sections or any untested original release criteria. Finance entities need new independently reviewed accounting.manage grants for writes. All other M2 ledger work remains pending.

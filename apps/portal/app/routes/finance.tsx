@@ -4,6 +4,7 @@ import { useWorkspace } from "./workspace";
 import { useFinanceWorkspace, useFinanceReadiness } from "../lib/finance-api";
 import { financeCopy as text } from "../lib/copy/finance";
 import "./finance.css";
+import { AccountingSetup } from "./finance-accounting";
 
 export default function Finance() {
   const { me } = useWorkspace();
@@ -65,7 +66,13 @@ function FinanceWorkspace() {
           ) : readiness.data ? (
             <div className="finance-status">
               <Badge tone="green">{text.verified}</Badge>
-              <Badge tone="amber">{text.notConfigured}</Badge>
+              <Badge tone="amber">
+                {readiness.data.accounting === "masters_configured"
+                  ? text.mastersConfigured
+                  : readiness.data.accounting === "not_permitted"
+                    ? text.readinessNotPermitted
+                    : text.notConfigured}
+              </Badge>
             </div>
           ) : (
             <LoadingState />
@@ -94,6 +101,13 @@ function FinanceWorkspace() {
           </dl>
         </section>
       </div>
+      {entity.actions.includes("accounting.read") && (
+        <AccountingSetup
+          key={`${me.actorId}:${me.role}:${entity.id}`}
+          entityId={entity.id}
+          canManage={entity.actions.includes("accounting.manage")}
+        />
+      )}
     </div>
   );
 }

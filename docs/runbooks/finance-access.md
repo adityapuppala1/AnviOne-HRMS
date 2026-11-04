@@ -37,7 +37,7 @@ Example structure (replace all example IDs with verified target IDs):
 }
 ```
 
-Only `workspace.read` and `accounting.read` are currently grantable. Other action names are reserved in the target contracts but rejected at the current request/database boundary. The later posting/payment/access-editor slices must deliberately introduce and review their capabilities. Use an expiry where policy requires it; null expiry is explicit non-expiring access, not a default grant to everyone.
+`workspace.read`, `accounting.read` and `accounting.manage` are currently grantable. Setup write access requires all three actions and a new independently reviewed request; existing read grants remain read-only. Other action names are reserved in the target contracts but rejected at the current request/database boundary. The later posting/payment/access-editor slices must deliberately introduce and review their capabilities. Use an expiry where policy requires it; null expiry is explicit non-expiring access, not a default grant to everyone.
 
 With the maker credential loaded, run `pnpm finance:access --file PRIVATE_JSON_PATH` to validate, then `pnpm finance:access --file PRIVATE_JSON_PATH --apply` to create a pending request. Retain its request ID. Identical replay returns the same request; changed contents under the same ID conflict. A request alone does not grant access.
 

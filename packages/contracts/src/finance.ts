@@ -70,7 +70,7 @@ export const financeReadinessSchema = z.strictObject({
   entityId: z.uuid(),
   access: z.literal("verified"),
   cutoverApproach: z.literal("reviewed_opening_balances"),
-  accounting: z.literal("not_configured"),
+  accounting: z.enum(["not_configured", "masters_configured", "not_permitted"]),
 });
 export const financeAccessRequestSchema = z.strictObject({
   requestId: z.uuid(),
@@ -81,9 +81,16 @@ export const financeAccessRequestSchema = z.strictObject({
   displayName: z.string().trim().min(2).max(120),
   role: z.enum(["founder", "super_admin"]),
   actions: z
-    .array(z.enum(["workspace.read", "accounting.read"]))
+    .array(z.enum(["workspace.read", "accounting.read", "accounting.manage"]))
     .min(1)
-    .max(2),
+    .max(3)
+    .refine(
+      (actions) =>
+        !actions.includes("accounting.manage") ||
+        (actions.includes("workspace.read") &&
+          actions.includes("accounting.read")),
+      "Accounting setup requires workspace and accounting read access",
+    ),
   expiresAt: z.iso.datetime().nullable(),
   identityEvidence: z.string().trim().min(3).max(300),
   approvalEvidence: z.string().trim().min(3).max(300),

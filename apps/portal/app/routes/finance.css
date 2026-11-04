@@ -1,6 +1,24 @@
 .finance-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 24px;
+}
+.finance-page .badge {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.finance-grid > * {
+  min-width: 0;
+}
+.finance-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+.finance-accounting {
+  overflow-wrap: anywhere;
 }
 .finance-grid {
   display: grid;

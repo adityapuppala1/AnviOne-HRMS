@@ -26,7 +26,8 @@ export function activationReadiness(
     | "submitted"
     | "changes_requested"
     | "approved"
-    | "cancelled",
+    | "cancelled"
+    | "rejected",
   tasks: ReadinessTask[],
   documents?: ReadinessDocument[],
 ) {
@@ -153,16 +154,86 @@ export const onboardingStarter = [
   },
 ] as const;
 export function submissionChanges(
-  before: CandidateDraft,
-  after: CandidateDraft,
+  before: Partial<CandidateDraft>,
+  after: Partial<CandidateDraft>,
 ) {
   const fields = [
     { key: "preferredName", label: "Preferred name" },
     { key: "introduction", label: "Professional introduction" },
     { key: "acknowledged", label: "Preview acknowledgement" },
+    // Documentation / Personal
+    { key: "fullNameAsPerAadhaar", label: "Name in Full (As per Aadhaar)" },
+    { key: "dobAsPerSsc", label: "DOB (As per SSC Certificate)" },
+    { key: "dobIfDifferent", label: "DOB (If Different)" },
+    { key: "gender", label: "Gender" },
+    { key: "bloodGroup", label: "Blood Group" },
+    // Previous Employments Details
+    { key: "designationCurrent", label: "Current Designation" },
+    { key: "designationPrevious", label: "Previous Designation" },
+    { key: "designationBeforePrevious", label: "Designation Before Previous" },
+    { key: "totalExp", label: "Total Experience" },
+    { key: "previousOrganisationName", label: "Previous Organisation Name" },
+    { key: "employmentPeriod", label: "Employment Period" },
+    { key: "initialDesignation", label: "Initial Designation" },
+    { key: "lastDesignation", label: "Last Designation" },
+    // Organisational & Emergency Purpose
+    { key: "addressPresent", label: "Present Address" },
+    { key: "addressPermanent", label: "Permanent Address" },
+    { key: "homeNumber", label: "Home Number" },
+    { key: "workNumber", label: "Work Number" },
+    { key: "mobile", label: "Mobile" },
+    { key: "emailId", label: "Personal Email ID" },
+    { key: "fatherName", label: "Father's Name" },
+    { key: "fatherProfession", label: "Father's Profession" },
+    { key: "motherName", label: "Mother's Name" },
+    { key: "motherProfession", label: "Mother's Profession" },
+    { key: "maritalStatus", label: "Marital Status" },
+    { key: "dateOfAnniversary", label: "Date of Anniversary" },
+    { key: "spouseName", label: "Spouse Name" },
+    { key: "spouseProfession", label: "Spouse Profession" },
+    { key: "spouseDob", label: "Spouse DOB" },
+    { key: "firstChildName", label: "1st Child Name" },
+    { key: "firstChildDob", label: "1st Child DOB" },
+    { key: "secondChildName", label: "2nd Child Name" },
+    { key: "secondChildDob", label: "2nd Child DOB" },
+    // Educational Details
+    { key: "matric10th", label: "Matric (10th)" },
+    { key: "matricYearOfPassing", label: "10th Year of Passing" },
+    { key: "intermediate12th", label: "Intermediate (12th)" },
+    { key: "intermediateYearOfPassing", label: "12th Year of Passing" },
+    { key: "diploma", label: "Diploma" },
+    { key: "diplomaYearOfPassing", label: "Diploma Year of Passing" },
+    { key: "graduation", label: "Graduation" },
+    { key: "graduationYearOfPassing", label: "Graduation Year of Passing" },
+    { key: "postGraduation", label: "Post Graduation" },
+    { key: "postGraduationYearOfPassing", label: "Post Graduation Year of Passing" },
+    // Transactional Purpose
+    { key: "bankName", label: "Bank Name" },
+    { key: "bankAccountNumber", label: "Bank Account #" },
+    { key: "bankIfscCode", label: "Bank IFSC Code" },
+    { key: "bankBranch", label: "Bank Branch" },
+    { key: "bankAccountType", label: "Bank Account Type" },
+    // Insurance & Medical / Statutory Purpose
+    { key: "aadharNumber", label: "Aadhaar #" },
+    { key: "panNumber", label: "PAN #" },
+    { key: "esicNumber", label: "ESIC #" },
+    { key: "uanNumber", label: "UAN #" },
+    { key: "passportNumber", label: "Passport #" },
+    // Column (Skills, Hobbies, etc.)
+    { key: "skills", label: "Skills" },
+    { key: "hobbies", label: "Hobbies" },
+    { key: "interests", label: "Interests" },
+    { key: "sports", label: "Sports" },
+    { key: "achievements", label: "Achievements" },
+    // Company Records
+    { key: "probationPeriod", label: "Probation Period" },
+    { key: "dateOfConfirmation", label: "Date of Confirmation" },
+    { key: "ndaStatus", label: "NDA Status" },
+    { key: "clientName", label: "Client Name" },
+    { key: "employmentCategory", label: "Employment Category" },
   ] as const;
   return fields
-    .filter((f) => before[f.key] !== after[f.key])
+    .filter((f) => (before[f.key] ?? "") !== (after[f.key] ?? ""))
     .map((f) => ({
       field: f.key,
       label: f.label,

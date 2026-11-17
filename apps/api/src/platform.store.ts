@@ -268,12 +268,48 @@ export class PlatformStore {
       const classification = await readClassification(client, id);
       const restricted =
         actor.employeeId !== id && !scopeFor(actor, "organization.read");
+
+      // Intake details from candidate onboarding if converted
+      let intake: {
+        candidateReferenceNumber: string;
+        preferredName?: string | null;
+        introduction?: string | null;
+        activatedAt?: string | null;
+      } | null = null;
+
+      const intakeRes = await client.query<{
+        code: string;
+        preferredName: string | null;
+        introduction: string | null;
+        activatedAt: Date | null;
+      }>(
+        `SELECT c.code,
+                c.draft->>'preferredName' AS "preferredName",
+                c.draft->>'introduction' AS "introduction",
+                c.activated_at AS "activatedAt"
+         FROM candidate_case c
+         WHERE c.tenant_id = $1 AND c.entity_id = $2 AND c.employee_id = $3
+         LIMIT 1`,
+        [actor.tenantId, actor.entityId, id],
+      );
+
+      if (intakeRes.rows[0]) {
+        const r = intakeRes.rows[0];
+        intake = {
+          candidateReferenceNumber: r.code,
+          preferredName: r.preferredName || null,
+          introduction: r.introduction || null,
+          activatedAt: r.activatedAt?.toISOString() ?? null,
+        };
+      }
+
       return employeeDetailSchema.parse({
         ...employeeSchema.parse(result.rows[0]),
         ...classification,
         grade: restricted ? null : classification.grade,
         costCenter: restricted ? null : classification.costCenter,
         classificationRestricted: restricted,
+        intake,
       });
     });
   }

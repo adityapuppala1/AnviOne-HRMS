@@ -104,6 +104,41 @@ await test("Candidate document intake, verification, rejection, and readiness in
     });
   };
 
+  const hrUpload = async (
+    category: string,
+    fileName: string,
+    fileBuffer: Buffer,
+    title: string,
+    reason: string,
+  ) => {
+    const boundary = `----WebKitFormBoundary${randomUUID().replace(/-/g, "")}`;
+    const headCategory = `--${boundary}\r\nContent-Disposition: form-data; name="category"\r\n\r\n${category}\r\n`;
+    const headTitle = `--${boundary}\r\nContent-Disposition: form-data; name="title"\r\n\r\n${title}\r\n`;
+    const headReason = `--${boundary}\r\nContent-Disposition: form-data; name="reason"\r\n\r\n${reason}\r\n`;
+    const headFile = `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${fileName}"\r\nContent-Type: application/octet-stream\r\n\r\n`;
+    const foot = `\r\n--${boundary}--\r\n`;
+
+    const body = Buffer.concat([
+      Buffer.from(headCategory, "utf8"),
+      Buffer.from(headTitle, "utf8"),
+      Buffer.from(headReason, "utf8"),
+      Buffer.from(headFile, "utf8"),
+      fileBuffer,
+      Buffer.from(foot, "utf8"),
+    ]);
+
+    return fetch(`http://127.0.0.1:4488/api/v1/candidates/${id}/documents/replace`, {
+      method: "POST",
+      headers: {
+        Cookie: `anvi_dev_session=${employeeToken}`,
+        Origin: config.APP_ORIGIN,
+        "X-CSRF-Token": employeeSession.csrfToken,
+        "Content-Type": `multipart/form-data; boundary=${boundary}`,
+      },
+      body,
+    });
+  };
+
   const reason = "Candidate document intake acceptance test";
   const dummyPdf = Buffer.from(
     "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/MediaBox[0 0 612 792]>>endobj\nxref\n0 4\n0000000000 65535 f\n0000000009 00000 n\n0000000052 00000 n\n0000000098 00000 n\ntrailer<</Size 4/Root 1 0 R>>\nstartxref\n149\n%%EOF\n",
@@ -126,6 +161,7 @@ await test("Candidate document intake, verification, rejection, and readiness in
     const createRes = await hr("/candidates", {
       name: "Acceptance Candidate",
       email: "acceptance.candidate@anvi.example",
+      mobile: "+91 98765 43212",
       title: "Software Engineer",
       joinedOn: "2026-12-01",
       departmentId: options.departments[0].id,
@@ -226,9 +262,19 @@ await test("Candidate document intake, verification, rejection, and readiness in
         assert.equal(doc.fileName, "passport.pdf");
         assert.equal(doc.version, 1);
 
-        // 4. Double upload for pending category should be rejected
-        const dupRes = await upload("government_id", "another.pdf", dummyPdf);
-        assert.equal(dupRes.status, 409);
+        // 4. Candidate can replace pending document before final submission
+        const replaceRes = await upload(
+          "government_id",
+          "passport_v2.pdf",
+          dummyPdf,
+          "Passport v2",
+        );
+        assert.equal(replaceRes.status, 201);
+        const replacedDoc = await replaceRes.json();
+        assert.equal(replacedDoc.category, "government_id");
+        assert.equal(replacedDoc.status, "pending");
+        assert.equal(replacedDoc.fileName, "passport_v2.pdf");
+        assert.equal(replacedDoc.version, 2);
       },
     );
 
@@ -247,8 +293,23 @@ await test("Candidate document intake, verification, rejection, and readiness in
       assert.equal(contentRes.status, 200);
       assert.equal(contentRes.headers.get("content-type"), "application/pdf");
       assert.equal(contentRes.headers.get("x-content-type-options"), "nosniff");
+      assert.match(
+        contentRes.headers.get("content-disposition") || "",
+        /^attachment;/i,
+      );
       const contentBytes = Buffer.from(await contentRes.arrayBuffer());
       assert.equal(contentBytes.length, dummyPdf.length);
+
+      // HR previews document content inline
+      const previewRes = await hr(
+        `/candidates/${id}/documents/${docId}/content?inline=true`,
+      );
+      assert.equal(previewRes.status, 200);
+      assert.equal(previewRes.headers.get("content-type"), "application/pdf");
+      assert.match(
+        previewRes.headers.get("content-disposition") || "",
+        /^inline;/i,
+      );
     });
 
     await t.test(
@@ -393,17 +454,18 @@ await test("Candidate document intake, verification, rejection, and readiness in
         );
         assert.equal(submitRes.status, 201);
 
-        // Verify that candidate can upload documents while in 'submitted' state
+        // Verify that candidate cannot freely upload documents after final submission
         const postSubmitDocRes = await upload(
           "previous_employment",
           "relieving_letter.pdf",
           dummyPdf,
           "Relieving Letter",
         );
-        assert.equal(postSubmitDocRes.status, 201);
-        const postSubmitDoc = await postSubmitDocRes.json();
-        assert.equal(postSubmitDoc.category, "previous_employment");
-        assert.equal(postSubmitDoc.status, "pending");
+        assert.equal(postSubmitDocRes.status, 409);
+        assert.match(
+          (await postSubmitDocRes.json()).title,
+          /only re-upload documents that HR has requested changes for/i,
+        );
 
         // 3. HR approves candidate form
         const detailBefore = await (await hr(`/candidates/${id}`)).json();
@@ -498,8 +560,138 @@ await test("Candidate document intake, verification, rejection, and readiness in
         assert.equal(docControl.status, "passed");
       },
     );
+
+    await t.test(
+      "HR replaces document with audit trail and resets status to pending",
+      async () => {
+        // HR replaces verified document on behalf of candidate
+        const hrReplaceRes = await hrUpload(
+          "government_id",
+          "passport_corrected.pdf",
+          dummyPdf,
+          "Corrected Passport",
+          "Candidate sent clear uncropped scan via email offline",
+        );
+        assert.equal(hrReplaceRes.status, 201);
+        const replaced = await hrReplaceRes.json();
+        assert.equal(replaced.category, "government_id");
+        assert.equal(replaced.status, "pending");
+        assert.equal(replaced.fileName, "passport_corrected.pdf");
+        assert.ok(replaced.version > 1);
+
+        // Verify audit log recorded HR replacement
+        const auditRes = await admin.query(
+          "SELECT action, reason, details FROM audit_event WHERE action = 'candidate.document_replaced_by_hr' AND target = $1",
+          [replaced.id],
+        );
+        assert.ok((auditRes.rowCount ?? 0) > 0);
+        assert.equal(auditRes.rows[0].details.category, "government_id");
+        assert.equal(
+          auditRes.rows[0].reason,
+          "Candidate sent clear uncropped scan via email offline",
+        );
+
+        // HR re-verifies the newly replaced document
+        const reVerify = await hr(
+          `/candidates/${id}/documents/${replaced.id}/review`,
+          {
+            decision: "verified",
+            version: replaced.version,
+            reason: "Corrected passport copy verified.",
+          },
+        );
+        assert.equal(reVerify.status, 201);
+      },
+    );
+
+    await t.test(
+      "Duplicate intake validation (Cases 1, 2, 3 and Active duplicate conflict)",
+      async () => {
+        // Existing active candidate is "Acceptance Candidate", "acceptance.candidate@anvi.example", "+91 98765 43212"
+
+        // Case 1: Same name, but different mobile or email -> ALLOW
+        const case1Res = await hr("/candidates", {
+          name: "Acceptance Candidate",
+          email: "acceptance.candidate.other@anvi.example",
+          mobile: "+91 98765 88881",
+          title: "Product Designer",
+          joinedOn: "2026-12-01",
+          departmentId: options.departments[0].id,
+          locationId: options.locations[0].id,
+          managerId: options.managers[0].id,
+        });
+        assert.equal(case1Res.status, 201);
+        const case1Candidate = await case1Res.json();
+        await admin.query("DELETE FROM candidate_case WHERE id=$1", [
+          case1Candidate.id,
+        ]);
+
+        // Conflicting duplicate: Same name, mobile, and email matching active candidate -> PREVENT 409
+        const dupCandidateRes = await hr("/candidates", {
+          name: "Acceptance Candidate",
+          email: "acceptance.candidate@anvi.example",
+          mobile: "+91 98765 43212",
+          title: "Software Engineer",
+          joinedOn: "2026-12-01",
+          departmentId: options.departments[0].id,
+          locationId: options.locations[0].id,
+          managerId: options.managers[0].id,
+        });
+        assert.equal(dupCandidateRes.status, 409);
+        const dupBody = (await dupCandidateRes.json()) as {
+          message?: string;
+          title?: string;
+        };
+        assert.match(
+          dupBody.message || dupBody.title || "",
+          /active candidate application.*already exists/i,
+        );
+
+        // Case 3: Same details, but previous candidate application was rejected/cancelled -> ALLOW
+        const cancelCandidateRes = await hr("/candidates", {
+          name: "Reapply Candidate",
+          email: "reapply.candidate@anvi.example",
+          mobile: "+91 98765 77771",
+          title: "Engineer",
+          joinedOn: "2026-12-01",
+          departmentId: options.departments[0].id,
+          locationId: options.locations[0].id,
+          managerId: options.managers[0].id,
+        });
+        assert.equal(cancelCandidateRes.status, 201);
+        const toCancel = await cancelCandidateRes.json();
+        const cancelAction = await hr(`/candidates/${toCancel.id}/revoke`, {
+          version: toCancel.version,
+          reason: "Candidate withdrew application before joining",
+        });
+        assert.equal(cancelAction.status, 201);
+
+        // Re-applying with identical details is now ALLOWED
+        const reapplyRes = await hr("/candidates", {
+          name: "Reapply Candidate",
+          email: "reapply.candidate@anvi.example",
+          mobile: "+91 98765 77771",
+          title: "Engineer",
+          joinedOn: "2026-12-01",
+          departmentId: options.departments[0].id,
+          locationId: options.locations[0].id,
+          managerId: options.managers[0].id,
+        });
+        assert.equal(reapplyRes.status, 201);
+        const reapplied = await reapplyRes.json();
+        await admin.query("DELETE FROM candidate_case WHERE id=$1", [
+          reapplied.id,
+        ]);
+        await admin.query("DELETE FROM candidate_case WHERE id=$1", [
+          toCancel.id,
+        ]);
+      },
+    );
   } finally {
     if (id) {
+      await admin.query(
+        "ALTER TABLE candidate_document DISABLE TRIGGER candidate_document_guard",
+      );
       await admin.query(
         "DELETE FROM candidate_task_assignment WHERE task_id IN (SELECT id FROM candidate_task WHERE candidate_id=$1)",
         [id],
@@ -517,6 +709,9 @@ await test("Candidate document intake, verification, rejection, and readiness in
         await admin.query(`DELETE FROM ${table} WHERE candidate_id=$1`, [id]);
       }
       await admin.query("DELETE FROM candidate_case WHERE id=$1", [id]);
+      await admin.query(
+        "ALTER TABLE candidate_document ENABLE TRIGGER candidate_document_guard",
+      );
     }
 
     await candidate.store.pool.end();

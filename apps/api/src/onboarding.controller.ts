@@ -8,7 +8,10 @@ import {
   Query,
   Req,
   Res,
+  UploadedFile,
+  UseInterceptors,
 } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
 import type { Response } from "express";
 import { z } from "zod";
 import {
@@ -23,9 +26,13 @@ import {
   candidateTaskAssignmentSchema,
   assignedTaskUpdateSchema,
   candidateDocumentReviewSchema,
+  candidateDocumentReplaceSchema,
+  candidateActivateSchema,
 } from "@anvi/contracts";
 import { PlatformStore } from "./platform.store";
 import { OnboardingStore } from "./onboarding.store";
+import { MAX_DOCUMENT_BYTES } from "./document.validation";
+import type { UploadedFile as Upload } from "./document.store";
 
 const encodeRfc5987 = (value: string) =>
   encodeURIComponent(value).replace(
@@ -234,11 +241,40 @@ export class OnboardingController {
       req.requestId,
     );
   }
+  @Post("api/v1/candidates/:id/documents/replace")
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: {
+        fileSize: MAX_DOCUMENT_BYTES,
+        files: 1,
+        fields: 4,
+        parts: 5,
+        fieldSize: 1000,
+      },
+    }),
+  )
+  replaceCandidateDocument(
+    @Req() req: AppRequest,
+    @Param("id") id: string,
+    @Body() body: unknown,
+    @UploadedFile() file: Upload | undefined,
+  ) {
+    const input = parse(candidateDocumentReplaceSchema, body);
+    return this.onboarding.replaceDocument(
+      req.actor,
+      parse(z.uuid(), id),
+      input,
+      file,
+      req.requestId,
+    );
+  }
+
   @Get("api/v1/candidates/:id/documents/:docId/content")
   async downloadCandidateDocument(
     @Req() req: AppRequest,
     @Param("id") id: string,
     @Param("docId") docId: string,
+    @Query("inline") inline: string | undefined,
     @Res() res: Response,
   ) {
     const file = await this.onboarding.documentContent(
@@ -248,15 +284,43 @@ export class OnboardingController {
       req.requestId,
     );
     const ascii = file.fileName.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "");
+    const dispositionType = inline === "true" ? "inline" : "attachment";
+    if (inline === "true") {
+      res.setHeader(
+        "Content-Security-Policy",
+        "default-src 'self' blob: data:; frame-ancestors 'self' http://localhost:5173 http://127.0.0.1:5173",
+      );
+      res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    }
     res
       .status(200)
       .set({
         "Content-Type": file.contentType,
         "Content-Length": String(file.bytes.length),
-        "Content-Disposition": `attachment; filename="${ascii}"; filename*=UTF-8''${encodeRfc5987(file.fileName)}`,
+        "Content-Disposition": `${dispositionType}; filename="${ascii}"; filename*=UTF-8''${encodeRfc5987(file.fileName)}`,
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "no-store",
       })
       .end(file.bytes);
+  }
+
+  @Get("api/v1/candidates/:id/activation-dossier") activationDossier(
+    @Req() req: AppRequest,
+    @Param("id") id: string,
+  ) {
+    return this.onboarding.activationDossier(req.actor, parse(z.uuid(), id));
+  }
+
+  @Post("api/v1/candidates/:id/activate") activateCandidate(
+    @Req() req: AppRequest,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    return this.onboarding.activateCandidate(
+      req.actor,
+      parse(z.uuid(), id),
+      parse(candidateActivateSchema, body),
+      req.requestId,
+    );
   }
 }

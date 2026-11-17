@@ -1,11 +1,13 @@
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { z } from "zod";
-import { Button, DialogPanel, StatusBadge, TextArea } from "@anvi/ui";
+import { Button, DialogPanel, Input, StatusBadge, TextArea } from "@anvi/ui";
 import { CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { Clock } from "@phosphor-icons/react/dist/csr/Clock";
 import { DownloadSimple } from "@phosphor-icons/react/dist/csr/DownloadSimple";
+import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
 import { FileText } from "@phosphor-icons/react/dist/csr/FileText";
 import { Lock } from "@phosphor-icons/react/dist/csr/Lock";
+import { UploadSimple } from "@phosphor-icons/react/dist/csr/UploadSimple";
 import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import {
   type candidateDetailSchema,
@@ -48,6 +50,12 @@ const CATEGORIES: {
     description: text.categories.previous_employment.description,
     required: text.categories.previous_employment.required,
   },
+  {
+    category: "bank_document",
+    label: text.categories.bank_document.label,
+    description: text.categories.bank_document.description,
+    required: text.categories.bank_document.required,
+  },
 ];
 
 function formatSize(bytes: number): string {
@@ -78,6 +86,15 @@ export function CandidateDocumentReview({
   const [reviewingDoc, setReviewingDoc] = useState<{
     doc: CandidateDocument;
     catLabel: string;
+  } | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<{
+    doc: CandidateDocument;
+    catLabel: string;
+  } | null>(null);
+  const [replacingDoc, setReplacingDoc] = useState<{
+    category: CandidateDocumentCategory;
+    catLabel: string;
+    currentDoc?: CandidateDocument;
   } | null>(null);
 
   const mandatoryVerified = MANDATORY_CANDIDATE_DOCUMENT_CATEGORIES.filter(
@@ -218,8 +235,15 @@ export function CandidateDocumentReview({
                     </div>
                   )}
 
-                  {doc.status === "pending" && (
-                    <div className="candidate-doc-actions">
+                  <div className="candidate-doc-actions" style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "12px" }}>
+                    <Button
+                      variant="secondary"
+                      onPress={() => setPreviewDoc({ doc, catLabel: cat.label })}
+                    >
+                      <Eye size={15} />
+                      Preview
+                    </Button>
+                    {doc.status === "pending" && (
                       <Button
                         variant="secondary"
                         onPress={() =>
@@ -228,12 +252,39 @@ export function CandidateDocumentReview({
                       >
                         {text.reviewButton}
                       </Button>
-                    </div>
-                  )}
+                    )}
+                    <Button
+                      variant="secondary"
+                      onPress={() =>
+                        setReplacingDoc({
+                          category: cat.category,
+                          catLabel: cat.label,
+                          currentDoc: doc,
+                        })
+                      }
+                    >
+                      <UploadSimple size={15} />
+                      Replace (HR)
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <div className="candidate-doc-empty">
                   <span>Candidate has not uploaded this document yet.</span>
+                  <div style={{ marginTop: "8px" }}>
+                    <Button
+                      variant="secondary"
+                      onPress={() =>
+                        setReplacingDoc({
+                          category: cat.category,
+                          catLabel: cat.label,
+                        })
+                      }
+                    >
+                      <UploadSimple size={15} />
+                      Upload on behalf (HR)
+                    </Button>
+                  </div>
                 </div>
               )}
             </article>
@@ -250,6 +301,32 @@ export function CandidateDocumentReview({
           onClose={() => setReviewingDoc(null)}
           onSaved={() => {
             setReviewingDoc(null);
+            onSaved();
+          }}
+        />
+      )}
+
+      {previewDoc && (
+        <DocumentPreviewDialog
+          candidateId={value.candidate.id}
+          candidateName={value.candidate.name}
+          doc={previewDoc.doc}
+          catLabel={previewDoc.catLabel}
+          onClose={() => setPreviewDoc(null)}
+        />
+      )}
+
+      {replacingDoc && (
+        <HrReplaceDialog
+          candidateId={value.candidate.id}
+          candidateName={value.candidate.name}
+          category={replacingDoc.category}
+          catLabel={replacingDoc.catLabel}
+          currentDoc={replacingDoc.currentDoc}
+          csrf={csrf}
+          onClose={() => setReplacingDoc(null)}
+          onSaved={() => {
+            setReplacingDoc(null);
             onSaved();
           }}
         />
@@ -424,6 +501,369 @@ function ReviewDialog({
           </Button>
           <Button type="submit" isDisabled={busy || !isValid}>
             {busy ? text.dialog.saving : text.dialog.confirm}
+          </Button>
+        </div>
+      </form>
+    </DialogPanel>
+  );
+}
+
+function DocumentPreviewDialog({
+  candidateId,
+  candidateName,
+  doc,
+  catLabel,
+  onClose,
+}: {
+  candidateId: string;
+  candidateName: string;
+  doc: CandidateDocument;
+  catLabel: string;
+  onClose: () => void;
+}) {
+  const isPdf =
+    doc.contentType === "application/pdf" ||
+    doc.fileName.toLowerCase().endsWith(".pdf");
+  const isImage =
+    doc.contentType.startsWith("image/") ||
+    /\.(png|jpe?g)$/i.test(doc.fileName);
+  const contentUrl = `/api/v1/candidates/${candidateId}/documents/${doc.id}/content?inline=true`;
+  const downloadUrl = `/api/v1/candidates/${candidateId}/documents/${doc.id}/content`;
+
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    let objectUrl = "";
+    setLoading(true);
+    setError(null);
+
+    fetch(contentUrl, { credentials: "same-origin" })
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error(
+            `Failed to load document (${res.status} ${res.statusText})`,
+          );
+        }
+        return res.blob();
+      })
+      .then((blob) => {
+        if (!active) return;
+        const mimeType = isPdf ? "application/pdf" : doc.contentType;
+        const typedBlob = new Blob([blob], { type: mimeType });
+        objectUrl = URL.createObjectURL(typedBlob);
+        setBlobUrl(objectUrl);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Error loading document preview",
+        );
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [contentUrl, doc.contentType, isPdf]);
+
+  const badgeColor =
+    doc.status === "verified"
+      ? "success"
+      : doc.status === "pending"
+        ? "brand"
+        : doc.status === "rejected"
+          ? "error"
+          : "gray";
+
+  return (
+    <DialogPanel
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={`Document Preview · ${catLabel}`}
+      className="candidate-doc-preview-dialog"
+    >
+      <div className="doc-preview-container">
+        <div className="doc-preview-meta-bar">
+          <div className="doc-preview-meta-info">
+            <h4 className="doc-preview-filename">{doc.fileName}</h4>
+            <div className="doc-preview-details">
+              <span>
+                Candidate: <strong>{candidateName}</strong>
+              </span>
+              <span>
+                Category: <strong>{catLabel}</strong>
+              </span>
+              <span>
+                Size: <strong>{formatSize(doc.sizeBytes)}</strong>
+              </span>
+              <span>
+                Version: <strong>v{doc.version}</strong>
+              </span>
+              <span>
+                Uploaded: <strong>{formatDate(doc.createdAt)}</strong>
+              </span>
+            </div>
+          </div>
+          <div className="doc-preview-badge-action">
+            <StatusBadge color={badgeColor} size="sm" type="pill-color">
+              {doc.status === "verified"
+                ? "Verified"
+                : doc.status === "pending"
+                  ? "Pending review"
+                  : doc.status === "rejected"
+                    ? "Changes requested"
+                    : doc.status}
+            </StatusBadge>
+            <a
+              href={downloadUrl}
+              download={doc.fileName}
+              className="candidate-doc-download-link"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <DownloadSimple size={14} />
+              Download file
+            </a>
+          </div>
+        </div>
+
+        <div className="doc-preview-viewport">
+          {loading ? (
+            <div className="doc-preview-loading">
+              <span className="doc-preview-spinner" aria-hidden="true" />
+              <p>Loading document preview...</p>
+            </div>
+          ) : error ? (
+            <div className="doc-preview-error">
+              <WarningCircle size={40} className="icon-error" />
+              <p>{error}</p>
+              <a
+                href={downloadUrl}
+                download={doc.fileName}
+                className="candidate-doc-download-link"
+              >
+                <DownloadSimple size={16} />
+                Download file directly
+              </a>
+            </div>
+          ) : isPdf && blobUrl ? (
+            <iframe
+              src={blobUrl}
+              title={`Preview of ${doc.fileName}`}
+              className="doc-preview-iframe"
+            />
+          ) : isImage && blobUrl ? (
+            <div className="doc-preview-image-wrapper">
+              <img
+                src={blobUrl}
+                alt={`Preview of ${doc.fileName}`}
+                className="doc-preview-img"
+              />
+            </div>
+          ) : (
+            <div className="doc-preview-fallback">
+              <FileText size={48} className="icon-muted" />
+              <p>Inline preview is not available for this file type.</p>
+              <a
+                href={downloadUrl}
+                download={doc.fileName}
+                className="button button-primary"
+              >
+                <DownloadSimple size={16} />
+                Download to view file
+              </a>
+            </div>
+          )}
+        </div>
+
+        <div className="intake-actions">
+          <Button variant="secondary" onPress={onClose}>
+            Close preview
+          </Button>
+        </div>
+      </div>
+    </DialogPanel>
+  );
+}
+
+function HrReplaceDialog({
+  candidateId,
+  candidateName,
+  category,
+  catLabel,
+  currentDoc,
+  csrf,
+  onClose,
+  onSaved,
+}: {
+  candidateId: string;
+  candidateName: string;
+  category: CandidateDocumentCategory;
+  catLabel: string;
+  currentDoc?: CandidateDocument;
+  csrf: string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [file, setFile] = useState<File | null>(null);
+  const [title, setTitle] = useState(currentDoc?.title || catLabel);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const reasonTrimmed = reason.trim();
+  const isValid =
+    file !== null && title.trim().length >= 2 && reasonTrimmed.length >= 10;
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!isValid || !file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Document must be 5 MB or smaller.");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+
+    try {
+      const formData = new FormData();
+      formData.append("category", category);
+      formData.append("title", title.trim());
+      formData.append("reason", reasonTrimmed);
+      formData.append("file", file);
+
+      const res = await fetch(
+        `/api/v1/candidates/${candidateId}/documents/replace`,
+        {
+          method: "POST",
+          headers: {
+            "X-CSRF-Token": csrf,
+          },
+          body: formData,
+        },
+      );
+
+      if (!res.ok) {
+        const errJson = (await res.json().catch(() => null)) as {
+          message?: string;
+          title?: string;
+        } | null;
+        throw new Error(
+          errJson?.message || errJson?.title || "Failed to replace document.",
+        );
+      }
+
+      onSaved();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to replace document.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <DialogPanel
+      open
+      onOpenChange={(open) => {
+        if (!open && !busy) onClose();
+      }}
+      title={`Replace Document · ${catLabel}`}
+      className="candidate-doc-replace-dialog"
+    >
+      <form onSubmit={(e) => void submit(e)} className="doc-review-form">
+        <p className="doc-review-intro">
+          Upload a replacement document on behalf of the candidate. This action
+          is recorded in the audit log and resets document verification to
+          pending review.
+        </p>
+
+        <div className="doc-review-meta">
+          <div>
+            <strong>Candidate:</strong> {candidateName}
+          </div>
+          <div>
+            <strong>Category:</strong> {catLabel}
+          </div>
+          {currentDoc && (
+            <div>
+              <strong>Current file:</strong> {currentDoc.fileName} (v
+              {currentDoc.version}) · Status: {currentDoc.status}
+            </div>
+          )}
+        </div>
+
+        <Input
+          label="Document title"
+          value={title}
+          onChange={setTitle}
+          isRequired
+          minLength={2}
+          maxLength={80}
+          isDisabled={busy}
+        />
+
+        <div className="doc-file-input-group">
+          <label className="doc-review-decision-label">
+            Select replacement file (PDF, PNG, JPEG up to 5MB)
+          </label>
+          <input
+            type="file"
+            accept=".pdf,image/png,image/jpeg"
+            required
+            disabled={busy}
+            onChange={(e) => setFile(e.target.files?.[0] || null)}
+            className="doc-file-input"
+          />
+          {file && (
+            <span className="candidate-doc-filesize">
+              Selected: {file.name} ({formatSize(file.size)})
+            </span>
+          )}
+        </div>
+
+        <TextArea
+          label="Audit reason for replacement"
+          value={reason}
+          onChange={setReason}
+          rows={3}
+          minLength={10}
+          maxLength={300}
+          isRequired
+          placeholder="State why this document is being replaced (minimum 10 characters)..."
+          isDisabled={busy}
+        />
+        <p className="doc-review-hint">
+          Required audit note: explain why HR is replacing this document (e.g.
+          candidate provided updated copy offline).
+        </p>
+
+        {error && (
+          <p role="alert" className="inline-error">
+            {error}
+          </p>
+        )}
+
+        <div className="intake-actions">
+          <Button variant="secondary" onPress={onClose} isDisabled={busy}>
+            Cancel
+          </Button>
+          <Button type="submit" isDisabled={busy || !isValid}>
+            {busy ? "Uploading replacement…" : "Upload replacement"}
           </Button>
         </div>
       </form>

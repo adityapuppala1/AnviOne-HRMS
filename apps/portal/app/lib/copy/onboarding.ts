@@ -8,6 +8,7 @@ export const candidatesCopy = {
     changes_requested: "Changes requested",
     approved: "Form approved",
     cancelled: "Cancelled",
+    rejected: "Rejected",
   },
   stats: {
     total: "In your intake",
@@ -129,6 +130,12 @@ export const candidateDocumentsCopy = {
         "Relieving letter, experience certificate or recent payslips.",
       required: false,
     },
+    bank_document: {
+      label: "Bank Account Proof (Bank Copy)",
+      description:
+        "Cancelled cheque or bank passbook front copy showing account number and IFSC.",
+      required: false,
+    },
   },
   download: "Download document",
   reviewButton: "Review document",
@@ -202,4 +209,44 @@ export const assignedTasksCopy = {
   cancel: "Cancel",
   saving: "Saving…",
   save: "Save task status",
+};
+
+export const activationCopy = {
+  badge: "Employee Activation",
+  readyTitle: "Eligible for Employee Activation",
+  readyDescription:
+    "Intake form, required checklist tasks, mandatory documents, and local readiness maker-checker are complete. You can now convert this candidate into an active employee.",
+  blockedTitle: "Activation Blocked",
+  blockedDescription:
+    "Complete all prerequisites before employee activation can be initiated.",
+  activatedTitle: "Employee Activated",
+  activatedDescription: (code: string) =>
+    `This candidate has been activated as an employee with issued code ${code}.`,
+  viewDirectory: "View in Directory",
+  activateCTA: "Activate Employee",
+  dialog: {
+    title: "Activate Candidate as Employee",
+    intro:
+      "This action converts the approved intake into an official employee record, allocates a permanent employee code, transfers verified documents to personnel files, and initializes Day-1 baselines.",
+    candidateName: "Candidate Name",
+    officialEmail: "Official Corporate Email",
+    emailPlaceholder: "firstname.lastname@anvi.example",
+    joiningDate: "Official Date of Joining",
+    shiftTemplate: "Day-1 Shift Template (Optional)",
+    noShift: "No default shift (schedule later)",
+    auditReason: "Activation Reason / Authorization Reference",
+    auditReasonPlaceholder:
+      "Record the activation approval and authorization reference (min 10 characters)…",
+    cancel: "Cancel",
+    confirm: "Confirm & Activate",
+    activating: "Activating…",
+    successTitle: "Employee Activation Complete",
+    issuedCode: "Issued Employee Code",
+    transferredDocs: "Transferred Personnel Documents",
+    done: "Done",
+  },
+  errors: {
+    minReason: "Please enter an activation reason of at least 10 characters.",
+    failed: "Failed to activate candidate as employee.",
+  },
 };

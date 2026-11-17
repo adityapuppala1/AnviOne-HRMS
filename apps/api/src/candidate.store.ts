@@ -131,7 +131,7 @@ export class CandidateStore {
   ): Promise<CandidateDocument[]> {
     const { rows } = await client.query(
       `SELECT ${docColumns} FROM candidate_document d
-       WHERE d.candidate_id = $1
+       WHERE d.candidate_id = $1 AND d.status <> 'withdrawn'
        ORDER BY d.created_at DESC, d.id`,
       [candidateId],
     );
@@ -139,7 +139,7 @@ export class CandidateStore {
   }
   private async record(client: PoolClient, actor: CandidateActor) {
     const { rows } = await client.query(
-      `SELECT id,name,title,joined_on::text AS "joinedOn",state,version,review_note AS "reviewNote",draft FROM candidate_case WHERE id=$1`,
+      `SELECT id,code,name,mobile,email,title,joined_on::text AS "joinedOn",state,version,review_note AS "reviewNote",draft FROM candidate_case WHERE id=$1`,
       [actor.id],
     );
     if (!rows[0])
@@ -318,9 +318,9 @@ export class CandidateStore {
       const c = caseRows[0];
       if (!c)
         throw new NotFoundException("Your candidate record is unavailable.");
-      if (c.state === "cancelled") {
+      if (c.state === "cancelled" || c.state === "rejected") {
         throw new ConflictException(
-          "Cancelled intake cannot accept documents.",
+          "Cancelled or rejected intake cannot accept documents.",
         );
       }
       if (c.state === "approved") {
@@ -328,19 +328,52 @@ export class CandidateStore {
       }
 
       const { rows: existingRows } = await client.query(
-        "SELECT id, status, version FROM candidate_document WHERE candidate_id=$1 AND category=$2 ORDER BY created_at DESC",
+        "SELECT id, status, version FROM candidate_document WHERE candidate_id=$1 AND category=$2 AND status IN ('pending', 'verified', 'rejected') ORDER BY created_at DESC",
         [actor.id, input.category],
       );
       const verified = existingRows.find((r) => r.status === "verified");
+      const pending = existingRows.find((r) => r.status === "pending");
+      const rejected = existingRows.find((r) => r.status === "rejected");
+
       if (verified) {
         throw new ConflictException(
           "This document category is already verified and locked.",
         );
       }
-      const pending = existingRows.find((r) => r.status === "pending");
-      if (pending) {
-        throw new ConflictException(
-          "A document for this category is already pending review.",
+
+      let previousDocId: string | null = null;
+      let nextVersion = 1;
+
+      if (c.state === "submitted") {
+        // After final submission, candidate can ONLY re-upload documents that HR rejected
+        if (!rejected) {
+          if (pending) {
+            throw new ConflictException(
+              "Documents under review cannot be modified after final submission.",
+            );
+          }
+          throw new ConflictException(
+            "After final submission, you can only re-upload documents that HR has requested changes for.",
+          );
+        }
+        previousDocId = rejected.id;
+        nextVersion = (rejected.version || 1) + 1;
+      } else {
+        // Before final submission, candidate can replace/re-upload pending or rejected documents freely
+        if (pending) {
+          previousDocId = pending.id;
+          nextVersion = (pending.version || 1) + 1;
+        } else if (rejected) {
+          previousDocId = rejected.id;
+          nextVersion = (rejected.version || 1) + 1;
+        }
+      }
+
+      // If replacing an existing document, withdraw the previous one
+      if (previousDocId) {
+        await client.query(
+          "UPDATE candidate_document SET status='withdrawn', updated_at=now() WHERE id=$1",
+          [previousDocId],
         );
       }
 
@@ -348,7 +381,7 @@ export class CandidateStore {
       await client.query(
         `INSERT INTO candidate_document(
           id, candidate_id, category, title, file_name, content_type, size_bytes, sha256, status, version
-        ) VALUES($1, $2, $3, $4, $5, $6, $7, $8, 'pending', 1)`,
+        ) VALUES($1, $2, $3, $4, $5, $6, $7, $8, 'pending', $9)`,
         [
           docId,
           actor.id,
@@ -358,6 +391,7 @@ export class CandidateStore {
           detected,
           file.buffer.length,
           sha256,
+          nextVersion,
         ],
       );
 

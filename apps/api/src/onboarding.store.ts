@@ -1,20 +1,30 @@
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import {
   ConflictException,
   NotFoundException,
   BadRequestException,
 } from "@nestjs/common";
-import { scoped, audit, type PoolClient } from "@anvi/database";
+import {
+  scoped,
+  audit,
+  transaction,
+  setContext,
+  type PoolClient,
+} from "@anvi/database";
 import {
   candidateSchema,
   candidateSubmissionSchema,
   candidateDeliverySchema,
   candidateDocumentSchema,
   candidateDocumentReviewSchema,
+  type CandidateDocumentCategory,
   MANDATORY_CANDIDATE_DOCUMENT_CATEGORIES,
   activationReadiness,
   localReviewSchema,
   assignedTaskListSchema,
+  candidateActivationDossierSchema,
+  candidateActivateSchema,
+  candidateActivationResultSchema,
   type CandidateDocument,
   type candidateCreateSchema,
   type candidateQuerySchema,
@@ -33,12 +43,19 @@ import { buildOrderBy } from "./sort";
 import { readTasks, changeTask } from "./checklist";
 import { organizationUnitColumns } from "./organization.store";
 import {
+  MAX_DOCUMENT_BYTES,
+  detectType,
+  hasActivePdfContent,
+  sanitizeFileName,
+} from "./document.validation";
+import { type UploadedFile } from "./document.store";
+import {
   onboardingStarter,
   type candidateTaskCreateSchema,
   type candidateTaskUpdateSchema,
 } from "@anvi/contracts";
-const columns = `c.id,c.name,c.email,c.title,c.joined_on::text AS "joinedOn",c.state,c.version,c.invitation_expires_at AS "invitationExpiresAt",c.review_note AS "reviewNote",c.draft,d.name AS department,l.name AS location,p.name AS manager`;
-const joins = `candidate_case c JOIN org_unit d ON d.id=c.department_id JOIN org_unit l ON l.id=c.location_id JOIN employee e ON e.id=c.manager_id JOIN person p ON p.id=e.person_id`;
+const columns = `c.id,c.code,c.name,c.mobile,c.email,c.title,c.joined_on::text AS "joinedOn",c.state,c.version,c.invitation_expires_at AS "invitationExpiresAt",c.review_note AS "reviewNote",c.draft,d.name AS department,l.name AS location,p.name AS manager,c.employee_id AS "employeeId",c.activated_at AS "activatedAt",emp.code AS "employeeCode"`;
+const joins = `candidate_case c JOIN org_unit d ON d.id=c.department_id JOIN org_unit l ON l.id=c.location_id JOIN employee e ON e.id=c.manager_id JOIN person p ON p.id=e.person_id LEFT JOIN employee emp ON emp.id=c.employee_id`;
 const docColumns = `d.id, d.candidate_id AS "candidateId", d.category, d.title, d.file_name AS "fileName",
   d.content_type AS "contentType", d.size_bytes AS "sizeBytes", d.sha256, d.status, d.version,
   d.review_note AS "reviewNote", d.reviewer_label AS "reviewedBy",
@@ -85,6 +102,7 @@ export class OnboardingStore {
     return candidateSchema.parse({
       ...row,
       invitationExpiresAt: row.invitationExpiresAt?.toISOString() ?? null,
+      activatedAt: row.activatedAt?.toISOString() ?? null,
     });
   }
   async list(actor: Principal, query: z.infer<typeof candidateQuerySchema>) {
@@ -115,6 +133,7 @@ export class OnboardingStore {
           candidateSchema.parse({
             ...row,
             invitationExpiresAt: row.invitationExpiresAt?.toISOString() ?? null,
+            activatedAt: row.activatedAt?.toISOString() ?? null,
           }),
         ),
       };
@@ -150,7 +169,7 @@ export class OnboardingStore {
   ): Promise<CandidateDocument[]> {
     const { rows } = await client.query(
       `SELECT ${docColumns} FROM candidate_document d
-       WHERE d.candidate_id = $1
+       WHERE d.candidate_id = $1 AND d.status <> 'withdrawn'
        ORDER BY d.created_at DESC, d.id`,
       [candidateId],
     );
@@ -201,6 +220,83 @@ export class OnboardingStore {
   ) {
     this.allow(actor);
     return scoped(this.platform.pool, actor, async (client) => {
+      // 1. Concurrency protection
+      await client.query("SELECT pg_advisory_xact_lock(804214)");
+
+      // 2. Normalized duplicate comparisons
+      const normName = input.name.trim().toLowerCase().replace(/\s+/g, " ");
+      const normEmail = input.email.trim().toLowerCase();
+      const normMobile = input.mobile.trim().replace(/[\s\-()]/g, "");
+
+      // Check existing employees
+      const empConflictRes = await client.query<{
+        id: string;
+        code: string;
+        status: string;
+        name: string;
+        email: string;
+      }>(
+        `SELECT e.id, e.code, e.status, p.name, e.email
+         FROM employee e
+         JOIN person p ON p.id = e.person_id AND p.tenant_id = e.tenant_id
+         WHERE e.tenant_id = $1 AND e.entity_id = $2
+           AND lower(trim(regexp_replace(p.name, '\\s+', ' ', 'g'))) = $3
+           AND lower(trim(e.email)) = $4`,
+        [actor.tenantId, actor.entityId, normName, normEmail],
+      );
+
+      for (const emp of empConflictRes.rows) {
+        if (emp.status === "active" || emp.status === "notice") {
+          throw new ConflictException(
+            `An active employee (${emp.code} - ${emp.name}) already exists with matching name, email, and mobile number.`,
+          );
+        }
+      }
+
+      // Check existing candidate applications
+      const candConflictRes = await client.query<{
+        id: string;
+        code: string;
+        name: string;
+        mobile: string;
+        email: string;
+        state: string;
+      }>(
+        `SELECT id, code, name, mobile, email, state
+         FROM candidate_case
+         WHERE tenant_id = $1 AND entity_id = $2
+           AND lower(trim(regexp_replace(name, '\\s+', ' ', 'g'))) = $3`,
+        [actor.tenantId, actor.entityId, normName],
+      );
+
+      for (const existingCand of candConflictRes.rows) {
+        const existingEmail = existingCand.email.trim().toLowerCase();
+        const existingMobile = existingCand.mobile
+          ? existingCand.mobile.trim().replace(/[\s\-()]/g, "")
+          : "";
+
+        const sameEmail = existingEmail === normEmail;
+        const sameMobile = existingMobile === normMobile;
+
+        // Case 1: Same name, but different mobile or email -> allowed!
+        if (!sameEmail || !sameMobile) {
+          continue;
+        }
+
+        // Case 3: Same details, but previous candidate was rejected or cancelled -> allowed!
+        if (
+          existingCand.state === "rejected" ||
+          existingCand.state === "cancelled"
+        ) {
+          continue;
+        }
+
+        // Active/non-rejected candidate with matching details -> block!
+        throw new ConflictException(
+          `An active candidate application (${existingCand.code} - ${existingCand.name}) already exists with matching name, email, and mobile number.`,
+        );
+      }
+
       const masters = await client.query(
         `SELECT id,kind FROM org_unit WHERE active AND merged_into_id IS NULL AND id=ANY($1::uuid[])
          AND effective_from<=leave_entity_today()
@@ -224,19 +320,31 @@ export class OnboardingStore {
           "Choose departments and locations that are in effect in your current entity.",
         );
       const id = randomUUID();
+      const codeRes = await client.query<{ code: string }>(
+        "SELECT issue_candidate_code($1,$2,$3) AS code",
+        [actor.tenantId, actor.entityId, id],
+      );
+      const code = codeRes.rows[0]?.code;
+      if (!code) throw new Error("Failed to allocate candidate reference number.");
+
       await client.query(
-        `INSERT INTO candidate_case(id,tenant_id,entity_id,name,email,title,department_id,location_id,manager_id,joined_on) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+        `INSERT INTO candidate_case(
+          id,tenant_id,entity_id,code,name,mobile,email,title,department_id,location_id,manager_id,joined_on,created_by
+        ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
         [
           id,
           actor.tenantId,
           actor.entityId,
+          code,
           input.name,
+          input.mobile.trim(),
           input.email,
           input.title,
           input.departmentId,
           input.locationId,
           input.managerId,
           input.joinedOn,
+          actor.actorId,
         ],
       );
       await this.event(
@@ -960,6 +1068,559 @@ export class OnboardingStore {
         contentType: rows[0].contentType,
         bytes: rows[0].bytes,
       };
+    });
+  }
+
+  async replaceDocument(
+    actor: Principal,
+    candidateId: string,
+    input: { category: CandidateDocumentCategory; title: string; reason: string },
+    file: UploadedFile | undefined,
+    requestId: string,
+  ): Promise<CandidateDocument> {
+    this.allow(actor);
+    if (!file || !file.buffer || !file.buffer.length) {
+      throw new BadRequestException("A document file is required.");
+    }
+    if (
+      file.size > MAX_DOCUMENT_BYTES ||
+      file.buffer.length > MAX_DOCUMENT_BYTES
+    ) {
+      throw new BadRequestException("Files must be 5 MB or smaller.");
+    }
+
+    const detected = detectType(file.buffer);
+    if (!detected) {
+      throw new BadRequestException("Upload a PDF, PNG or JPEG file.");
+    }
+    if (detected === "application/pdf" && hasActivePdfContent(file.buffer)) {
+      throw new BadRequestException(
+        "This PDF contains active content (scripts, launch actions or embedded files) and cannot be accepted.",
+      );
+    }
+
+    const sha256 = createHash("sha256").update(file.buffer).digest("hex");
+    const fileName = sanitizeFileName(
+      file.originalname || "document",
+      detected,
+    );
+
+    return scoped(this.platform.pool, actor, async (client) => {
+      const { rows: caseRows } = await client.query(
+        "SELECT id, tenant_id, entity_id, state, version FROM candidate_case WHERE id=$1 FOR UPDATE",
+        [candidateId],
+      );
+      const c = caseRows[0];
+      if (!c) throw new NotFoundException("This intake record is unavailable.");
+      if (c.state === "cancelled" || c.state === "rejected") {
+        throw new ConflictException(
+          "Cancelled or rejected intake cannot accept documents.",
+        );
+      }
+      if (c.employee_id) {
+        throw new ConflictException(
+          "Activated employee intake cannot accept document replacements.",
+        );
+      }
+
+      const { rows: existingRows } = await client.query(
+        "SELECT id, version, status FROM candidate_document WHERE candidate_id=$1 AND category=$2 AND status IN ('pending', 'verified', 'rejected') ORDER BY created_at DESC",
+        [candidateId, input.category],
+      );
+      const oldDoc = existingRows[0];
+      const nextVersion = oldDoc ? (oldDoc.version || 1) + 1 : 1;
+
+      if (oldDoc) {
+        await client.query(
+          "UPDATE candidate_document SET status='withdrawn', updated_at=now() WHERE id=$1",
+          [oldDoc.id],
+        );
+      }
+
+      const docId = randomUUID();
+      await client.query(
+        `INSERT INTO candidate_document(
+          id, candidate_id, category, title, file_name, content_type, size_bytes, sha256, status, version
+        ) VALUES($1, $2, $3, $4, $5, $6, $7, $8, 'pending', $9)`,
+        [
+          docId,
+          candidateId,
+          input.category,
+          input.title.trim(),
+          fileName,
+          detected,
+          file.buffer.length,
+          sha256,
+          nextVersion,
+        ],
+      );
+
+      await client.query(
+        "INSERT INTO candidate_document_content(document_id, candidate_id, bytes) VALUES($1, $2, $3)",
+        [docId, candidateId, file.buffer],
+      );
+
+      await client.query(
+        "UPDATE candidate_case SET version=version+1 WHERE id=$1",
+        [candidateId],
+      );
+
+      await audit(
+        client,
+        actor,
+        "candidate.document_replaced_by_hr",
+        docId,
+        requestId,
+        {
+          reason: input.reason,
+          details: {
+            candidateId,
+            category: input.category,
+            previousDocId: oldDoc?.id,
+            newDocId: docId,
+            version: nextVersion,
+          },
+        },
+      );
+
+      const { rows: newDocRows } = await client.query(
+        `SELECT ${docColumns} FROM candidate_document d WHERE d.id=$1`,
+        [docId],
+      );
+      return candidateDocumentSchema.parse(newDocRows[0]);
+    });
+  }
+
+  async activationDossier(actor: Principal, candidateId: string) {
+    this.allow(actor);
+    return scoped(this.platform.pool, actor, async (client) => {
+      const candidateRow = await client.query(
+        `SELECT c.id, c.code, c.name, c.email, c.title, c.joined_on::text AS "joinedOn", c.state, c.version,
+                c.department_id AS "departmentId", d.name AS "departmentName",
+                c.location_id AS "locationId", l.name AS "locationName",
+                c.manager_id AS "managerId", p.name AS "managerName",
+                c.employee_id AS "employeeId", c.activated_at AS "activatedAt",
+                emp.code AS "employeeCode"
+         FROM candidate_case c
+         JOIN org_unit d ON d.id=c.department_id
+         JOIN org_unit l ON l.id=c.location_id
+         JOIN employee e ON e.id=c.manager_id
+         JOIN person p ON p.id=e.person_id
+         LEFT JOIN employee emp ON emp.id=c.employee_id
+         WHERE c.id=$1`,
+        [candidateId],
+      );
+      if (!candidateRow.rows[0])
+        throw new NotFoundException("This intake record is unavailable.");
+      const c = candidateRow.rows[0];
+
+      const tasks = await readTasks(client, candidateId);
+      const documents = await this.readDocuments(client, candidateId);
+      const localReviews = await client.query(
+        `SELECT id, state FROM candidate_local_review WHERE candidate_id=$1`,
+        [candidateId],
+      );
+
+      const requiredTasks = tasks.filter((t) => t.required);
+      const tasksComplete =
+        requiredTasks.length > 0 &&
+        requiredTasks.every((t) => t.state === "completed");
+      const mandatoryDocsVerified =
+        MANDATORY_CANDIDATE_DOCUMENT_CATEGORIES.every((cat) =>
+          documents.some((d) => d.category === cat && d.status === "verified"),
+        );
+      const localReviewApproved = localReviews.rows.some(
+        (r) => r.state === "approved",
+      );
+      const formApproved = c.state === "approved";
+      const notConverted = c.employeeId === null;
+
+      const blockers: string[] = [];
+      if (!formApproved) blockers.push("Form submission is not approved.");
+      if (!tasksComplete)
+        blockers.push("Required onboarding tasks are incomplete.");
+      if (!mandatoryDocsVerified)
+        blockers.push("Mandatory candidate documents are not verified.");
+      if (!localReviewApproved)
+        blockers.push("Local readiness review is not approved by checker.");
+      if (!notConverted) blockers.push("Candidate has already been converted.");
+
+      const eligible = blockers.length === 0;
+
+      // Active shift templates for Day-1 selection
+      const shiftTemplates = await client.query<{
+        id: string;
+        code: string;
+        name: string;
+      }>("SELECT id, code, name FROM shf_template WHERE active ORDER BY name");
+
+      // Suggested corporate email based on candidate name: e.g. "firstname.lastname@anvi.example"
+      const nameParts = c.name
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, "")
+        .split(/\s+/)
+        .filter(Boolean);
+      const suggestedEmail =
+        nameParts.length >= 2
+          ? `${nameParts[0]}.${nameParts[nameParts.length - 1]}@anvi.example`
+          : `${nameParts[0] || "emp"}@anvi.example`;
+
+      const verifiedDocuments = documents
+        .filter((d) => d.status === "verified")
+        .map((d) => ({
+          id: d.id,
+          category: d.category,
+          title: d.title,
+          fileName: d.fileName,
+          sizeBytes: d.sizeBytes,
+        }));
+
+      return candidateActivationDossierSchema.parse({
+        candidateId,
+        eligible,
+        blockers,
+        preview: {
+          code: c.code,
+          name: c.name,
+          title: c.title,
+          suggestedEmail,
+          joinedOn: c.joinedOn,
+          department: { id: c.departmentId, name: c.departmentName },
+          location: { id: c.locationId, name: c.locationName },
+          manager: { id: c.managerId, name: c.managerName },
+          verifiedDocuments,
+          shiftTemplates: shiftTemplates.rows,
+        },
+      });
+    });
+  }
+
+  async activateCandidate(
+    actor: Principal,
+    candidateId: string,
+    input: z.infer<typeof candidateActivateSchema>,
+    requestId: string,
+  ) {
+    this.allow(actor);
+    return transaction(this.platform.pool, async (client) => {
+      await setContext(client, actor);
+      await client.query(
+        "SELECT set_config('app.document_operation', 'intake_transfer', true)",
+      );
+
+      // 1. Lock candidate case
+      const caseRes = await client.query(
+        "SELECT * FROM candidate_case WHERE id = $1 FOR UPDATE",
+        [candidateId],
+      );
+      if (!caseRes.rows[0])
+        throw new NotFoundException("This intake record is unavailable.");
+      const c = caseRes.rows[0];
+
+      // 2. Idempotency check: if already activated, return existing result
+      if (c.employee_id) {
+        const empRes = await client.query<{ code: string }>(
+          "SELECT code FROM employee WHERE id=$1",
+          [c.employee_id],
+        );
+        const docCountRes = await client.query<{ count: string }>(
+          "SELECT count(*)::int AS count FROM employee_document WHERE employee_id=$1",
+          [c.employee_id],
+        );
+        return candidateActivationResultSchema.parse({
+          candidateId,
+          employeeId: c.employee_id,
+          employeeCode: empRes.rows[0]?.code ?? "",
+          transferredDocumentsCount: Number(docCountRes.rows[0]?.count ?? 0),
+          shiftAssigned: false,
+          identityBound: true,
+          status: "activated",
+          activatedAt:
+            c.activated_at?.toISOString() ?? new Date().toISOString(),
+        });
+      }
+
+      // 3. Version check
+      if (c.version !== input.caseVersion) {
+        throw new ConflictException(
+          "This intake changed. Reload before activating.",
+        );
+      }
+
+      // 4. Verify Eligibility
+      if (c.state !== "approved") {
+        throw new ConflictException("Candidate intake form is not approved.");
+      }
+
+      const reviewRes = await client.query<{ proposed_by: string; decided_by: string }>(
+        "SELECT proposed_by, decided_by FROM candidate_local_review WHERE candidate_id=$1 AND state='approved' ORDER BY decided_at DESC LIMIT 1",
+        [candidateId],
+      );
+      if (!reviewRes.rowCount) {
+        throw new ConflictException(
+          "Local readiness review must be approved before employee activation.",
+        );
+      }
+
+      const tasksIncomplete = await client.query(
+        "SELECT 1 FROM candidate_task WHERE candidate_id=$1 AND required AND state<>'completed'",
+        [candidateId],
+      );
+      if (tasksIncomplete.rowCount) {
+        throw new ConflictException(
+          "All required onboarding tasks must be completed.",
+        );
+      }
+
+      const verifiedDocsRes = await client.query(
+        `SELECT id, category, title, file_name, content_type, size_bytes, sha256,
+                reviewer_label, reviewed_at
+         FROM candidate_document
+         WHERE candidate_id=$1 AND status='verified'`,
+        [candidateId],
+      );
+      const verifiedCats = new Set(verifiedDocsRes.rows.map((r) => r.category));
+      for (const reqCat of MANDATORY_CANDIDATE_DOCUMENT_CATEGORIES) {
+        if (!verifiedCats.has(reqCat)) {
+          throw new ConflictException(
+            `Mandatory document '${reqCat}' is not verified.`,
+          );
+        }
+      }
+
+      // 5. Check if official email is already taken by another active employee
+      const emailConflict = await client.query(
+        "SELECT id FROM employee WHERE tenant_id=$1 AND entity_id=$2 AND lower(email)=lower($3) AND status IN ('active','notice')",
+        [actor.tenantId, actor.entityId, input.officialEmail],
+      );
+      if (emailConflict.rowCount) {
+        throw new ConflictException(
+          "Official email is already assigned to another active employee.",
+        );
+      }
+
+      // 6. Resolve Org Units
+      const departmentId = input.departmentId ?? c.department_id;
+      const locationId = input.locationId ?? c.location_id;
+      const managerId = input.managerId ?? c.manager_id;
+      const joinedOn = input.joinedOn ?? c.joined_on;
+
+      const deptCheck = await client.query(
+        "SELECT 1 FROM org_unit WHERE id=$1 AND entity_id=$2 AND kind='department' AND active",
+        [departmentId, actor.entityId],
+      );
+      const locCheck = await client.query(
+        "SELECT 1 FROM org_unit WHERE id=$1 AND entity_id=$2 AND kind='location' AND active",
+        [locationId, actor.entityId],
+      );
+      const mgrCheck = await client.query(
+        "SELECT 1 FROM employee WHERE id=$1 AND entity_id=$2 AND status IN ('active','notice')",
+        [managerId, actor.entityId],
+      );
+      if (!deptCheck.rowCount || !locCheck.rowCount || !mgrCheck.rowCount) {
+        throw new ConflictException(
+          "Selected department, location, or manager is invalid or inactive.",
+        );
+      }
+
+      // 7. Resolve or Create Person
+      const existingPerson = await client.query<{ id: string }>(
+        "SELECT id FROM person WHERE tenant_id=$1 AND lower(name)=lower($2) LIMIT 1",
+        [actor.tenantId, c.name],
+      );
+      let personId: string;
+      if (existingPerson.rows[0]) {
+        personId = existingPerson.rows[0].id;
+      } else {
+        personId = randomUUID();
+        const initials =
+          c.name
+            .split(/\s+/)
+            .filter(Boolean)
+            .map((n: string) => n[0]?.toUpperCase() ?? "")
+            .slice(0, 3)
+            .join("") || "EMP";
+        await client.query(
+          "INSERT INTO person(id, tenant_id, name, initials) VALUES ($1,$2,$3,$4)",
+          [personId, actor.tenantId, c.name, initials],
+        );
+      }
+
+      // 8. Allocate Employee Code
+      const employeeId = randomUUID();
+      const codeRes = await client.query<{ code: string }>(
+        "SELECT issue_employee_code($1,$2,$3) AS code",
+        [actor.tenantId, actor.entityId, employeeId],
+      );
+      const allocatedCode = codeRes.rows[0]?.code;
+      if (!allocatedCode) {
+        throw new Error("Failed to allocate employee code.");
+      }
+
+      // 9. Insert Employee Record
+      await client.query(
+        `INSERT INTO employee(
+           id, tenant_id, entity_id, person_id, code, title, email,
+           joined_on, status, manager_id, department_id, location_id
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'active',$9,$10,$11)`,
+        [
+          employeeId,
+          actor.tenantId,
+          actor.entityId,
+          personId,
+          allocatedCode,
+          c.title,
+          input.officialEmail,
+          joinedOn,
+          managerId,
+          departmentId,
+          locationId,
+        ],
+      );
+
+      // 10. Link Candidate Case to Employee
+      await client.query(
+        `UPDATE candidate_case
+         SET employee_id=$2, activated_at=now(), activated_by=$3, version=version+1
+         WHERE id=$1`,
+        [candidateId, employeeId, actor.actorId],
+      );
+
+      // 11. Transfer Verified Documents to employee_document & content
+      const categoryMap: Record<string, string> = {
+        government_id: "identity",
+        proof_of_address: "identity",
+        education_certificate: "education",
+        previous_employment: "employment",
+        bank_document: "other",
+      };
+
+      const seenSha256 = new Set<string>();
+      let transferredCount = 0;
+
+      for (const doc of verifiedDocsRes.rows) {
+        // employee_document enforces unique (tenant_id, employee_id, sha256) for active documents.
+        // If candidate intake uploaded the identical file content for multiple categories,
+        // transfer the document once to avoid violating employee_document_active_file constraint.
+        if (seenSha256.has(doc.sha256)) {
+          continue;
+        }
+        seenSha256.add(doc.sha256);
+
+        const empCategory = categoryMap[doc.category] ?? "other";
+        const empDocId = randomUUID();
+
+        await client.query(
+          `INSERT INTO employee_document(
+             id, tenant_id, entity_id, employee_id, category, title, file_name,
+             content_type, size_bytes, sha256, status, version, uploaded_by_actor,
+             reviewed_by_employee, reviewer_label, review_note, reviewed_at
+           ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'verified',1,$11,$12,$13,$14,$15)`,
+          [
+            empDocId,
+            actor.tenantId,
+            actor.entityId,
+            employeeId,
+            empCategory,
+            doc.title,
+            doc.file_name,
+            doc.content_type,
+            doc.size_bytes,
+            doc.sha256,
+            actor.actorId,
+            actor.employeeId,
+            doc.reviewer_label ?? actor.name,
+            "Transferred from verified candidate intake",
+            doc.reviewed_at ?? new Date(),
+          ],
+        );
+
+        const contentRes = await client.query<{ bytes: Buffer }>(
+          "SELECT bytes FROM candidate_document_content WHERE document_id=$1",
+          [doc.id],
+        );
+        if (contentRes.rows[0]) {
+          await client.query(
+            "INSERT INTO employee_document_content(document_id, tenant_id, entity_id, bytes) VALUES ($1,$2,$3,$4)",
+            [
+              empDocId,
+              actor.tenantId,
+              actor.entityId,
+              contentRes.rows[0].bytes,
+            ],
+          );
+        }
+        transferredCount++;
+      }
+
+      // 12. Day-1 Shift Assignment (if template provided)
+      let shiftAssigned = false;
+      if (input.shiftTemplateId) {
+        const tmplRes = await client.query(
+          "SELECT id, start_time, end_time, break_minutes FROM shf_template WHERE id=$1 AND entity_id=$2 AND active",
+          [input.shiftTemplateId, actor.entityId],
+        );
+        if (tmplRes.rows[0]) {
+          const tmpl = tmplRes.rows[0];
+          const shiftId = randomUUID();
+          await client.query(
+            `INSERT INTO shf_assignment(
+               id, tenant_id, entity_id, employee_id, template_id,
+               work_date, source
+             ) VALUES ($1, $2, $3, $4, $5, $6::date, 'assigned')`,
+            [
+              shiftId,
+              actor.tenantId,
+              actor.entityId,
+              employeeId,
+              tmpl.id,
+              joinedOn,
+            ],
+          );
+          shiftAssigned = true;
+        }
+      }
+
+      // 13. Identity Binding Provisioning (Demo Mode / Local)
+      const bindingId = randomUUID();
+      const subject = `emp-${allocatedCode.toLowerCase()}`;
+      await client.query(
+        `INSERT INTO identity_binding(id, tenant_id, entity_id, employee_id, issuer, subject, active, roles)
+         VALUES ($1, $2, $3, $4, 'urn:anvione:local-demo', $5, true, ARRAY['employee'])
+         ON CONFLICT (issuer, subject) DO NOTHING`,
+        [bindingId, actor.tenantId, actor.entityId, employeeId, subject],
+      );
+
+      // 14. Audit and Outbox Events
+      await audit(client, actor, "employee.activated", employeeId, requestId, {
+        reason: input.reason,
+        details: {
+          candidateId,
+          employeeCode: allocatedCode,
+          creator: c.created_by,
+          proposer: reviewRes.rows[0]?.proposed_by,
+          reviewer: reviewRes.rows[0]?.decided_by,
+          activator: actor.actorId,
+          transferredDocs: transferredCount,
+        },
+      });
+
+      await client.query(
+        `INSERT INTO outbox_event(id, tenant_id, entity_id, event_type, aggregate_id, aggregate_version)
+         VALUES ($1,$2,$3,'employee.activated.v1',$4,1)`,
+        [randomUUID(), actor.tenantId, actor.entityId, employeeId],
+      );
+
+      return candidateActivationResultSchema.parse({
+        candidateId,
+        employeeId,
+        employeeCode: allocatedCode,
+        transferredDocumentsCount: transferredCount,
+        shiftAssigned,
+        identityBound: true,
+        status: "activated",
+        activatedAt: new Date().toISOString(),
+      });
     });
   }
 }

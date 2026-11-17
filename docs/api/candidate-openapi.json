@@ -159,8 +159,19 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "code": {
+                          "type": "string"
+                        },
                         "name": {
                           "type": "string"
+                        },
+                        "mobile": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string",
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                         },
                         "title": {
                           "type": "string"
@@ -177,7 +188,8 @@
                             "submitted",
                             "changes_requested",
                             "approved",
-                            "cancelled"
+                            "cancelled",
+                            "rejected"
                           ]
                         },
                         "version": {
@@ -213,7 +225,10 @@
                       },
                       "required": [
                         "id",
+                        "code",
                         "name",
+                        "mobile",
+                        "email",
                         "title",
                         "joinedOn",
                         "state",
@@ -1016,8 +1031,19 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "code": {
+                          "type": "string"
+                        },
                         "name": {
                           "type": "string"
+                        },
+                        "mobile": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string",
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                         },
                         "title": {
                           "type": "string"
@@ -1034,7 +1060,8 @@
                             "submitted",
                             "changes_requested",
                             "approved",
-                            "cancelled"
+                            "cancelled",
+                            "rejected"
                           ]
                         },
                         "version": {
@@ -1070,7 +1097,10 @@
                       },
                       "required": [
                         "id",
+                        "code",
                         "name",
+                        "mobile",
+                        "email",
                         "title",
                         "joinedOn",
                         "state",
@@ -1484,8 +1514,19 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "code": {
+                          "type": "string"
+                        },
                         "name": {
                           "type": "string"
+                        },
+                        "mobile": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string",
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                         },
                         "title": {
                           "type": "string"
@@ -1502,7 +1543,8 @@
                             "submitted",
                             "changes_requested",
                             "approved",
-                            "cancelled"
+                            "cancelled",
+                            "rejected"
                           ]
                         },
                         "version": {
@@ -1538,7 +1580,10 @@
                       },
                       "required": [
                         "id",
+                        "code",
                         "name",
+                        "mobile",
+                        "email",
                         "title",
                         "joinedOn",
                         "state",
@@ -1930,8 +1975,19 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "code": {
+                          "type": "string"
+                        },
                         "name": {
                           "type": "string"
+                        },
+                        "mobile": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string",
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                         },
                         "title": {
                           "type": "string"
@@ -1948,7 +2004,8 @@
                             "submitted",
                             "changes_requested",
                             "approved",
-                            "cancelled"
+                            "cancelled",
+                            "rejected"
                           ]
                         },
                         "version": {
@@ -1984,7 +2041,10 @@
                       },
                       "required": [
                         "id",
+                        "code",
                         "name",
+                        "mobile",
+                        "email",
                         "title",
                         "joinedOn",
                         "state",

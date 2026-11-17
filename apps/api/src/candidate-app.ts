@@ -8,6 +8,7 @@ import {
   Res,
   Body,
   Param,
+  Query,
   Inject,
   Module,
   Catch,
@@ -183,6 +184,7 @@ class CandidateController {
   @Get("api/candidate/documents/:id/content") async documentContent(
     @Req() req: CandidateRequest,
     @Param("id") id: string,
+    @Query("inline") inline: string | undefined,
     @Res() res: Response,
   ) {
     const file = await this.store.documentContent(
@@ -190,12 +192,20 @@ class CandidateController {
       parse(z.uuid(), id),
     );
     const ascii = file.fileName.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "");
+    const dispositionType = inline === "true" ? "inline" : "attachment";
+    if (inline === "true") {
+      res.setHeader(
+        "Content-Security-Policy",
+        "default-src 'self' blob: data:; frame-ancestors 'self' http://localhost:5173 http://127.0.0.1:5173 http://localhost:5174 http://127.0.0.1:5174",
+      );
+      res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    }
     res
       .status(200)
       .set({
         "Content-Type": file.contentType,
         "Content-Length": String(file.bytes.length),
-        "Content-Disposition": `attachment; filename="${ascii}"; filename*=UTF-8''${encodeRfc5987(file.fileName)}`,
+        "Content-Disposition": `${dispositionType}; filename="${ascii}"; filename*=UTF-8''${encodeRfc5987(file.fileName)}`,
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "no-store",
       })

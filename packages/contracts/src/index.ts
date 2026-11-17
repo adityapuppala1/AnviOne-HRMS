@@ -94,6 +94,15 @@ export const employeeDetailSchema = employeeSchema.extend({
   // True when grade and cost centre are withheld (viewer is neither HR nor self);
   // both are then null regardless of the stored value.
   classificationRestricted: z.boolean(),
+  intake: z
+    .object({
+      candidateReferenceNumber: z.string(),
+      preferredName: z.string().nullable().optional(),
+      introduction: z.string().nullable().optional(),
+      activatedAt: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
 });
 export type EmployeeDetail = z.infer<typeof employeeDetailSchema>;
 export const directoryQuerySchema = z.object({
@@ -464,18 +473,103 @@ export const candidateStateSchema = z.enum([
   "changes_requested",
   "approved",
   "cancelled",
+  "rejected",
 ]);
 export const candidateDraftSchema = z
   .object({
-    preferredName: z.string().trim().max(120),
-    introduction: z.string().trim().max(2000),
-    acknowledged: z.boolean(),
+    preferredName: z.string().trim().max(120).default(""),
+    introduction: z.string().trim().max(2000).default(""),
+    acknowledged: z.boolean().default(false),
+
+    // Documentation / Personal Purpose
+    fullNameAsPerAadhaar: z.string().trim().max(120).optional().default(""),
+    dobAsPerSsc: z.string().trim().max(30).optional().default(""),
+    dobIfDifferent: z.string().trim().max(30).optional().default(""),
+    gender: z.string().trim().max(20).optional().default(""),
+    bloodGroup: z.string().trim().max(10).optional().default(""),
+
+    // Previous Employments Details
+    designationCurrent: z.string().trim().max(100).optional().default(""),
+    designationPrevious: z.string().trim().max(100).optional().default(""),
+    designationBeforePrevious: z.string().trim().max(100).optional().default(""),
+    totalExp: z.string().trim().max(50).optional().default(""),
+    previousOrganisationName: z.string().trim().max(150).optional().default(""),
+    employmentPeriod: z.string().trim().max(100).optional().default(""),
+    initialDesignation: z.string().trim().max(100).optional().default(""),
+    lastDesignation: z.string().trim().max(100).optional().default(""),
+
+    // Organisational & Emergency Purpose
+    addressPresent: z.string().trim().max(300).optional().default(""),
+    addressPermanent: z.string().trim().max(300).optional().default(""),
+    homeNumber: z.string().trim().max(30).optional().default(""),
+    workNumber: z.string().trim().max(30).optional().default(""),
+    mobile: z.string().trim().max(30).optional().default(""),
+    emailId: z.string().trim().max(254).optional().default(""),
+    fatherName: z.string().trim().max(120).optional().default(""),
+    fatherProfession: z.string().trim().max(100).optional().default(""),
+    motherName: z.string().trim().max(120).optional().default(""),
+    motherProfession: z.string().trim().max(100).optional().default(""),
+    maritalStatus: z.string().trim().max(20).optional().default(""),
+    dateOfAnniversary: z.string().trim().max(30).optional().default(""),
+    spouseName: z.string().trim().max(120).optional().default(""),
+    spouseProfession: z.string().trim().max(100).optional().default(""),
+    spouseDob: z.string().trim().max(30).optional().default(""),
+    firstChildName: z.string().trim().max(120).optional().default(""),
+    firstChildDob: z.string().trim().max(30).optional().default(""),
+    secondChildName: z.string().trim().max(120).optional().default(""),
+    secondChildDob: z.string().trim().max(30).optional().default(""),
+
+    // Educational Details
+    matric10th: z.string().trim().max(150).optional().default(""),
+    matricYearOfPassing: z.string().trim().max(10).optional().default(""),
+    intermediate12th: z.string().trim().max(150).optional().default(""),
+    intermediateYearOfPassing: z.string().trim().max(10).optional().default(""),
+    diploma: z.string().trim().max(150).optional().default(""),
+    diplomaYearOfPassing: z.string().trim().max(10).optional().default(""),
+    graduation: z.string().trim().max(150).optional().default(""),
+    graduationYearOfPassing: z.string().trim().max(10).optional().default(""),
+    postGraduation: z.string().trim().max(150).optional().default(""),
+    postGraduationYearOfPassing: z.string().trim().max(10).optional().default(""),
+
+    // Transactional Purpose
+    bankName: z.string().trim().max(100).optional().default(""),
+    bankAccountNumber: z.string().trim().max(40).optional().default(""),
+    bankIfscCode: z.string().trim().max(20).optional().default(""),
+    bankBranch: z.string().trim().max(100).optional().default(""),
+    bankAccountType: z.string().trim().max(30).optional().default(""),
+
+    // Insurance & Medical / Statutory Purpose
+    aadharNumber: z.string().trim().max(30).optional().default(""),
+    panNumber: z.string().trim().max(30).optional().default(""),
+    esicNumber: z.string().trim().max(30).optional().default(""),
+    uanNumber: z.string().trim().max(30).optional().default(""),
+    passportNumber: z.string().trim().max(30).optional().default(""),
+
+    // Column (Skills, Hobbies, etc.)
+    skills: z.string().trim().max(500).optional().default(""),
+    hobbies: z.string().trim().max(300).optional().default(""),
+    interests: z.string().trim().max(300).optional().default(""),
+    sports: z.string().trim().max(300).optional().default(""),
+    achievements: z.string().trim().max(500).optional().default(""),
+
+    // Company Records (Optional / HR filled or displayed)
+    probationPeriod: z.string().trim().max(30).optional().default(""),
+    dateOfConfirmation: z.string().trim().max(30).optional().default(""),
+    ndaStatus: z.string().trim().max(30).optional().default(""),
+    clientName: z.string().trim().max(100).optional().default(""),
+    employmentCategory: z.string().trim().max(50).optional().default(""),
   })
   .strict();
 export type CandidateDraft = z.infer<typeof candidateDraftSchema>;
 export const candidateCreateSchema = z
   .object({
     name: z.string().trim().min(2).max(120),
+    mobile: z
+      .string()
+      .trim()
+      .min(7)
+      .max(20)
+      .regex(/^\+?[0-9\s-]{7,20}$/, "Provide a valid mobile number"),
     email: z
       .email()
       .max(254)
@@ -497,11 +591,14 @@ export const candidateActionSchema = z
   })
   .strict();
 export const candidateReviewSchema = candidateActionSchema
-  .extend({ decision: z.enum(["changes_requested", "approved"]) })
+  .extend({ decision: z.enum(["changes_requested", "approved", "rejected"]) })
   .strict();
 export const candidateSchema = z.object({
   id: z.uuid(),
+  code: z.string(),
+  candidateCode: z.string().optional(),
   name: z.string(),
+  mobile: z.string(),
   email: z.email(),
   title: z.string(),
   joinedOn: z.string(),
@@ -513,6 +610,9 @@ export const candidateSchema = z.object({
   department: z.string(),
   location: z.string(),
   manager: z.string(),
+  employeeId: z.uuid().nullable().optional(),
+  employeeCode: z.string().nullable().optional(),
+  activatedAt: z.string().nullable().optional(),
 });
 export type Candidate = z.infer<typeof candidateSchema>;
 export const candidateListSchema = z.object({
@@ -672,6 +772,7 @@ export const candidateDocumentCategorySchema = z.enum([
   "proof_of_address",
   "education_certificate",
   "previous_employment",
+  "bank_document",
 ]);
 export type CandidateDocumentCategory = z.infer<
   typeof candidateDocumentCategorySchema
@@ -711,6 +812,12 @@ export const candidateDocumentUploadSchema = z.object({
   title: z.string().trim().min(2).max(80),
 });
 
+export const candidateDocumentReplaceSchema = z.object({
+  category: candidateDocumentCategorySchema,
+  title: z.string().trim().min(2).max(80),
+  reason: z.string().trim().min(10).max(300),
+});
+
 export const candidateDocumentReviewSchema = z
   .object({
     decision: z.enum(["verified", "rejected"]),
@@ -739,6 +846,7 @@ export const ALL_CANDIDATE_DOCUMENT_CATEGORIES: CandidateDocumentCategory[] = [
   "proof_of_address",
   "education_certificate",
   "previous_employment",
+  "bank_document",
 ];
 
 export const activationReadinessSchema = z.strictObject({
@@ -753,11 +861,74 @@ export const candidateDetailSchema = z.object({
   localReviews: z.array(localReviewSchema),
   documents: z.array(candidateDocumentSchema).default([]),
 });
+export const candidateActivationDossierSchema = z.object({
+  candidateId: z.uuid(),
+  eligible: z.boolean(),
+  blockers: z.array(z.string()),
+  preview: z.object({
+    code: z.string(),
+    name: z.string(),
+    title: z.string(),
+    suggestedEmail: z.string(),
+    joinedOn: z.string(),
+    department: z.object({ id: z.uuid(), name: z.string() }),
+    location: z.object({ id: z.uuid(), name: z.string() }),
+    manager: z.object({ id: z.uuid(), name: z.string() }),
+    verifiedDocuments: z.array(
+      z.object({
+        id: z.uuid(),
+        category: candidateDocumentCategorySchema,
+        title: z.string(),
+        fileName: z.string(),
+        sizeBytes: z.number().int().positive(),
+      }),
+    ),
+    shiftTemplates: z.array(
+      z.object({
+        id: z.uuid(),
+        code: z.string(),
+        name: z.string(),
+      }),
+    ),
+  }),
+});
+export type CandidateActivationDossier = z.infer<
+  typeof candidateActivationDossierSchema
+>;
+export const candidateActivateSchema = z
+  .object({
+    caseVersion: z.number().int().positive(),
+    officialEmail: z.string().email(),
+    joinedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    departmentId: z.uuid().optional(),
+    locationId: z.uuid().optional(),
+    managerId: z.uuid().optional(),
+    shiftTemplateId: z.uuid().optional(),
+    reason: z.string().trim().min(10).max(300),
+  })
+  .strict();
+export type CandidateActivate = z.infer<typeof candidateActivateSchema>;
+export const candidateActivationResultSchema = z.object({
+  candidateId: z.uuid(),
+  employeeId: z.uuid(),
+  employeeCode: z.string(),
+  transferredDocumentsCount: z.number().int().nonnegative(),
+  shiftAssigned: z.boolean(),
+  identityBound: z.boolean(),
+  status: z.literal("activated"),
+  activatedAt: z.string(),
+});
+export type CandidateActivationResult = z.infer<
+  typeof candidateActivationResultSchema
+>;
 export const candidatePortalSchema = z.object({
   tasks: z.array(candidateOwnTaskSchema),
   candidate: candidateSchema.pick({
     id: true,
+    code: true,
     name: true,
+    mobile: true,
+    email: true,
     title: true,
     joinedOn: true,
     state: true,

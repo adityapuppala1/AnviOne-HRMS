@@ -66,6 +66,26 @@ export class DocumentStore {
     });
   }
 
+  async forEmployee(actor: Principal, employeeId: string) {
+    const isSelf = actor.employeeId === employeeId;
+    if (!isSelf && !scopeFor(actor, "document.review")) {
+      return { items: [], total: 0 };
+    }
+    return scoped(this.platform.pool, actor, async (client) => {
+      const { rows } = await client.query<Row>(
+        `SELECT ${columns} ${from} WHERE d.employee_id=$1 ORDER BY d.uploaded_at DESC LIMIT 100`,
+        [employeeId],
+      );
+      const total = (
+        await client.query<{ n: number }>(
+          "SELECT count(*)::int AS n FROM employee_document d WHERE d.employee_id=$1",
+          [employeeId],
+        )
+      ).rows[0]!.n;
+      return { items: rows.map((row) => this.present(actor, row)), total };
+    });
+  }
+
   async review(actor: Principal) {
     this.platform.require(actor, "document.review");
     return scoped(this.platform.pool, actor, async (client) => {

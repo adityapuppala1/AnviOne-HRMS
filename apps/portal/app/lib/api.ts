@@ -318,6 +318,13 @@ export const useDocuments = (enabled: boolean) =>
     enabled,
     queryFn: ({ signal }) => api("/documents", documentListSchema, { signal }),
   });
+export const useEmployeeDocuments = (employeeId: string, enabled = true) =>
+  useQuery({
+    queryKey: ["employee-documents", employeeId],
+    enabled: Boolean(employeeId) && enabled,
+    queryFn: ({ signal }) =>
+      api(`/employees/${employeeId}/documents`, documentListSchema, { signal }),
+  });
 export const useDocumentReview = (enabled: boolean) =>
   useQuery({
     queryKey: ["documents", "review"],

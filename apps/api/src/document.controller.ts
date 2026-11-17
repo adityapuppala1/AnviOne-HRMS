@@ -41,6 +41,12 @@ export class DocumentController {
   @Get("api/v1/documents") mine(@Req() req: AppRequest) {
     return this.documents.mine(req.actor);
   }
+  @Get("api/v1/employees/:id/documents") forEmployee(
+    @Req() req: AppRequest,
+    @Param("id") id: string,
+  ) {
+    return this.documents.forEmployee(req.actor, parse(z.uuid(), id));
+  }
   @Get("api/v1/documents/review") review(@Req() req: AppRequest) {
     return this.documents.review(req.actor);
   }

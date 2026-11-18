@@ -39,6 +39,7 @@ import type { z } from "zod";
 import type { Principal } from "@anvi/authz";
 import { hash, opaque, type PlatformStore } from "./platform.store";
 import { previewKey, seal, unseal } from "./onboarding.crypto";
+import { generateTemporaryPassword, hashPassword } from "./employee-auth.crypto";
 import { buildOrderBy } from "./sort";
 import { readTasks, changeTask } from "./checklist";
 import { organizationUnitColumns } from "./organization.store";
@@ -1581,7 +1582,7 @@ export class OnboardingStore {
         }
       }
 
-      // 13. Identity Binding Provisioning (Demo Mode / Local)
+      // 13. Identity Binding & Login Credential Provisioning
       const bindingId = randomUUID();
       const subject = `emp-${allocatedCode.toLowerCase()}`;
       await client.query(
@@ -1590,6 +1591,54 @@ export class OnboardingStore {
          ON CONFLICT (issuer, subject) DO NOTHING`,
         [bindingId, actor.tenantId, actor.entityId, employeeId, subject],
       );
+
+      // Provision initial temporary login credential
+      const rawTempPassword = generateTemporaryPassword();
+      const { hash: pwHash, salt: pwSalt } = hashPassword(rawTempPassword);
+      await client.query(
+        `INSERT INTO employee_auth_credential(
+           tenant_id, entity_id, employee_id, login_email,
+           temp_password_hash, temp_password_salt, temp_password_expires_at,
+           password_hash, password_salt, password_updated_at,
+           status, failed_attempts
+         ) VALUES ($1, $2, $3, $4, $5, $6, now() + interval '72 hours', NULL, NULL, NULL, 'first_login_pending', 0)
+         ON CONFLICT (tenant_id, entity_id, employee_id) DO UPDATE
+         SET login_email = EXCLUDED.login_email,
+             temp_password_hash = EXCLUDED.temp_password_hash,
+             temp_password_salt = EXCLUDED.temp_password_salt,
+             temp_password_expires_at = EXCLUDED.temp_password_expires_at,
+             password_hash = NULL,
+             password_salt = NULL,
+             password_updated_at = NULL,
+             status = 'first_login_pending',
+             failed_attempts = 0,
+             locked_until = NULL,
+             updated_at = now()`,
+        [actor.tenantId, actor.entityId, employeeId, input.officialEmail.toLowerCase(), pwHash, pwSalt],
+      );
+
+      if (this.platform.config.ONBOARDING_PREVIEW_KEY) {
+        try {
+          const key = previewKey(this.platform.config);
+          const previewPayload = {
+            employeeName: c.name,
+            employeeCode: allocatedCode,
+            officialEmail: input.officialEmail,
+            temporaryPassword: rawTempPassword,
+            loginUrl: `${this.platform.config.APP_ORIGIN}/login`,
+            expiresAt: new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
+            securityNotice:
+              "This is a single-use temporary password. On first sign-in, you will be asked to choose a new password.",
+          };
+          await client.query(
+            `INSERT INTO employee_delivery_preview(tenant_id, entity_id, employee_id, kind, ciphertext, expires_at)
+             VALUES ($1, $2, $3, 'first_login_credential', $4, now() + interval '72 hours')`,
+            [actor.tenantId, actor.entityId, employeeId, seal(key, previewPayload)],
+          );
+        } catch {
+          /* optional preview key */
+        }
+      }
 
       // 14. Audit and Outbox Events
       await audit(client, actor, "employee.activated", employeeId, requestId, {

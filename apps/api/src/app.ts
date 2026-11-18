@@ -14,6 +14,7 @@ import cookieParser from "cookie-parser";
 import { rateLimit } from "express-rate-limit";
 import { randomUUID } from "node:crypto";
 import { PlatformStore } from "./platform.store";
+import { EmployeeAuthStore } from "./employee-auth.store";
 import { SessionGuard, type AppRequest } from "./auth";
 import { SessionController } from "./session.controller";
 import { PeopleController } from "./people.controller";
@@ -71,6 +72,7 @@ export async function createApp(config: Config) {
   const limits = await RateLimits.connect(config.RATE_LIMIT_URL);
   const store = new PlatformStore(config);
   await store.verifyRuntimeRole();
+  const employeeAuth = new EmployeeAuthStore(store);
   @Module({
     controllers: [
       SessionController,
@@ -100,6 +102,7 @@ export async function createApp(config: Config) {
     ],
     providers: [
       { provide: PlatformStore, useValue: store },
+      { provide: EmployeeAuthStore, useValue: employeeAuth },
       { provide: RateLimits, useValue: limits },
     ],
   })

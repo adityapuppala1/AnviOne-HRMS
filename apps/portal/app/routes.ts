@@ -6,6 +6,7 @@ import {
 } from "@react-router/dev/routes";
 export default [
   route("login", "routes/login.tsx"),
+  route("reset-password", "routes/reset-password.tsx"),
   layout("routes/workspace.tsx", [
     index("routes/home.tsx"),
     route("people", "routes/people.tsx"),

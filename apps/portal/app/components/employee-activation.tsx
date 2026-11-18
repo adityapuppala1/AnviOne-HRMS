@@ -16,13 +16,18 @@ import { ShieldCheck } from "@phosphor-icons/react/dist/csr/ShieldCheck";
 import { UserPlus } from "@phosphor-icons/react/dist/csr/UserPlus";
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight";
 import { LockKey } from "@phosphor-icons/react/dist/csr/LockKey";
+import { Key } from "@phosphor-icons/react/dist/csr/Key";
+import { ArrowsClockwise } from "@phosphor-icons/react/dist/csr/ArrowsClockwise";
 import {
   candidateActivationDossierSchema,
   candidateActivationResultSchema,
+  employeeDeliveryPreviewSchema,
   type Candidate,
   type CandidateActivationResult,
+  type EmployeeDeliveryPreview,
+  type EmployeeDeliveryMessage,
 } from "@anvi/contracts";
-import { api } from "../lib/api";
+import { api, rotateEmployeeCredential } from "../lib/api";
 import { activationCopy as text } from "../lib/copy/onboarding";
 
 export function EmployeeActivation({
@@ -36,6 +41,34 @@ export function EmployeeActivation({
 }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [result, setResult] = useState<CandidateActivationResult | null>(null);
+  const [rotating, setRotating] = useState(false);
+  const [rotatedMsg, setRotatedMsg] = useState("");
+
+  const deliveryPreview = useQuery({
+    queryKey: ["employee-delivery-preview", candidate.employeeId],
+    queryFn: ({ signal }) =>
+      api<EmployeeDeliveryPreview>(
+        `/employees/${candidate.employeeId}/delivery-preview`,
+        employeeDeliveryPreviewSchema,
+        { signal },
+      ),
+    enabled: Boolean(candidate.employeeId),
+  });
+
+  async function handleRotate() {
+    if (!candidate.employeeId) return;
+    setRotating(true);
+    setRotatedMsg("");
+    try {
+      await rotateEmployeeCredential(candidate.employeeId, csrf);
+      setRotatedMsg("New temporary credential issued.");
+      await deliveryPreview.refetch();
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Failed to rotate credential");
+    } finally {
+      setRotating(false);
+    }
+  }
 
   const dossier = useQuery({
     queryKey: ["candidate-activation-dossier", candidate.id],
@@ -66,14 +99,76 @@ export function EmployeeActivation({
           <h3>{text.activatedTitle}</h3>
           <p>{text.activatedDescription(candidate.employeeCode || "")}</p>
         </div>
-        <div className="activation-actions">
+        <div className="activation-actions" style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
           <Link to="/people" className="no-underline">
             <Button variant="secondary">
               {text.viewDirectory}
               <ArrowRight size={16} />
             </Button>
           </Link>
+          <Button
+            variant="secondary"
+            isDisabled={rotating}
+            onPress={() => void handleRotate()}
+          >
+            <ArrowsClockwise size={16} />
+            {rotating ? "Issuing..." : "Rotate Login Credential"}
+          </Button>
         </div>
+        {rotatedMsg && (
+          <p style={{ color: "var(--forest, #2e7d32)", fontSize: "12px", marginTop: "8px" }}>
+            {rotatedMsg}
+          </p>
+        )}
+        {deliveryPreview.data?.messages && deliveryPreview.data.messages.length > 0 && (
+          <div style={{ marginTop: "16px", padding: "12px", background: "var(--surface-subtle)", borderRadius: "8px", border: "1px solid var(--line)" }}>
+            <h4 style={{ margin: "0 0 8px", fontSize: "13px", fontWeight: 600, display: "flex", alignItems: "center", gap: "6px" }}>
+              <Key size={16} /> Onboarding Delivery Tray (Latest Credentials)
+            </h4>
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+              {deliveryPreview.data.messages.map((msg: EmployeeDeliveryMessage, i: number) => (
+                <div key={i} style={{ fontSize: "12px", padding: "8px", background: "var(--surface)", borderRadius: "6px", border: "1px solid var(--line)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
+                    <strong>
+                      {msg.kind === "first_login_credential"
+                        ? "Initial Temporary Password"
+                        : msg.kind === "password_reset"
+                          ? "Password Reset Link (15 min)"
+                          : "Credential Update"}
+                    </strong>
+                    <span style={{ color: "var(--muted)", fontSize: "11px" }}>
+                      Expires: {new Date(msg.expiresAt).toLocaleTimeString()}
+                    </span>
+                  </div>
+                  {msg.temporaryPassword && (
+                    <p style={{ margin: "2px 0" }}>
+                      Temporary Password:{" "}
+                      <code style={{ background: "var(--surface-subtle)", padding: "2px 6px", borderRadius: "4px", fontWeight: "bold" }}>
+                        {msg.temporaryPassword}
+                      </code>
+                    </p>
+                  )}
+                  {msg.resetUrl && (
+                    <p style={{ margin: "2px 0", wordBreak: "break-all" }}>
+                      Reset Link:{" "}
+                      <a
+                        href={msg.resetUrl}
+                        style={{ color: "var(--brand)", textDecoration: "underline", fontWeight: 500 }}
+                      >
+                        {msg.resetUrl}
+                      </a>
+                    </p>
+                  )}
+                  {msg.officialEmail && (
+                    <p style={{ margin: "2px 0", color: "var(--muted)" }}>
+                      Login Email: {msg.officialEmail}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
     );
   }

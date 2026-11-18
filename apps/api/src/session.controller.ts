@@ -6,13 +6,22 @@ import {
   Body,
   Req,
   Res,
+  Query,
+  Param,
   ForbiddenException,
   NotFoundException,
 } from "@nestjs/common";
 import type { Response } from "express";
 import { z } from "zod";
-import { roleSchema } from "@anvi/contracts";
+import {
+  roleSchema,
+  employeePasswordLoginSchema,
+  employeeSetInitialPasswordSchema,
+  employeeForgotPasswordSchema,
+  employeeResetPasswordSchema,
+} from "@anvi/contracts";
 import { PlatformStore } from "./platform.store";
+import { EmployeeAuthStore } from "./employee-auth.store";
 import { parse } from "./http";
 import {
   DEMO_ISSUER,
@@ -50,8 +59,103 @@ function loopback(req: AppRequest) {
 @Controller()
 export class SessionController {
   private readonly oidc;
-  constructor(@Inject(PlatformStore) private readonly store: PlatformStore) {
+  constructor(
+    @Inject(PlatformStore) private readonly store: PlatformStore,
+    @Inject(EmployeeAuthStore) private readonly employeeAuth: EmployeeAuthStore,
+  ) {
     this.oidc = new OidcService(store);
+  }
+
+  @Get("api/v1/auth/employee/status") async employeeStatus(
+    @Query("email") email?: string,
+  ) {
+    if (!email) throw new NotFoundException("Email parameter required.");
+    return await this.employeeAuth.getStatus(email);
+  }
+
+  @Post("api/v1/auth/employee/login") async employeeLogin(
+    @Req() req: AppRequest,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    assertOrigin(this.store, req);
+    const data = parse(employeePasswordLoginSchema, body);
+    return await this.employeeAuth.login(
+      data.email,
+      data.password,
+      req.requestId,
+      res,
+      req.cookies?.[cookieName(this.store)],
+    );
+  }
+
+  @Post("api/v1/auth/employee/set-initial-password")
+  async employeeSetInitialPassword(
+    @Req() req: AppRequest,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    assertOrigin(this.store, req);
+    const data = parse(employeeSetInitialPasswordSchema, body);
+    return await this.employeeAuth.setInitialPassword(
+      data.setupToken,
+      data.newPassword,
+      req.requestId,
+      res,
+      req.cookies?.[cookieName(this.store)],
+    );
+  }
+
+  @Post("api/v1/auth/employee/forgot-password")
+  async employeeForgotPassword(
+    @Req() req: AppRequest,
+    @Body() body: unknown,
+  ) {
+    assertOrigin(this.store, req);
+    const data = parse(employeeForgotPasswordSchema, body);
+    return await this.employeeAuth.forgotPassword(data.email, req.requestId);
+  }
+
+  @Get("api/v1/auth/employee/reset-password/validate")
+  async employeeValidateResetToken(@Query("token") token?: string) {
+    return await this.employeeAuth.validateResetToken(token ?? "");
+  }
+
+  @Post("api/v1/auth/employee/reset-password")
+  async employeeResetPassword(
+    @Req() req: AppRequest,
+    @Body() body: unknown,
+  ) {
+    assertOrigin(this.store, req);
+    const data = parse(employeeResetPasswordSchema, body);
+    return await this.employeeAuth.resetPassword(
+      data.token,
+      data.newPassword,
+      req.requestId,
+    );
+  }
+
+  @Get("api/v1/employees/:id/delivery-preview") async employeeDeliveryPreview(
+    @Req() req: AppRequest,
+    @Param("id") id: string,
+  ) {
+    return await this.employeeAuth.getDeliveryPreview(
+      req.actor,
+      parse(z.string().uuid(), id),
+      req.requestId,
+    );
+  }
+
+  @Post("api/v1/employees/:id/rotate-credential") async employeeRotateCredential(
+    @Req() req: AppRequest,
+    @Param("id") id: string,
+  ) {
+    assertOrigin(this.store, req);
+    return await this.employeeAuth.rotateCredential(
+      req.actor,
+      parse(z.string().uuid(), id),
+      req.requestId,
+    );
   }
   @Get("healthz") health() {
     return { status: "ok" };

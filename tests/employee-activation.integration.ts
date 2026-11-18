@@ -154,6 +154,22 @@ await test("Employee Activation and Day-1 Provisioning integration", async (t) =
         if (caseId) {
           if (createdEmployeeId) {
             await client.query(
+              "DELETE FROM employee_password_token WHERE employee_id=$1",
+              [createdEmployeeId],
+            );
+            await client.query(
+              "DELETE FROM employee_auth_otp WHERE employee_id=$1",
+              [createdEmployeeId],
+            );
+            await client.query(
+              "DELETE FROM employee_auth_credential WHERE employee_id=$1",
+              [createdEmployeeId],
+            );
+            await client.query(
+              "DELETE FROM employee_delivery_preview WHERE employee_id=$1",
+              [createdEmployeeId],
+            );
+            await client.query(
               "DELETE FROM identity_binding WHERE employee_id=$1",
               [createdEmployeeId],
             );

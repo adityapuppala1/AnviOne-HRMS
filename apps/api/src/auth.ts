@@ -56,6 +56,12 @@ const publicPaths = new Set([
   "/api/v1/auth/demo/personas",
   "/api/v1/auth/login",
   "/api/v1/auth/callback",
+  "/api/v1/auth/employee/status",
+  "/api/v1/auth/employee/login",
+  "/api/v1/auth/employee/set-initial-password",
+  "/api/v1/auth/employee/forgot-password",
+  "/api/v1/auth/employee/reset-password/validate",
+  "/api/v1/auth/employee/reset-password",
 ]);
 @Injectable()
 export class SessionGuard implements CanActivate {

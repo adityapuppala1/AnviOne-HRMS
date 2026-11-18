@@ -10,6 +10,13 @@ import {
   employeeDetailSchema,
   auditSchema,
   authConfigSchema,
+  employeeAuthStatusSchema,
+  employeePasswordLoginResultSchema,
+  employeeResetTokenValidateSchema,
+  type EmployeePasswordLogin,
+  type EmployeeSetInitialPassword,
+  type EmployeeForgotPassword,
+  type EmployeeResetPassword,
   organizationDirectorySchema,
   type OrganizationUnit,
   assignedTaskListSchema,
@@ -906,3 +913,66 @@ export const usePeopleSearch = (term: string) =>
         { signal },
       ),
   });
+
+export async function employeePasswordLogin(input: EmployeePasswordLogin) {
+  return await api(
+    "/auth/employee/login",
+    employeePasswordLoginResultSchema,
+    { method: "POST", body: JSON.stringify(input) },
+  );
+}
+
+export async function employeeSetInitialPassword(
+  input: EmployeeSetInitialPassword,
+) {
+  return await api(
+    "/auth/employee/set-initial-password",
+    z.object({
+      signedIn: z.literal(true),
+      employeeCode: z.string(),
+      name: z.string(),
+    }),
+    { method: "POST", body: JSON.stringify(input) },
+  );
+}
+
+export async function employeeForgotPassword(input: EmployeeForgotPassword) {
+  return await api(
+    "/auth/employee/forgot-password",
+    z.object({ success: z.literal(true), message: z.string() }),
+    { method: "POST", body: JSON.stringify(input) },
+  );
+}
+
+export async function employeeValidateResetToken(token: string) {
+  return await api(
+    `/auth/employee/reset-password/validate?token=${encodeURIComponent(token)}`,
+    employeeResetTokenValidateSchema,
+  );
+}
+
+export async function employeeResetPassword(input: EmployeeResetPassword) {
+  return await api(
+    "/auth/employee/reset-password",
+    z.object({ reset: z.literal(true), message: z.string() }),
+    { method: "POST", body: JSON.stringify(input) },
+  );
+}
+
+export async function employeeAuthStatus(email: string) {
+  return await api(
+    `/auth/employee/status?email=${encodeURIComponent(email)}`,
+    employeeAuthStatusSchema,
+  );
+}
+
+export async function rotateEmployeeCredential(employeeId: string, csrfToken: string) {
+  return await api(
+    `/employees/${employeeId}/rotate-credential`,
+    z.object({ temporaryPassword: z.string(), expiresAt: z.string() }),
+    {
+      method: "POST",
+      headers: { "X-CSRF-Token": csrfToken },
+    },
+  );
+}

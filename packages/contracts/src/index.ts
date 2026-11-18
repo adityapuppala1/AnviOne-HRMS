@@ -257,6 +257,113 @@ export const authConfigSchema = z.object({
   demo: z.boolean(),
 });
 
+export const employeePasswordPolicySchema = z
+  .string()
+  .min(10, "Password must be at least 10 characters.")
+  .max(100, "Password must be at most 100 characters.")
+  .refine((v) => /[A-Z]/.test(v), "Password must include an uppercase letter.")
+  .refine((v) => /[a-z]/.test(v), "Password must include a lowercase letter.")
+  .refine((v) => /[0-9]/.test(v), "Password must include a number.")
+  .refine(
+    (v) => /[^A-Za-z0-9]/.test(v),
+    "Password must include a special character.",
+  );
+
+export const employeePasswordLoginSchema = z.object({
+  email: z.string().trim().email(),
+  password: z.string().min(1).max(100),
+});
+export type EmployeePasswordLogin = z.infer<typeof employeePasswordLoginSchema>;
+
+export const employeePasswordLoginResultSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("signed_in"),
+    signedIn: z.literal(true),
+    employeeCode: z.string(),
+    name: z.string(),
+  }),
+  z.object({
+    status: z.literal("password_change_required"),
+    setupToken: z.string(),
+    expiresAt: z.string(),
+    employeeCode: z.string(),
+    name: z.string(),
+    email: z.string().email(),
+  }),
+]);
+export type EmployeePasswordLoginResult = z.infer<
+  typeof employeePasswordLoginResultSchema
+>;
+
+export const employeeSetInitialPasswordSchema = z
+  .object({
+    setupToken: z.string().min(16).max(200),
+    newPassword: employeePasswordPolicySchema,
+    confirmPassword: z.string().min(1).max(100),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "New password and confirm password must match.",
+    path: ["confirmPassword"],
+  });
+export type EmployeeSetInitialPassword = z.infer<
+  typeof employeeSetInitialPasswordSchema
+>;
+
+export const employeeForgotPasswordSchema = z.object({
+  email: z.string().trim().email(),
+});
+export type EmployeeForgotPassword = z.infer<
+  typeof employeeForgotPasswordSchema
+>;
+
+export const employeeResetTokenValidateSchema = z.object({
+  valid: z.boolean(),
+  email: z.string().email().optional(),
+  expiresAt: z.string().optional(),
+  reason: z.string().optional(),
+});
+export type EmployeeResetTokenValidate = z.infer<
+  typeof employeeResetTokenValidateSchema
+>;
+
+export const employeeResetPasswordSchema = z
+  .object({
+    token: z.string().min(16).max(200),
+    newPassword: employeePasswordPolicySchema,
+    confirmPassword: z.string().min(1).max(100),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "New password and confirm password must match.",
+    path: ["confirmPassword"],
+  });
+export type EmployeeResetPassword = z.infer<typeof employeeResetPasswordSchema>;
+
+export const employeeAuthStatusSchema = z.object({
+  mode: z.enum(["first_login", "password", "unknown"]),
+  email: z.string().email(),
+});
+export type EmployeeAuthStatus = z.infer<typeof employeeAuthStatusSchema>;
+
+export const employeeDeliveryMessageSchema = z.object({
+  kind: z.string(),
+  expiresAt: z.string(),
+  employeeName: z.string().optional(),
+  employeeCode: z.string().optional(),
+  officialEmail: z.string().optional(),
+  temporaryPassword: z.string().optional(),
+  loginUrl: z.string().optional(),
+  resetUrl: z.string().optional(),
+  securityNotice: z.string().optional(),
+});
+export type EmployeeDeliveryMessage = z.infer<typeof employeeDeliveryMessageSchema>;
+
+export const employeeDeliveryPreviewSchema = z.object({
+  previewOnly: z.literal(true),
+  employeeId: z.string().uuid().optional(),
+  messages: z.array(employeeDeliveryMessageSchema).default([]),
+});
+export type EmployeeDeliveryPreview = z.infer<typeof employeeDeliveryPreviewSchema>;
+
 export const organizationKindSchema = z.enum([
   "department",
   "location",

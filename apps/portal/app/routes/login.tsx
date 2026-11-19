@@ -195,7 +195,7 @@ export default function Login() {
       client.removeQueries({
         predicate: (query) => query.queryKey[0] !== "auth-config",
       });
-      void navigate("/my-profile");
+      void navigate("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : text.signInFailed);
     } finally {
@@ -223,7 +223,7 @@ export default function Login() {
       client.removeQueries({
         predicate: (query) => query.queryKey[0] !== "auth-config",
       });
-      void navigate("/my-profile");
+      void navigate("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : text.signInFailed);
     } finally {
@@ -273,7 +273,7 @@ export default function Login() {
       client.removeQueries({
         predicate: (query) => query.queryKey[0] !== "auth-config",
       });
-      void navigate("/my-profile");
+      void navigate("/");
     } catch (e) {
       setError(e instanceof Error ? e.message : text.signInFailed);
     } finally {

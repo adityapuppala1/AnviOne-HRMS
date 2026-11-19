@@ -1,26 +1,19 @@
 import { useState } from "react";
-import { Link } from "react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { Bank } from "@phosphor-icons/react/dist/csr/Bank";
 import { Briefcase } from "@phosphor-icons/react/dist/csr/Briefcase";
 import { Buildings } from "@phosphor-icons/react/dist/csr/Buildings";
 import { CalendarBlank } from "@phosphor-icons/react/dist/csr/CalendarBlank";
-import { Check } from "@phosphor-icons/react/dist/csr/Check";
 import { DownloadSimple } from "@phosphor-icons/react/dist/csr/DownloadSimple";
 import { EnvelopeSimple } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
 import { FileImage } from "@phosphor-icons/react/dist/csr/FileImage";
 import { FilePdf } from "@phosphor-icons/react/dist/csr/FilePdf";
-import { Fingerprint } from "@phosphor-icons/react/dist/csr/Fingerprint";
 import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
 import { IdentificationCard } from "@phosphor-icons/react/dist/csr/IdentificationCard";
 import { MapPin } from "@phosphor-icons/react/dist/csr/MapPin";
 import { ShieldCheck } from "@phosphor-icons/react/dist/csr/ShieldCheck";
-import { SignIn } from "@phosphor-icons/react/dist/csr/SignIn";
-import { SignOut } from "@phosphor-icons/react/dist/csr/SignOut";
+import { TreeStructure } from "@phosphor-icons/react/dist/csr/TreeStructure";
 import {
   Avatar,
-  Button,
   EmptyBlock,
   ErrorState,
   LoadingState,
@@ -29,38 +22,25 @@ import {
   UTabs,
 } from "@anvi/ui";
 import {
-  mutate,
-  useAttendance,
   useEmployee,
   useEmployeeDocuments,
 } from "../lib/api";
 import { useWorkspace } from "./workspace";
 import { MineView } from "./details";
 import "./details.css";
-
-const toMinutes = (clock: string) => {
-  const [h, m] = clock.split(":").map(Number);
-  return h! * 60 + m!;
-};
-
-const formatDuration = (total: number) =>
-  `${Math.floor(total / 60)}h ${String(total % 60).padStart(2, "0")}m`;
+import "./my-profile.css";
 
 export default function MyProfile() {
   const { me } = useWorkspace();
   const employeeId = me.employeeId;
-  const client = useQueryClient();
 
   const employeeQuery = useEmployee(employeeId);
-  const attendanceQuery = useAttendance(Boolean(employeeId));
   const docsQuery = useEmployeeDocuments(
     employeeId,
     Boolean(employeeId && employeeQuery.data),
   );
 
   const [activeTab, setActiveTab] = useState<string>("work");
-  const [punching, setPunching] = useState(false);
-  const [punchError, setPunchError] = useState("");
 
   if (!employeeId) {
     return <ErrorState message="You do not have an active employee profile." />;
@@ -90,30 +70,6 @@ export default function MyProfile() {
   }
 
   const employee = employeeQuery.data;
-  const attendance = attendanceQuery.data;
-  const record = attendance?.record;
-  const todayDay = attendance?.days?.find((d) => d.date === attendance?.today);
-
-  async function handlePunch() {
-    setPunching(true);
-    setPunchError("");
-    try {
-      if (record) {
-        await mutate("/attendance/check-out", me.csrfToken, {
-          version: record.version,
-        });
-      } else {
-        await mutate("/attendance/check-in", me.csrfToken, {});
-      }
-      await client.invalidateQueries({ queryKey: ["attendance"] });
-    } catch (err) {
-      setPunchError(
-        err instanceof Error ? err.message : "Punch action failed.",
-      );
-    } finally {
-      setPunching(false);
-    }
-  }
 
   const joinedFormatted = new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
@@ -129,196 +85,20 @@ export default function MyProfile() {
       <PageHeader
         eyebrow="Identity & Records"
         title="My Profile"
-        description="View and manage your employment records, personal details, verified documents, and daily attendance."
+        description="View and manage your employment records, personal details, and verified documents."
       />
 
-      {/* Hero Overview Card */}
-      <section className="profile-hero" aria-label="Profile overview">
-        <div className="profile-hero-main">
-          <Avatar
-            name={employee.name}
-            initials={employee.initials}
-            size="large"
-          />
-          <div className="profile-hero-copy">
-            <div className="profile-title-row">
-              <h1>{employee.name}</h1>
-              <StatusBadge
-                color={employee.status === "active" ? "success" : "warning"}
-                size="sm"
-                type="pill-color"
-              >
-                {employee.status === "active" ? "Active" : "Notice"}
-              </StatusBadge>
-              <span className="profile-code-badge">{employee.code}</span>
-            </div>
-            <p className="profile-role">{employee.title}</p>
-            <div className="profile-hero-meta">
-              <span>
-                <Buildings size={16} aria-hidden="true" />
-                {employee.department}
-              </span>
-              <span>
-                <MapPin size={16} aria-hidden="true" />
-                {employee.location}
-              </span>
-              <span>
-                <EnvelopeSimple size={16} aria-hidden="true" />
-                {employee.email}
-              </span>
-            </div>
+      {/* Hero Identity Card: Clean Profile Icon with Initial and Name */}
+      <section className="profile-hero-card" aria-label="Profile identity">
+        <div className="profile-identity-lockup">
+          <div className="profile-avatar-frame">
+            <Avatar
+              name={employee.name}
+              initials={employee.initials}
+              size="large"
+            />
           </div>
-        </div>
-
-        {/* Attendance Bridge Card */}
-        <div className="profile-hero-attendance" style={{ minWidth: "300px" }}>
-          <div
-            style={{
-              padding: "16px",
-              borderRadius: "12px",
-              background: "var(--surface)",
-              border: "1px solid var(--line)",
-              display: "flex",
-              flexDirection: "column",
-              gap: "10px",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  fontSize: "12px",
-                  fontWeight: 600,
-                  color: "var(--muted)",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.04em",
-                }}
-              >
-                <Fingerprint size={16} weight="duotone" />
-                Today's Attendance
-              </span>
-              <Link
-                to="/attendance"
-                className="text-link"
-                style={{
-                  fontSize: "12px",
-                  fontWeight: 600,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "3px",
-                }}
-              >
-                Full Module <ArrowUpRight size={13} />
-              </Link>
-            </div>
-
-            <div>
-              {record?.checkOut ? (
-                <p
-                  style={{
-                    margin: 0,
-                    fontWeight: 600,
-                    color: "var(--brand-ink)",
-                  }}
-                >
-                  Completed · {record.checkIn} – {record.checkOut} (
-                  {formatDuration(
-                    toMinutes(record.checkOut) - toMinutes(record.checkIn),
-                  )}
-                  )
-                </p>
-              ) : record?.checkIn ? (
-                <p
-                  style={{
-                    margin: 0,
-                    fontWeight: 600,
-                    color: "var(--brand-ink)",
-                  }}
-                >
-                  Checked In at {record.checkIn}
-                  {attendance?.now && (
-                    <span
-                      style={{
-                        fontSize: "12px",
-                        fontWeight: 400,
-                        color: "var(--muted)",
-                        marginLeft: "6px",
-                      }}
-                    >
-                      (
-                      {formatDuration(
-                        Math.max(
-                          0,
-                          toMinutes(attendance.now) -
-                            toMinutes(record.checkIn),
-                        ),
-                      )}{" "}
-                      so far)
-                    </span>
-                  )}
-                </p>
-              ) : todayDay?.status === "leave" ? (
-                <p style={{ margin: 0, fontWeight: 600, color: "var(--muted)" }}>
-                  On Approved Leave today
-                </p>
-              ) : todayDay?.status === "holiday" ? (
-                <p style={{ margin: 0, fontWeight: 600, color: "var(--muted)" }}>
-                  Holiday: {todayDay.holiday ?? "Public Holiday"}
-                </p>
-              ) : todayDay?.status === "weekend" ? (
-                <p style={{ margin: 0, fontWeight: 600, color: "var(--muted)" }}>
-                  Weekend
-                </p>
-              ) : (
-                <p style={{ margin: 0, fontWeight: 600, color: "var(--muted)" }}>
-                  Not punched in yet
-                </p>
-              )}
-            </div>
-
-            {punchError && (
-              <p
-                role="alert"
-                className="inline-error"
-                style={{ margin: 0, fontSize: "12px" }}
-              >
-                {punchError}
-              </p>
-            )}
-
-            {!record?.checkOut &&
-              todayDay?.status !== "leave" &&
-              todayDay?.status !== "holiday" &&
-              todayDay?.status !== "weekend" && (
-                <div style={{ marginTop: "4px" }}>
-                  <Button
-                    variant={record ? "secondary" : "primary"}
-                    isDisabled={punching}
-                    onPress={() => void handlePunch()}
-                  >
-                    {record ? (
-                      <>
-                        <SignOut size={16} />
-                        {punching ? "Saving…" : "Check Out"}
-                      </>
-                    ) : (
-                      <>
-                        <SignIn size={16} />
-                        {punching ? "Saving…" : "Check In"}
-                      </>
-                    )}
-                  </Button>
-                </div>
-              )}
-          </div>
+          <h1 className="profile-hero-name">{employee.name}</h1>
         </div>
       </section>
 
@@ -337,225 +117,256 @@ export default function MyProfile() {
 
           {/* TAB 1: WORK & ORGANIZATION */}
           <UTabs.Panel id="work" className="tab-panel">
-            <h2>Work &amp; Employment Details</h2>
-            <p className="section-description">
-              Official company assignments, reporting hierarchy, and job classification.
-            </p>
-
-            <dl className="profile-details">
-              <div>
-                <dt>
-                  <Fingerprint size={20} weight="duotone" />
-                  Employee ID
-                </dt>
-                <dd>
-                  <strong>{employee.code}</strong>
-                </dd>
-              </div>
-              <div>
-                <dt>
-                  <Briefcase size={20} weight="duotone" />
-                  Designation / Role
-                </dt>
-                <dd>{employee.title}</dd>
-              </div>
-              <div>
-                <dt>
-                  <Buildings size={20} weight="duotone" />
-                  Department
-                </dt>
-                <dd>{employee.department}</dd>
-              </div>
-              <div>
-                <dt>
-                  <MapPin size={20} weight="duotone" />
-                  Work Location
-                </dt>
-                <dd>{employee.location}</dd>
-              </div>
-              <div>
-                <dt>
-                  <CalendarBlank size={20} weight="duotone" />
-                  Date of Joining
-                </dt>
-                <dd>{joinedFormatted}</dd>
-              </div>
-              <div>
-                <dt>
-                  <EnvelopeSimple size={20} weight="duotone" />
-                  Official Company Email
-                </dt>
-                <dd>{employee.email}</dd>
-              </div>
-              <div>
-                <dt>
-                  <Check size={20} weight="duotone" />
-                  Employment Status
-                </dt>
-                <dd>
-                  <StatusBadge
-                    color={employee.status === "active" ? "success" : "warning"}
-                    size="sm"
-                  >
-                    {employee.status === "active" ? "Active" : "Notice"}
-                  </StatusBadge>
-                </dd>
-              </div>
-              {employee.classificationRestricted ? null : (
-                <>
-                  {employee.designation && (
-                    <div>
-                      <dt>
-                        <IdentificationCard size={20} weight="duotone" />
-                        Official Designation Code
-                      </dt>
-                      <dd>
-                        {employee.designation.name} ({employee.designation.code})
-                      </dd>
-                    </div>
-                  )}
-                  {employee.grade && (
-                    <div>
-                      <dt>
-                        <ShieldCheck size={20} weight="duotone" />
-                        Grade
-                      </dt>
-                      <dd>
-                        {employee.grade.name} ({employee.grade.code})
-                      </dd>
-                    </div>
-                  )}
-                  {employee.costCenter && (
-                    <div>
-                      <dt>
-                        <Bank size={20} weight="duotone" />
-                        Cost Center
-                      </dt>
-                      <dd>
-                        {employee.costCenter.name} ({employee.costCenter.code})
-                      </dd>
-                    </div>
-                  )}
-                </>
-              )}
-            </dl>
-
-            {/* Reporting Manager Section */}
-            <h3 style={{ marginTop: "32px", marginBottom: "8px" }}>
-              Reporting Manager
-            </h3>
-            {employee.manager ? (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "16px",
-                  padding: "16px 20px",
-                  borderRadius: "12px",
-                  border: "1px solid var(--line)",
-                  background: "var(--surface)",
-                  maxWidth: "540px",
-                }}
-              >
-                <Avatar
-                  name={employee.manager.name}
-                  initials={employee.manager.initials}
-                  size="large"
-                />
-                <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <strong style={{ fontSize: "16px" }}>
-                      {employee.manager.name}
-                    </strong>
-                    <span className="profile-code-badge">
-                      {employee.manager.code}
-                    </span>
-                  </div>
-                  <p
-                    style={{
-                      margin: "2px 0 0",
-                      fontSize: "13px",
-                      color: "var(--muted)",
-                    }}
-                  >
-                    {employee.manager.title}
-                  </p>
-                  <p
-                    style={{
-                      margin: "4px 0 0",
-                      fontSize: "12px",
-                      color: "var(--brand-ink)",
-                    }}
-                  >
-                    {employee.manager.email}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <p style={{ color: "var(--muted)", fontSize: "14px" }}>
-                Direct report to Legal Entity management.
+            <div className="profile-section-header">
+              <h2>Work &amp; Organization</h2>
+              <p>
+                Official employment details, organizational assignment, classification, and reporting hierarchy.
               </p>
-            )}
+            </div>
+
+            <div className="profile-work-grid">
+              {/* Card 1: Employment & Identification */}
+              <article className="profile-card">
+                <header className="profile-card-header">
+                  <span className="profile-card-icon" aria-hidden="true">
+                    <IdentificationCard size={20} weight="duotone" />
+                  </span>
+                  <div className="profile-card-header-text">
+                    <h3 className="profile-card-title">Employment &amp; Identification</h3>
+                    <p>Official system identifiers and status</p>
+                  </div>
+                </header>
+                <dl className="profile-data-list">
+                  <div>
+                    <dt>Employee ID</dt>
+                    <dd>
+                      <span className="profile-code-badge">{employee.code}</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Employment Status</dt>
+                    <dd>
+                      <StatusBadge
+                        color={employee.status === "active" ? "success" : "warning"}
+                        size="sm"
+                        type="pill-color"
+                      >
+                        {employee.status === "active" ? "Active" : "Notice"}
+                      </StatusBadge>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Date of Joining</dt>
+                    <dd>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                        <CalendarBlank size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
+                        {joinedFormatted}
+                      </span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Official Company Email</dt>
+                    <dd>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                        <EnvelopeSimple size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
+                        <a href={`mailto:${employee.email}`} className="text-link">
+                          {employee.email}
+                        </a>
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+              </article>
+
+              {/* Card 2: Position & Department */}
+              <article className="profile-card">
+                <header className="profile-card-header">
+                  <span className="profile-card-icon" aria-hidden="true">
+                    <Briefcase size={20} weight="duotone" />
+                  </span>
+                  <div className="profile-card-header-text">
+                    <h3 className="profile-card-title">Position &amp; Department</h3>
+                    <p>Role assignment, unit, and workplace location</p>
+                  </div>
+                </header>
+                <dl className="profile-data-list">
+                  <div>
+                    <dt>Designation / Role</dt>
+                    <dd>{employee.title}</dd>
+                  </div>
+                  <div>
+                    <dt>Department</dt>
+                    <dd>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                        <Buildings size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
+                        {employee.department}
+                      </span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Work Location</dt>
+                    <dd>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                        <MapPin size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
+                        {employee.location}
+                      </span>
+                    </dd>
+                  </div>
+                  {employee.classificationRestricted ? null : (
+                    <>
+                      {employee.designation && (
+                        <div>
+                          <dt>Designation Code</dt>
+                          <dd>
+                            {employee.designation.name} ({employee.designation.code})
+                          </dd>
+                        </div>
+                      )}
+                      {employee.grade && (
+                        <div>
+                          <dt>Job Grade</dt>
+                          <dd>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                              <ShieldCheck size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
+                              {employee.grade.name} ({employee.grade.code})
+                            </span>
+                          </dd>
+                        </div>
+                      )}
+                      {employee.costCenter && (
+                        <div>
+                          <dt>Cost Center</dt>
+                          <dd>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                              <Bank size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
+                              {employee.costCenter.name} ({employee.costCenter.code})
+                            </span>
+                          </dd>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </dl>
+              </article>
+            </div>
+
+            {/* Card 3: Reporting Manager / Hierarchy */}
+            <article className="profile-manager-card">
+              <header className="profile-card-header">
+                <span className="profile-card-icon" aria-hidden="true">
+                  <TreeStructure size={20} weight="duotone" />
+                </span>
+                <div className="profile-card-header-text">
+                  <h3 className="profile-card-title">Reporting Hierarchy</h3>
+                  <p>Direct supervisor for approvals and operational oversight</p>
+                </div>
+              </header>
+
+              {employee.manager ? (
+                <div className="profile-manager-box">
+                  <Avatar
+                    name={employee.manager.name}
+                    initials={employee.manager.initials}
+                    size="large"
+                  />
+                  <div className="profile-manager-meta">
+                    <div className="profile-manager-title-row">
+                      <strong>{employee.manager.name}</strong>
+                      <span className="profile-code-badge">
+                        {employee.manager.code}
+                      </span>
+                    </div>
+                    <span style={{ fontSize: "13px", color: "var(--muted)" }}>
+                      {employee.manager.title}
+                    </span>
+                    <a
+                      href={`mailto:${employee.manager.email}`}
+                      className="text-link"
+                      style={{ fontSize: "12px", marginTop: "2px" }}
+                    >
+                      {employee.manager.email}
+                    </a>
+                  </div>
+                </div>
+              ) : (
+                <p style={{ color: "var(--muted)", fontSize: "14px", margin: 0 }}>
+                  Direct report to Legal Entity management.
+                </p>
+              )}
+            </article>
           </UTabs.Panel>
 
           {/* TAB 2: PERSONAL & CONTACT */}
           <UTabs.Panel id="personal" className="tab-panel">
             {intake?.personal && (
               <section style={{ marginBottom: "28px" }}>
-                <h2>Personal Attributes</h2>
-                <p className="section-description">
-                  Basic demographic and personal information submitted during onboarding intake.
-                </p>
-                <dl className="profile-details">
-                  {intake.personal.fullNameAsPerAadhaar && (
-                    <div>
-                      <dt>Full Name (as per Aadhaar)</dt>
-                      <dd>{intake.personal.fullNameAsPerAadhaar}</dd>
-                    </div>
-                  )}
-                  {intake.personal.dobAsPerSsc && (
-                    <div>
-                      <dt>Date of Birth</dt>
-                      <dd>{intake.personal.dobAsPerSsc}</dd>
-                    </div>
-                  )}
-                  {intake.personal.gender && (
-                    <div>
-                      <dt>Gender</dt>
-                      <dd>{intake.personal.gender}</dd>
-                    </div>
-                  )}
-                  {intake.personal.bloodGroup && (
-                    <div>
-                      <dt>Blood Group</dt>
-                      <dd>{intake.personal.bloodGroup}</dd>
-                    </div>
-                  )}
-                  {intake.personal.maritalStatus && (
-                    <div>
-                      <dt>Marital Status</dt>
-                      <dd>{intake.personal.maritalStatus}</dd>
-                    </div>
-                  )}
-                  {intake.personal.fatherName && (
-                    <div>
-                      <dt>Father's Name</dt>
-                      <dd>{intake.personal.fatherName}</dd>
-                    </div>
-                  )}
-                  {intake.personal.motherName && (
-                    <div>
-                      <dt>Mother's Name</dt>
-                      <dd>{intake.personal.motherName}</dd>
-                    </div>
-                  )}
-                  {intake.personal.spouseName && (
-                    <div>
-                      <dt>Spouse's Name</dt>
-                      <dd>{intake.personal.spouseName}</dd>
-                    </div>
-                  )}
-                </dl>
+                <div className="profile-section-header">
+                  <h2>Personal Attributes</h2>
+                  <p>
+                    Basic demographic and personal information submitted during onboarding intake.
+                  </p>
+                </div>
+                <div className="details-grid">
+                  <article className="panel details-card">
+                    <h3>Personal Identity</h3>
+                    <dl className="details-list">
+                      {intake.personal.fullNameAsPerAadhaar && (
+                        <div>
+                          <dt>Full Name (as per Aadhaar)</dt>
+                          <dd>{intake.personal.fullNameAsPerAadhaar}</dd>
+                        </div>
+                      )}
+                      {intake.personal.dobAsPerSsc && (
+                        <div>
+                          <dt>Date of Birth</dt>
+                          <dd>{intake.personal.dobAsPerSsc}</dd>
+                        </div>
+                      )}
+                      {intake.personal.gender && (
+                        <div>
+                          <dt>Gender</dt>
+                          <dd>{intake.personal.gender}</dd>
+                        </div>
+                      )}
+                      {intake.personal.bloodGroup && (
+                        <div>
+                          <dt>Blood Group</dt>
+                          <dd>{intake.personal.bloodGroup}</dd>
+                        </div>
+                      )}
+                      {intake.personal.maritalStatus && (
+                        <div>
+                          <dt>Marital Status</dt>
+                          <dd>{intake.personal.maritalStatus}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </article>
+
+                  <article className="panel details-card">
+                    <h3>Family Relations</h3>
+                    <dl className="details-list">
+                      {intake.personal.fatherName && (
+                        <div>
+                          <dt>Father's Name</dt>
+                          <dd>{intake.personal.fatherName}</dd>
+                        </div>
+                      )}
+                      {intake.personal.motherName && (
+                        <div>
+                          <dt>Mother's Name</dt>
+                          <dd>{intake.personal.motherName}</dd>
+                        </div>
+                      )}
+                      {intake.personal.spouseName && (
+                        <div>
+                          <dt>Spouse's Name</dt>
+                          <dd>{intake.personal.spouseName}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </article>
+                </div>
               </section>
             )}
 
@@ -567,174 +378,172 @@ export default function MyProfile() {
 
           {/* TAB 3: EDUCATION & EXPERIENCE */}
           <UTabs.Panel id="education" className="tab-panel">
-            <h2>Education &amp; Work Background</h2>
-            <p className="section-description">
-              Educational history, prior employment records, and skills recorded from candidate onboarding.
-            </p>
-
-            {intake?.education ? (
-              <section style={{ marginBottom: "28px" }}>
-                <h3>Educational Qualifications</h3>
-                <dl className="profile-details">
-                  {intake.education.matric10th && (
-                    <div>
-                      <dt>
-                        <GraduationCap size={20} weight="duotone" />
-                        10th / Secondary (Matric)
-                      </dt>
-                      <dd>
-                        {intake.education.matric10th}
-                        {intake.education.matricYearOfPassing && (
-                          <span style={{ color: "var(--muted)", marginLeft: "6px" }}>
-                            ({intake.education.matricYearOfPassing})
-                          </span>
-                        )}
-                      </dd>
-                    </div>
-                  )}
-                  {intake.education.intermediate12th && (
-                    <div>
-                      <dt>
-                        <GraduationCap size={20} weight="duotone" />
-                        12th / Higher Secondary
-                      </dt>
-                      <dd>
-                        {intake.education.intermediate12th}
-                        {intake.education.intermediateYearOfPassing && (
-                          <span style={{ color: "var(--muted)", marginLeft: "6px" }}>
-                            ({intake.education.intermediateYearOfPassing})
-                          </span>
-                        )}
-                      </dd>
-                    </div>
-                  )}
-                  {intake.education.diploma && (
-                    <div>
-                      <dt>
-                        <GraduationCap size={20} weight="duotone" />
-                        Diploma
-                      </dt>
-                      <dd>
-                        {intake.education.diploma}
-                        {intake.education.diplomaYearOfPassing && (
-                          <span style={{ color: "var(--muted)", marginLeft: "6px" }}>
-                            ({intake.education.diplomaYearOfPassing})
-                          </span>
-                        )}
-                      </dd>
-                    </div>
-                  )}
-                  {intake.education.graduation && (
-                    <div>
-                      <dt>
-                        <GraduationCap size={20} weight="duotone" />
-                        Graduation / Bachelor's Degree
-                      </dt>
-                      <dd>
-                        {intake.education.graduation}
-                        {intake.education.graduationYearOfPassing && (
-                          <span style={{ color: "var(--muted)", marginLeft: "6px" }}>
-                            ({intake.education.graduationYearOfPassing})
-                          </span>
-                        )}
-                      </dd>
-                    </div>
-                  )}
-                  {intake.education.postGraduation && (
-                    <div>
-                      <dt>
-                        <GraduationCap size={20} weight="duotone" />
-                        Post Graduation / Master's Degree
-                      </dt>
-                      <dd>
-                        {intake.education.postGraduation}
-                        {intake.education.postGraduationYearOfPassing && (
-                          <span style={{ color: "var(--muted)", marginLeft: "6px" }}>
-                            ({intake.education.postGraduationYearOfPassing})
-                          </span>
-                        )}
-                      </dd>
-                    </div>
-                  )}
-                </dl>
-              </section>
-            ) : (
-              <p style={{ color: "var(--muted)" }}>
-                No educational qualifications recorded.
+            <div className="profile-section-header">
+              <h2>Education &amp; Work Background</h2>
+              <p>
+                Educational qualifications, prior employment records, and skills recorded from candidate onboarding.
               </p>
-            )}
+            </div>
 
-            {intake?.experience && (
+            {intake?.education && (
               <section style={{ marginBottom: "28px" }}>
-                <h3>Previous Employment</h3>
-                <dl className="profile-details">
-                  {intake.experience.previousOrganisationName && (
-                    <div>
-                      <dt>Previous Organization</dt>
-                      <dd>{intake.experience.previousOrganisationName}</dd>
-                    </div>
-                  )}
-                  {intake.experience.totalExp && (
-                    <div>
-                      <dt>Total Experience</dt>
-                      <dd>{intake.experience.totalExp}</dd>
-                    </div>
-                  )}
-                  {intake.experience.initialDesignation && (
-                    <div>
-                      <dt>Initial Designation</dt>
-                      <dd>{intake.experience.initialDesignation}</dd>
-                    </div>
-                  )}
-                  {intake.experience.lastDesignation && (
-                    <div>
-                      <dt>Last Designation</dt>
-                      <dd>{intake.experience.lastDesignation}</dd>
-                    </div>
-                  )}
-                </dl>
+                <article className="panel details-card">
+                  <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <GraduationCap size={18} weight="duotone" />
+                    Educational Qualifications
+                  </h3>
+                  <dl className="details-list">
+                    {intake.education.matric10th && (
+                      <div>
+                        <dt>10th / Secondary (Matric)</dt>
+                        <dd>
+                          {intake.education.matric10th}
+                          {intake.education.matricYearOfPassing && (
+                            <span style={{ color: "var(--muted)", marginLeft: "6px" }}>
+                              ({intake.education.matricYearOfPassing})
+                            </span>
+                          )}
+                        </dd>
+                      </div>
+                    )}
+                    {intake.education.intermediate12th && (
+                      <div>
+                        <dt>12th / Higher Secondary</dt>
+                        <dd>
+                          {intake.education.intermediate12th}
+                          {intake.education.intermediateYearOfPassing && (
+                            <span style={{ color: "var(--muted)", marginLeft: "6px" }}>
+                              ({intake.education.intermediateYearOfPassing})
+                            </span>
+                          )}
+                        </dd>
+                      </div>
+                    )}
+                    {intake.education.diploma && (
+                      <div>
+                        <dt>Diploma</dt>
+                        <dd>
+                          {intake.education.diploma}
+                          {intake.education.diplomaYearOfPassing && (
+                            <span style={{ color: "var(--muted)", marginLeft: "6px" }}>
+                              ({intake.education.diplomaYearOfPassing})
+                            </span>
+                          )}
+                        </dd>
+                      </div>
+                    )}
+                    {intake.education.graduation && (
+                      <div>
+                        <dt>Graduation / Bachelor's Degree</dt>
+                        <dd>
+                          {intake.education.graduation}
+                          {intake.education.graduationYearOfPassing && (
+                            <span style={{ color: "var(--muted)", marginLeft: "6px" }}>
+                              ({intake.education.graduationYearOfPassing})
+                            </span>
+                          )}
+                        </dd>
+                      </div>
+                    )}
+                    {intake.education.postGraduation && (
+                      <div>
+                        <dt>Post Graduation / Master's Degree</dt>
+                        <dd>
+                          {intake.education.postGraduation}
+                          {intake.education.postGraduationYearOfPassing && (
+                            <span style={{ color: "var(--muted)", marginLeft: "6px" }}>
+                              ({intake.education.postGraduationYearOfPassing})
+                            </span>
+                          )}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                </article>
               </section>
             )}
 
-            {intake?.skills && (
-              <section>
-                <h3>Skills &amp; Interests</h3>
-                <dl className="profile-details">
-                  {intake.skills.skills && (
-                    <div>
-                      <dt>Key Skills</dt>
-                      <dd>{intake.skills.skills}</dd>
-                    </div>
-                  )}
-                  {intake.skills.hobbies && (
-                    <div>
-                      <dt>Hobbies</dt>
-                      <dd>{intake.skills.hobbies}</dd>
-                    </div>
-                  )}
-                  {intake.skills.interests && (
-                    <div>
-                      <dt>Interests</dt>
-                      <dd>{intake.skills.interests}</dd>
-                    </div>
-                  )}
-                  {intake.skills.achievements && (
-                    <div>
-                      <dt>Achievements</dt>
-                      <dd>{intake.skills.achievements}</dd>
-                    </div>
-                  )}
-                </dl>
-              </section>
-            )}
+            <div className="details-grid">
+              {intake?.experience && (
+                <article className="panel details-card">
+                  <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <Briefcase size={18} weight="duotone" />
+                    Previous Employment
+                  </h3>
+                  <dl className="details-list">
+                    {intake.experience.previousOrganisationName && (
+                      <div>
+                        <dt>Previous Organization</dt>
+                        <dd>{intake.experience.previousOrganisationName}</dd>
+                      </div>
+                    )}
+                    {intake.experience.totalExp && (
+                      <div>
+                        <dt>Total Experience</dt>
+                        <dd>{intake.experience.totalExp}</dd>
+                      </div>
+                    )}
+                    {intake.experience.initialDesignation && (
+                      <div>
+                        <dt>Initial Designation</dt>
+                        <dd>{intake.experience.initialDesignation}</dd>
+                      </div>
+                    )}
+                    {intake.experience.lastDesignation && (
+                      <div>
+                        <dt>Last Designation</dt>
+                        <dd>{intake.experience.lastDesignation}</dd>
+                      </div>
+                    )}
+                  </dl>
+                </article>
+              )}
+
+              {intake?.skills && (
+                <article className="panel details-card">
+                  <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <IdentificationCard size={18} weight="duotone" />
+                    Skills &amp; Interests
+                  </h3>
+                  <dl className="details-list">
+                    {intake.skills.skills && (
+                      <div>
+                        <dt>Key Skills</dt>
+                        <dd>{intake.skills.skills}</dd>
+                      </div>
+                    )}
+                    {intake.skills.hobbies && (
+                      <div>
+                        <dt>Hobbies</dt>
+                        <dd>{intake.skills.hobbies}</dd>
+                      </div>
+                    )}
+                    {intake.skills.interests && (
+                      <div>
+                        <dt>Interests</dt>
+                        <dd>{intake.skills.interests}</dd>
+                      </div>
+                    )}
+                    {intake.skills.achievements && (
+                      <div>
+                        <dt>Achievements</dt>
+                        <dd>{intake.skills.achievements}</dd>
+                      </div>
+                    )}
+                  </dl>
+                </article>
+              )}
+            </div>
           </UTabs.Panel>
 
           {/* TAB 4: DOCUMENTS & STATUTORY */}
           <UTabs.Panel id="documents" className="tab-panel">
-            <h2>Documents &amp; Statutory Records</h2>
-            <p className="section-description">
-              Verified identity and compliance documents transferred during onboarding, along with masked statutory details.
-            </p>
+            <div className="profile-section-header">
+              <h2>Documents &amp; Statutory Records</h2>
+              <p>
+                Verified identity and compliance documents transferred during onboarding, along with masked statutory details.
+              </p>
+            </div>
 
             {/* Masked Statutory & Bank Details */}
             {intake?.statutoryMasked && (
@@ -781,7 +590,7 @@ export default function MyProfile() {
                     )}
                     {intake.statutoryMasked.uanNumberMasked && (
                       <div>
-                        <dt>UAN Number</dt>
+                        <dt>Universal Account Number (UAN)</dt>
                         <dd>{intake.statutoryMasked.uanNumberMasked}</dd>
                       </div>
                     )}
@@ -853,7 +662,10 @@ export default function MyProfile() {
             )}
 
             {/* Verified Documents List */}
-            <h3>Verified Documents</h3>
+            <div className="profile-section-header" style={{ marginTop: "24px", marginBottom: "16px" }}>
+              <h2>Verified Documents</h2>
+              <p>Official records verified and archived from candidate onboarding.</p>
+            </div>
             {!docsQuery.data || docsQuery.data.items.length === 0 ? (
               <div style={{ marginTop: "16px" }}>
                 <EmptyBlock

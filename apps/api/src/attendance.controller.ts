@@ -34,8 +34,11 @@ export class AttendanceController {
   ) {
     return this.attendance.overview(req.actor, month);
   }
-  @Get("api/v1/attendance/team") attendanceTeam(@Req() req: AppRequest) {
-    return this.attendance.team(req.actor);
+  @Get("api/v1/attendance/team") attendanceTeam(
+    @Req() req: AppRequest,
+    @Query("date") date?: string,
+  ) {
+    return this.attendance.team(req.actor, date);
   }
   @Post("api/v1/attendance/check-in") checkIn(
     @Req() req: AppRequest,

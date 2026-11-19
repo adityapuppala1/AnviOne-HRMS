@@ -250,13 +250,17 @@ export const useAttendance = (enabled: boolean, month?: string) =>
         { signal },
       ),
   });
-export const useAttendanceTeam = (enabled: boolean) =>
+export const useAttendanceTeam = (enabled: boolean, date?: string) =>
   useQuery({
-    queryKey: ["attendance", "team"],
+    queryKey: ["attendance", "team", date ?? "today"],
     enabled,
     refetchInterval: 60000,
     queryFn: ({ signal }) =>
-      api("/attendance/team", attendanceTeamSchema, { signal }),
+      api(
+        `/attendance/team${date ? `?date=${encodeURIComponent(date)}` : ""}`,
+        attendanceTeamSchema,
+        { signal },
+      ),
   });
 export const useCalendar = (year: number | null) =>
   useQuery({
@@ -922,11 +926,10 @@ export const usePeopleSearch = (term: string) =>
   });
 
 export async function employeePasswordLogin(input: EmployeePasswordLogin) {
-  return await api(
-    "/auth/employee/login",
-    employeePasswordLoginResultSchema,
-    { method: "POST", body: JSON.stringify(input) },
-  );
+  return await api("/auth/employee/login", employeePasswordLoginResultSchema, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
 }
 
 export async function employeeSetInitialPassword(
@@ -973,7 +976,10 @@ export async function employeeAuthStatus(email: string) {
   );
 }
 
-export async function rotateEmployeeCredential(employeeId: string, csrfToken: string) {
+export async function rotateEmployeeCredential(
+  employeeId: string,
+  csrfToken: string,
+) {
   return await api(
     `/employees/${employeeId}/rotate-credential`,
     employeeCredentialRotateResultSchema,

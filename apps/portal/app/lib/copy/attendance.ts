@@ -3,6 +3,8 @@
 export const attendanceCopy = {
   dayLabels: {
     present: "Present",
+    half_day: "Half day",
+    absent: "Absent",
     in_progress: "Checked in",
     incomplete: "Missing check-out",
     leave: "On leave",
@@ -14,6 +16,8 @@ export const attendanceCopy = {
   presenceLabels: {
     in: "In now",
     done: "Day complete",
+    half_day: "Half day",
+    absent: "Absent",
     leave: "On leave",
     not_in: "Not in yet",
     weekend: "Non-working day",
@@ -30,6 +34,12 @@ export const attendanceCopy = {
   stats: {
     present: "Days present",
     presentHint: "In the last 30 days",
+    halfDays: "Half days",
+    halfDaysHint: "Worked under 8 hours (min 4h)",
+    absentDays: "Absent days",
+    absentDaysHint: "Unrecorded past working days",
+    lateDays: "Late arrivals",
+    lateDaysHint: "3 late arrivals = 0.5 day deduction",
     missing: "Missing check-outs",
     missingHint: "Days that need a correction",
     pending: "Pending corrections",

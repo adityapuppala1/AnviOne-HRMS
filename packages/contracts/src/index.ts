@@ -86,7 +86,9 @@ export const reportingManagerSummarySchema = z.object({
   email: z.string(),
   initials: z.string(),
 });
-export type ReportingManagerSummary = z.infer<typeof reportingManagerSummarySchema>;
+export type ReportingManagerSummary = z.infer<
+  typeof reportingManagerSummarySchema
+>;
 
 export const employeeIntakeProfileSchema = z.object({
   candidateReferenceNumber: z.string(),
@@ -371,22 +373,25 @@ export const employeePasswordLoginSchema = z.object({
 });
 export type EmployeePasswordLogin = z.infer<typeof employeePasswordLoginSchema>;
 
-export const employeePasswordLoginResultSchema = z.discriminatedUnion("status", [
-  z.object({
-    status: z.literal("signed_in"),
-    signedIn: z.literal(true),
-    employeeCode: z.string(),
-    name: z.string(),
-  }),
-  z.object({
-    status: z.literal("password_change_required"),
-    setupToken: z.string(),
-    expiresAt: z.string(),
-    employeeCode: z.string(),
-    name: z.string(),
-    email: z.string().email(),
-  }),
-]);
+export const employeePasswordLoginResultSchema = z.discriminatedUnion(
+  "status",
+  [
+    z.object({
+      status: z.literal("signed_in"),
+      signedIn: z.literal(true),
+      employeeCode: z.string(),
+      name: z.string(),
+    }),
+    z.object({
+      status: z.literal("password_change_required"),
+      setupToken: z.string(),
+      expiresAt: z.string(),
+      employeeCode: z.string(),
+      name: z.string(),
+      email: z.string().email(),
+    }),
+  ],
+);
 export type EmployeePasswordLoginResult = z.infer<
   typeof employeePasswordLoginResultSchema
 >;
@@ -451,14 +456,18 @@ export const employeeDeliveryMessageSchema = z.object({
   resetUrl: z.string().optional(),
   securityNotice: z.string().optional(),
 });
-export type EmployeeDeliveryMessage = z.infer<typeof employeeDeliveryMessageSchema>;
+export type EmployeeDeliveryMessage = z.infer<
+  typeof employeeDeliveryMessageSchema
+>;
 
 export const employeeDeliveryPreviewSchema = z.object({
   previewOnly: z.literal(true),
   employeeId: z.string().uuid().optional(),
   messages: z.array(employeeDeliveryMessageSchema).default([]),
 });
-export type EmployeeDeliveryPreview = z.infer<typeof employeeDeliveryPreviewSchema>;
+export type EmployeeDeliveryPreview = z.infer<
+  typeof employeeDeliveryPreviewSchema
+>;
 
 export const organizationKindSchema = z.enum([
   "department",
@@ -694,7 +703,12 @@ export const candidateDraftSchema = z
     // Previous Employments Details
     designationCurrent: z.string().trim().max(100).optional().default(""),
     designationPrevious: z.string().trim().max(100).optional().default(""),
-    designationBeforePrevious: z.string().trim().max(100).optional().default(""),
+    designationBeforePrevious: z
+      .string()
+      .trim()
+      .max(100)
+      .optional()
+      .default(""),
     totalExp: z.string().trim().max(50).optional().default(""),
     previousOrganisationName: z.string().trim().max(150).optional().default(""),
     employmentPeriod: z.string().trim().max(100).optional().default(""),
@@ -732,7 +746,12 @@ export const candidateDraftSchema = z
     graduation: z.string().trim().max(150).optional().default(""),
     graduationYearOfPassing: z.string().trim().max(10).optional().default(""),
     postGraduation: z.string().trim().max(150).optional().default(""),
-    postGraduationYearOfPassing: z.string().trim().max(10).optional().default(""),
+    postGraduationYearOfPassing: z
+      .string()
+      .trim()
+      .max(10)
+      .optional()
+      .default(""),
 
     // Transactional Purpose
     bankName: z.string().trim().max(100).optional().default(""),
@@ -1261,6 +1280,8 @@ export const leaveDecisionSchema = z
 const clockSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 export const attendanceDayStatusSchema = z.enum([
   "present",
+  "half_day",
+  "absent",
   "in_progress",
   "incomplete",
   "leave",
@@ -1280,6 +1301,9 @@ export const attendanceDaySchema = z.strictObject({
   leaveType: z.string().nullable(),
   holiday: z.string().nullable(),
   correctionPending: z.boolean(),
+  isLate: z.boolean().optional(),
+  lateMinutes: z.number().int().nonnegative().nullable().optional(),
+  sessionsCount: z.number().int().positive().optional(),
   shift: z
     .object({
       code: z.string(),
@@ -1326,10 +1350,14 @@ export const attendanceSummarySchema = z.strictObject({
   totalWorkedMinutes: z.number().int().nonnegative(),
   averageDailyMinutes: z.number().int().nonnegative(),
   presentDays: z.number().int().nonnegative(),
+  halfDays: z.number().int().nonnegative(),
+  absentDays: z.number().int().nonnegative(),
   missingDays: z.number().int().nonnegative(),
   leaveDays: z.number().int().nonnegative(),
   holidayDays: z.number().int().nonnegative(),
   weekendDays: z.number().int().nonnegative(),
+  lateDays: z.number().int().nonnegative(),
+  lateDeductionDays: z.number().nonnegative(),
 });
 export type AttendanceSummary = z.infer<typeof attendanceSummarySchema>;
 
@@ -1349,12 +1377,25 @@ export const attendanceTeamMemberSchema = z.strictObject({
   name: z.string(),
   initials: z.string(),
   department: z.string(),
-  status: z.enum(["in", "done", "leave", "not_in", "weekend", "holiday"]),
+  status: z.enum([
+    "in",
+    "done",
+    "half_day",
+    "absent",
+    "leave",
+    "not_in",
+    "weekend",
+    "holiday",
+  ]),
   checkIn: clockSchema.nullable(),
   checkOut: clockSchema.nullable(),
+  minutes: z.number().int().nonnegative().nullable().optional(),
+  isLate: z.boolean().optional(),
+  shiftName: z.string().nullable().optional(),
 });
 export const attendanceTeamSchema = z.strictObject({
   date: z.iso.date(),
+  today: z.iso.date().optional(),
   people: z.array(attendanceTeamMemberSchema),
   pending: z.array(attendanceCorrectionSchema),
   decided: z.array(attendanceCorrectionSchema),

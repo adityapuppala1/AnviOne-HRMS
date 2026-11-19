@@ -74,8 +74,9 @@ export default function Attendance() {
   const canSelf = me.permissions.includes("attendance.self");
   const canReview = me.permissions.includes("attendance.review");
   const [selectedMonth, setSelectedMonth] = useState<string>("");
+  const [teamDate, setTeamDate] = useState<string>("");
   const mine = useAttendance(canSelf, selectedMonth || undefined);
-  const team = useAttendanceTeam(canReview);
+  const team = useAttendanceTeam(canReview, teamDate || undefined);
   const client = useQueryClient();
   const { reduceMotion } = usePreferences();
   if (!canSelf && !canReview) return <ErrorState message={text.noAccess} />;
@@ -103,6 +104,13 @@ export default function Attendance() {
     canSelf && mine.data
       ? {
           present: mine.data.days.filter((d) => d.status === "present").length,
+          halfDays: mine.data.days.filter((d) => d.status === "half_day")
+            .length,
+          absent: mine.data.days.filter((d) => d.status === "absent").length,
+          lateDays:
+            mine.data.summary?.lateDays ??
+            mine.data.days.filter((d) => d.isLate).length,
+          lateDeductions: mine.data.summary?.lateDeductionDays ?? 0,
           missing: mine.data.days.filter(
             (d) => d.status === "incomplete" || d.status === "unaccounted",
           ).length,
@@ -130,9 +138,27 @@ export default function Attendance() {
                 animate={!reduceMotion}
               />
               <StatCard
-                label={text.stats.missing}
-                value={stats.missing}
-                hint={text.stats.missingHint}
+                label={text.stats.halfDays}
+                value={stats.halfDays}
+                hint={text.stats.halfDaysHint}
+                icon={Clock}
+                animate={!reduceMotion}
+              />
+              <StatCard
+                label={text.stats.absentDays}
+                value={stats.absent}
+                hint={text.stats.absentDaysHint}
+                icon={X}
+                animate={!reduceMotion}
+              />
+              <StatCard
+                label={text.stats.lateDays}
+                value={stats.lateDays}
+                hint={
+                  stats.lateDeductions > 0
+                    ? `${stats.lateDeductions} day penalty applied`
+                    : text.stats.lateDaysHint
+                }
                 icon={Clock}
                 animate={!reduceMotion}
               />
@@ -145,13 +171,6 @@ export default function Attendance() {
                     : "No recorded hours"
                 }
                 icon={Clock}
-                animate={!reduceMotion}
-              />
-              <StatCard
-                label={text.stats.pending}
-                value={stats.pending}
-                hint={text.stats.pendingHint}
-                icon={UsersThree}
                 animate={!reduceMotion}
               />
             </>
@@ -190,7 +209,13 @@ export default function Attendance() {
             />
           </UTabs.Panel>
           <UTabs.Panel id="team" className="tab-panel">
-            <TeamToday query={team} send={send} refresh={refresh} />
+            <TeamToday
+              query={team}
+              send={send}
+              refresh={refresh}
+              teamDate={teamDate}
+              onSelectDate={setTeamDate}
+            />
           </UTabs.Panel>
         </UTabs>
       ) : canSelf ? (
@@ -203,7 +228,13 @@ export default function Attendance() {
           onSelectMonth={setSelectedMonth}
         />
       ) : (
-        <TeamToday query={team} send={send} refresh={refresh} />
+        <TeamToday
+          query={team}
+          send={send}
+          refresh={refresh}
+          teamDate={teamDate}
+          onSelectDate={setTeamDate}
+        />
       )}
     </div>
   );
@@ -237,8 +268,7 @@ function MyAttendance({
     );
   if (!query.data) return <LoadingState />;
   const data = query.data;
-  const day =
-    data.days.find((d) => d.date === (selected ?? data.today)) ??
+  const day = data.days.find((d) => d.date === (selected ?? data.today)) ??
     data.days[0] ?? {
       date: data.today,
       status: "unaccounted" as AttendanceDayStatus,
@@ -263,7 +293,7 @@ function MyAttendance({
     setBusy(true);
     setError("");
     try {
-      if (data.record)
+      if (data.record && !data.record.checkOut)
         await send("/attendance/check-out", { version: data.record.version });
       else await send("/attendance/check-in", {});
       await refresh();
@@ -340,10 +370,7 @@ function MyAttendance({
               Next &rarr;
             </Button>
             {selectedMonth && (
-              <Button
-                variant="ghost"
-                onPress={() => onSelectMonth("")}
-              >
+              <Button variant="ghost" onPress={() => onSelectMonth("")}>
                 Reset to 30 Days
               </Button>
             )}
@@ -375,9 +402,10 @@ function MyAttendance({
           {(
             [
               "present",
+              "half_day",
+              "absent",
               "leave",
               "holiday",
-              "unaccounted",
               "incomplete",
               "weekend",
             ] as const
@@ -504,20 +532,20 @@ function DayThread({
         )}
         <span className="attendance-now" style={{ left: place(data.now) }} />
       </div>
-      {!record?.checkOut && (
-        <Button
-          className="attendance-punch"
-          isDisabled={busy}
-          onPress={onPunch}
-        >
-          {record ? <SignOut size={19} /> : <SignIn size={19} />}
-          {busy
-            ? text.thread.saving
+      <Button className="attendance-punch" isDisabled={busy} onPress={onPunch}>
+        {record && !record.checkOut ? (
+          <SignOut size={19} />
+        ) : (
+          <SignIn size={19} />
+        )}
+        {busy
+          ? text.thread.saving
+          : record && !record.checkOut
+            ? text.thread.checkOut
             : record
-              ? text.thread.checkOut
+              ? "Clock in again"
               : text.thread.checkIn}
-        </Button>
-      )}
+      </Button>
     </section>
   );
 }
@@ -540,7 +568,26 @@ function DayDetail({
   return (
     <div className={`attendance-detail attendance-detail-${day.status}`}>
       <div>
-        <h3>{longDate(day.date)}</h3>
+        <h3>
+          {longDate(day.date)}
+          {day.isLate && (
+            <span className="attendance-late-badge">
+              Late {day.lateMinutes ? `(+${day.lateMinutes}m)` : ""}
+            </span>
+          )}
+          {day.sessionsCount && day.sessionsCount > 1 ? (
+            <span
+              style={{
+                marginLeft: "8px",
+                fontSize: "12px",
+                color: "var(--muted)",
+                fontWeight: 400,
+              }}
+            >
+              ({day.sessionsCount} sessions)
+            </span>
+          ) : null}
+        </h3>
         <p>
           {text.detail.summary({
             label: dayLabels[day.status],
@@ -567,6 +614,16 @@ function DayDetail({
               ? ` · ${day.shift.breakMinutes}m break`
               : ""}
             )
+          </p>
+        )}
+        {day.status === "half_day" && (
+          <p className="attendance-flag">
+            Half-day attendance recorded (under 8 hours full day requirement).
+          </p>
+        )}
+        {day.status === "absent" && (
+          <p className="attendance-flag" style={{ color: "#9a3221" }}>
+            Absent: Unrecorded working day.
           </p>
         )}
         {day.status === "unaccounted" && (
@@ -764,14 +821,21 @@ function TeamToday({
   query,
   send,
   refresh,
+  teamDate,
+  onSelectDate,
 }: {
   query: ReturnType<typeof useAttendanceTeam>;
   send: Send;
   refresh: () => Promise<void>;
+  teamDate: string;
+  onSelectDate: (d: string) => void;
 }) {
   const [declining, setDeclining] = useState<AttendanceCorrection | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [deptFilter, setDeptFilter] = useState("");
+
   if (query.error)
     return (
       <ErrorState
@@ -780,10 +844,33 @@ function TeamToday({
       />
     );
   if (!query.data) return <LoadingState />;
-  const { people, pending, decided, date } = query.data;
+  const { people, pending, decided, date, today } = query.data;
+
+  function stepDate(delta: number) {
+    const base = query.data?.date ?? new Date().toISOString().slice(0, 10);
+    const d = new Date(`${base}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + delta);
+    onSelectDate(d.toISOString().slice(0, 10));
+  }
+
+  const departments = Array.from(
+    new Set(people.map((p) => p.department)),
+  ).filter(Boolean);
+
+  const filteredPeople = people.filter((p) => {
+    const matchesSearch =
+      searchQuery.trim() === "" ||
+      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.department.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesDept = deptFilter === "" || p.department === deptFilter;
+    return matchesSearch && matchesDept;
+  });
+
   const counts = {
     in: people.filter((p) => p.status === "in").length,
     done: people.filter((p) => p.status === "done").length,
+    halfDay: people.filter((p) => p.status === "half_day").length,
+    absent: people.filter((p) => p.status === "absent").length,
     leave: people.filter((p) => p.status === "leave").length,
   };
   async function decide(
@@ -828,7 +915,83 @@ function TeamToday({
             </p>
           </div>
         </div>
-        {people.length === 0 ? (
+
+        <div className="attendance-team-toolbar">
+          <div className="nav-group">
+            <Button
+              variant="secondary"
+              onPress={() => stepDate(-1)}
+              aria-label="Previous day"
+            >
+              &larr; Prev Day
+            </Button>
+            <input
+              type="date"
+              value={date}
+              max={today}
+              onChange={(e) => onSelectDate(e.target.value)}
+              className="text-sm"
+              style={{
+                padding: "6px 10px",
+                borderRadius: "8px",
+                border: "1px solid var(--line)",
+                background: "var(--surface)",
+                color: "var(--ink)",
+              }}
+            />
+            <Button
+              variant="secondary"
+              isDisabled={Boolean(today && date >= today)}
+              onPress={() => stepDate(1)}
+              aria-label="Next day"
+            >
+              Next Day &rarr;
+            </Button>
+            {teamDate && (
+              <Button variant="ghost" onPress={() => onSelectDate("")}>
+                Reset to Today
+              </Button>
+            )}
+          </div>
+          <div className="filters-group">
+            <input
+              type="text"
+              placeholder="Search person or team..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{
+                padding: "6px 12px",
+                borderRadius: "8px",
+                border: "1px solid var(--line)",
+                background: "var(--surface)",
+                color: "var(--ink)",
+                fontSize: "13px",
+                minWidth: "180px",
+              }}
+            />
+            <select
+              value={deptFilter}
+              onChange={(e) => setDeptFilter(e.target.value)}
+              style={{
+                padding: "6px 12px",
+                borderRadius: "8px",
+                border: "1px solid var(--line)",
+                background: "var(--surface)",
+                color: "var(--ink)",
+                fontSize: "13px",
+              }}
+            >
+              <option value="">All Departments</option>
+              {departments.map((dept) => (
+                <option key={dept} value={dept}>
+                  {dept}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {filteredPeople.length === 0 ? (
           <EmptyBlock icon={UsersThree} title={text.team.nobody} />
         ) : (
           <CollectionView
@@ -836,7 +999,7 @@ function TeamToday({
             urlState
             label={text.team.boardTitle(longDate(date))}
             noun="people"
-            items={people}
+            items={filteredPeople}
             getKey={(p) => p.employeeId}
             defaultView="table"
             columns={[
@@ -861,8 +1024,16 @@ function TeamToday({
                 render: (p) => <span className="text-sm">{p.department}</span>,
               },
               {
+                id: "shift",
+                label: "Shift",
+                sortValue: (p) => p.shiftName ?? "",
+                render: (p) => (
+                  <span className="text-sm">{p.shiftName ?? "Standard"}</span>
+                ),
+              },
+              {
                 id: "status",
-                label: "Today",
+                label: "Status",
                 sortValue: (p) => presenceLabels[p.status],
                 render: (p) => (
                   <span className={`presence-pill presence-${p.status}`}>
@@ -875,7 +1046,12 @@ function TeamToday({
                 label: "Checked in",
                 sortValue: (p) => p.checkIn ?? "",
                 render: (p) => (
-                  <span className="text-sm">{p.checkIn ?? "None"}</span>
+                  <span className="text-sm">
+                    {p.checkIn ?? "None"}
+                    {p.isLate && (
+                      <span className="attendance-late-badge">Late</span>
+                    )}
+                  </span>
                 ),
               },
               {
@@ -884,6 +1060,18 @@ function TeamToday({
                 sortValue: (p) => p.checkOut ?? "",
                 render: (p) => (
                   <span className="text-sm">{p.checkOut ?? "None"}</span>
+                ),
+              },
+              {
+                id: "duration",
+                label: "Hours Worked",
+                sortValue: (p) => p.minutes ?? 0,
+                render: (p) => (
+                  <span className="text-sm">
+                    {p.minutes !== null && p.minutes !== undefined
+                      ? duration(p.minutes)
+                      : "—"}
+                  </span>
                 ),
               },
             ]}
@@ -901,6 +1089,7 @@ function TeamToday({
                   {presenceLabels[p.status]}
                   {p.checkIn ? ` · ${p.checkIn}` : ""}
                   {p.checkOut ? `–${p.checkOut}` : ""}
+                  {p.isLate ? " (Late)" : ""}
                 </span>
               </div>
             )}
@@ -912,8 +1101,16 @@ function TeamToday({
                   title={longDate(date)}
                   fields={[
                     { label: "Status", value: presenceLabels[p.status] },
+                    { label: "Shift", value: p.shiftName ?? "Standard" },
                     { label: "Checked in", value: p.checkIn },
                     { label: "Checked out", value: p.checkOut },
+                    {
+                      label: "Hours Worked",
+                      value:
+                        p.minutes !== null && p.minutes !== undefined
+                          ? duration(p.minutes)
+                          : "None",
+                    },
                     { label: "Team", value: p.department },
                   ]}
                 />

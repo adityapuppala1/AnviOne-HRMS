@@ -67,6 +67,19 @@ const schema = z.object({
     .string()
     .regex(/^rediss?:\/\/\S+$/)
     .optional(),
+  // Backend email delivery mode: 'preview' uses local encrypted preview tables;
+  // 'graph' dispatches real mail via Microsoft Graph API (OAuth 2.0 Client Credentials).
+  EMAIL_MODE: z.enum(["preview", "graph"]).default("preview"),
+  MS_GRAPH_TENANT_ID: z.string().trim().min(1).optional(),
+  MS_GRAPH_CLIENT_ID: z.string().trim().min(1).optional(),
+  MS_GRAPH_CLIENT_SECRET: z.string().min(1).optional(),
+  MS_GRAPH_SENDER_EMAIL: z.string().trim().email().optional(),
+  EMAIL_FROM_NAME: z.string().trim().min(1).max(120).default("AnviOne HRMS"),
+  EMAIL_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(10000),
+  MS_GRAPH_SAVE_TO_SENT_ITEMS: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
 });
 export function readConfig(env: Record<string, string | undefined>) {
   const parsed = schema.safeParse(
@@ -132,6 +145,25 @@ export function readConfig(env: Record<string, string | undefined>) {
     if (!config.RATE_LIMIT_URL?.startsWith("rediss://"))
       throw new Error(
         "Production requires a shared rate-limit store over TLS (rediss://)",
+      );
+  }
+  if (config.EMAIL_MODE === "graph") {
+    const missing: string[] = [];
+    if (!config.MS_GRAPH_TENANT_ID) missing.push("MS_GRAPH_TENANT_ID");
+    if (!config.MS_GRAPH_CLIENT_ID) missing.push("MS_GRAPH_CLIENT_ID");
+    if (!config.MS_GRAPH_CLIENT_SECRET) missing.push("MS_GRAPH_CLIENT_SECRET");
+    if (!config.MS_GRAPH_SENDER_EMAIL) missing.push("MS_GRAPH_SENDER_EMAIL");
+    if (missing.length > 0)
+      throw new Error(
+        `Microsoft Graph email configuration is incomplete. Missing: ${missing.join(", ")}`,
+      );
+    if (
+      ["common", "organizations", "consumers"].includes(
+        config.MS_GRAPH_TENANT_ID!.toLowerCase(),
+      )
+    )
+      throw new Error(
+        "MS_GRAPH_TENANT_ID must be a specific Microsoft Entra tenant ID or domain",
       );
   }
   return config;

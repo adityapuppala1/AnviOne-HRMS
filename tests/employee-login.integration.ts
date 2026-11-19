@@ -20,6 +20,7 @@ await test("Employee Password Login, First-Login Password Setup & 15-Minute Rese
   const config = readConfig({
     ...process.env,
     API_PORT: String(PORT),
+    EMAIL_MODE: "preview",
   });
   const { app, store } = await createApp(config);
   const admin = makePool(process.env.MIGRATION_DATABASE_URL!);
@@ -37,6 +38,10 @@ await test("Employee Password Login, First-Login Password Setup & 15-Minute Rese
         await client.query("SET LOCAL session_replication_role = replica");
 
         if (createdEmployeeId) {
+          const personRow = await client.query<{ person_id: string }>(
+            "SELECT person_id FROM employee WHERE id=$1",
+            [createdEmployeeId],
+          );
           await client.query(
             "DELETE FROM employee_password_token WHERE employee_id=$1",
             [createdEmployeeId],
@@ -78,6 +83,11 @@ await test("Employee Password Login, First-Login Password Setup & 15-Minute Rese
             "DELETE FROM employee_code_allocation WHERE employee_id=$1",
             [createdEmployeeId],
           );
+          if (personRow.rows[0]?.person_id) {
+            await client.query("DELETE FROM person WHERE id=$1", [
+              personRow.rows[0].person_id,
+            ]);
+          }
         }
         if (caseId) {
           await client.query(
@@ -93,7 +103,7 @@ await test("Employee Password Login, First-Login Password Setup & 15-Minute Rese
             [caseId],
           );
           await client.query(
-            "DELETE FROM candidate_task_assignment WHERE candidate_id=$1",
+            "DELETE FROM candidate_task_assignment WHERE task_id IN (SELECT id FROM candidate_task WHERE candidate_id=$1)",
             [caseId],
           );
           await client.query(
@@ -181,10 +191,10 @@ await test("Employee Password Login, First-Login Password Setup & 15-Minute Rese
   const loc = options.locations[0]!;
   const manager = options.managers[0]!;
 
-  // 4. Create & approve candidate intake
+  // 4. Create & approve candidate intake (candidate email can be any domain; employee official email must be @anvi.co)
   const runTag = randomUUID().slice(0, 8);
-  const candidateEmail = `test.pw.${runTag}@anvi.example`;
-  const officialEmpEmail = `emp.pw.${runTag}@anvi.example`;
+  const candidateEmail = `test.pw.${runTag}@gmail.com`;
+  const officialEmpEmail = `emp.pw.${runTag}@anvi.co`;
 
   const createRes = await fetch(`http://127.0.0.1:${PORT}/api/v1/candidates`, {
     method: "POST",

@@ -60,8 +60,18 @@ export function EmployeeActivation({
     setRotating(true);
     setRotatedMsg("");
     try {
-      await rotateEmployeeCredential(candidate.employeeId, csrf);
-      setRotatedMsg("New temporary credential issued.");
+      const res = await rotateEmployeeCredential(candidate.employeeId, csrf);
+      if (res.emailDelivery.status === "failed") {
+        setRotatedMsg(
+          `Temporary credential rotated, but email delivery failed (${res.emailDelivery.errorCode ?? "EMAIL_ERROR"}). Verify Microsoft Graph email settings and retry.`,
+        );
+      } else if (res.emailDelivery.status === "sent") {
+        setRotatedMsg(
+          "New temporary credential issued and emailed to the employee via Microsoft Graph.",
+        );
+      } else {
+        setRotatedMsg("New temporary credential issued (local preview mode).");
+      }
       await deliveryPreview.refetch();
     } catch (e) {
       alert(e instanceof Error ? e.message : "Failed to rotate credential");
@@ -286,6 +296,11 @@ function ActivateEmployeeModal({
     const shiftTemplateId =
       String(data.get("shiftTemplateId") ?? "").trim() || undefined;
 
+    if (!officialEmail.toLowerCase().endsWith("@anvi.co")) {
+      setError(text.errors.invalidDomain);
+      return;
+    }
+
     if (reason.length < 10) {
       setError(text.errors.minReason);
       return;
@@ -346,6 +361,18 @@ function ActivateEmployeeModal({
                 {result.transferredDocumentsCount} files verified & transferred
               </dd>
             </div>
+            {result.emailDelivery && (
+              <div>
+                <dt>Welcome Email Delivery</dt>
+                <dd className="font-semibold">
+                  {result.emailDelivery.status === "sent"
+                    ? "Sent via Microsoft Graph"
+                    : result.emailDelivery.status === "failed"
+                      ? `Delivery failed (${result.emailDelivery.errorCode ?? "EMAIL_ERROR"}) — employee is active; use Rotate Login Credential to resend.`
+                      : "Stored in local delivery preview"}
+                </dd>
+              </div>
+            )}
           </dl>
           <div className="intake-actions">
             <Button variant="primary" onPress={onClose}>

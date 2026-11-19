@@ -257,6 +257,35 @@ export const authConfigSchema = z.object({
   demo: z.boolean(),
 });
 
+export const EMPLOYEE_EMAIL_DOMAIN = "anvi.co";
+
+export const employeeCompanyEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .email("Enter a valid @anvi.co company email address.")
+  .refine(
+    (email) => email.endsWith(`@${EMPLOYEE_EMAIL_DOMAIN}`),
+    `Official employee email must use the @${EMPLOYEE_EMAIL_DOMAIN} domain.`,
+  );
+
+export const emailDeliveryStatusSchema = z.object({
+  status: z.enum(["sent", "preview", "failed", "skipped_duplicate"]),
+  mode: z.enum(["graph", "preview"]),
+  errorCode: z.string().optional(),
+  errorMessage: z.string().optional(),
+});
+export type EmailDeliveryStatus = z.infer<typeof emailDeliveryStatusSchema>;
+
+export const employeeCredentialRotateResultSchema = z.object({
+  rotated: z.literal(true),
+  expiresAt: z.string(),
+  emailDelivery: emailDeliveryStatusSchema,
+});
+export type EmployeeCredentialRotateResult = z.infer<
+  typeof employeeCredentialRotateResultSchema
+>;
+
 export const employeePasswordPolicySchema = z
   .string()
   .min(10, "Password must be at least 10 characters.")
@@ -677,13 +706,7 @@ export const candidateCreateSchema = z
       .min(7)
       .max(20)
       .regex(/^\+?[0-9\s-]{7,20}$/, "Provide a valid mobile number"),
-    email: z
-      .email()
-      .max(254)
-      .refine(
-        (value) => value.endsWith("@anvi.example"),
-        "Use a synthetic @anvi.example address",
-      ),
+    email: z.string().trim().email().max(254),
     title: z.string().trim().min(2).max(80),
     departmentId: z.uuid(),
     locationId: z.uuid(),
@@ -1005,7 +1028,7 @@ export type CandidateActivationDossier = z.infer<
 export const candidateActivateSchema = z
   .object({
     caseVersion: z.number().int().positive(),
-    officialEmail: z.string().email(),
+    officialEmail: employeeCompanyEmailSchema,
     joinedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     departmentId: z.uuid().optional(),
     locationId: z.uuid().optional(),
@@ -1024,6 +1047,7 @@ export const candidateActivationResultSchema = z.object({
   identityBound: z.boolean(),
   status: z.literal("activated"),
   activatedAt: z.string(),
+  emailDelivery: emailDeliveryStatusSchema.optional(),
 });
 export type CandidateActivationResult = z.infer<
   typeof candidateActivationResultSchema
@@ -3273,16 +3297,7 @@ export const recruitOfferDeclineSchema = z.strictObject({
 export const recruitOfferAcceptSchema = z.strictObject({
   version: recruitVersion,
   respondedOn: z.iso.date(),
-  // The pre-boarding preview accepts only synthetic @anvi.example addresses.
-  preboardingEmail: z
-    .string()
-    .trim()
-    .max(254)
-    .pipe(z.email())
-    .refine((v) => v.toLowerCase().endsWith("@anvi.example"), {
-      message:
-        "Use a synthetic @anvi.example address for the pre-boarding preview",
-    }),
+  preboardingEmail: z.string().trim().max(254).pipe(z.email()),
 });
 export const recruitApplicationDetailSchema = z.strictObject({
   application: recruitApplicationSchema,

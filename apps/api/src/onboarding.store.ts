@@ -38,6 +38,12 @@ import {
 import type { z } from "zod";
 import type { Principal } from "@anvi/authz";
 import { hash, opaque, type PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
+import {
+  buildEmployeeWelcomeEmail,
+  buildCandidateInvitationEmail,
+  buildDocumentRejectedEmail,
+} from "./mail.templates";
 import { previewKey, seal, unseal } from "./onboarding.crypto";
 import { generateTemporaryPassword, hashPassword } from "./employee-auth.crypto";
 import { buildOrderBy } from "./sort";
@@ -77,7 +83,13 @@ const CANDIDATE_SORT = {
   createdAt: "c.created_at",
 } as const;
 export class OnboardingStore {
-  constructor(private readonly platform: PlatformStore) {}
+  private readonly mail: MailService;
+  constructor(
+    private readonly platform: PlatformStore,
+    mail?: MailService,
+  ) {
+    this.mail = mail ?? new MailService(platform.config);
+  }
   private allow(actor: Principal) {
     this.platform.require(actor, "onboarding.manage");
     return previewKey(this.platform.config);
@@ -369,7 +381,12 @@ export class OnboardingStore {
     decision?: z.infer<typeof candidateReviewSchema>["decision"],
   ) {
     const key = this.allow(actor);
-    return scoped(this.platform.pool, actor, async (client) => {
+    let inviteDispatch: {
+      to: string;
+      candidateName: string;
+      invitationUrl: string;
+    } | null = null;
+    const result = await scoped(this.platform.pool, actor, async (client) => {
       const before = await this.record(client, id, true);
       if (before.version !== input.version)
         throw new ConflictException(
@@ -388,6 +405,7 @@ export class OnboardingStore {
             "Wait one minute before sending another invitation preview.",
           );
         const token = opaque();
+        const invitationUrl = `${this.platform.config.CANDIDATE_ORIGIN}/#invite=${token}`;
         await client.query(
           `UPDATE candidate_case SET invitation_hash=$2,invitation_generation=invitation_generation+1,invitation_expires_at=now()+interval '72 hours',invitation_consumed_at=NULL,invitation_sent_at=now(),otp_sent_at=NULL,otp_count=0,otp_window=now(),state=CASE WHEN state='draft' THEN 'invited' ELSE state END,version=version+1 WHERE id=$1`,
           [id, hash(token)],
@@ -398,10 +416,15 @@ export class OnboardingStore {
           [
             id,
             seal(key, {
-              invitationUrl: `${this.platform.config.CANDIDATE_ORIGIN}/#invite=${token}`,
+              invitationUrl,
             }),
           ],
         );
+        inviteDispatch = {
+          to: before.email,
+          candidateName: before.name,
+          invitationUrl,
+        };
         event = "candidate.invited";
       } else if (action === "revoke") {
         await client.query(
@@ -418,18 +441,40 @@ export class OnboardingStore {
           [id, decision, input.reason],
         );
       }
-      const result = await this.record(client, id);
+      const record = await this.record(client, id);
       await this.event(
         client,
         actor,
         id,
-        result.version,
+        record.version,
         event,
         requestId,
         input.reason,
       );
-      return result;
+      return record;
     });
+
+    // Dispatch candidate invitation email strictly AFTER transaction commits.
+    if (inviteDispatch && this.mail.mode === "graph") {
+      const dispatch = inviteDispatch as {
+        to: string;
+        candidateName: string;
+        invitationUrl: string;
+      };
+      const rendered = buildCandidateInvitationEmail({
+        candidateName: dispatch.candidateName,
+        invitationUrl: dispatch.invitationUrl,
+        expiresHours: 72,
+      });
+      await this.mail.sendMail({
+        to: dispatch.to,
+        ...rendered,
+        category: "candidate_invitation",
+        correlationId: requestId,
+      });
+    }
+
+    return result;
   }
   async delivery(actor: Principal, id: string, requestId: string) {
     const key = this.allow(actor);
@@ -960,80 +1005,134 @@ export class OnboardingStore {
     requestId: string,
   ): Promise<CandidateDocument> {
     this.allow(actor);
-    return scoped(this.platform.pool, actor, async (client) => {
-      const candidate = await this.record(client, candidateId, true);
-      const { rows } = await client.query(
-        `SELECT ${docColumns} FROM candidate_document d WHERE d.id=$1 AND d.candidate_id=$2 FOR UPDATE`,
-        [docId, candidateId],
-      );
-      if (!rows[0])
-        throw new NotFoundException("This document is unavailable.");
-      const current = rows[0];
-      if (current.version !== input.version) {
-        throw new ConflictException(
-          "This document changed. Reload before deciding.",
+    let rejectionMail: {
+      to: string;
+      recipientName: string;
+      documentTitle: string;
+      documentCategory: string;
+      reason: string;
+    } | null = null;
+
+    const updatedDoc = await scoped(
+      this.platform.pool,
+      actor,
+      async (client) => {
+        const candidate = await this.record(client, candidateId, true);
+        const { rows } = await client.query(
+          `SELECT ${docColumns} FROM candidate_document d WHERE d.id=$1 AND d.candidate_id=$2 FOR UPDATE`,
+          [docId, candidateId],
         );
-      }
-      if (current.status !== "pending") {
-        throw new ConflictException("Only a pending document can be reviewed.");
-      }
-      if (
-        input.decision === "rejected" &&
-        (!input.reason || input.reason.trim().length < 10)
-      ) {
-        throw new BadRequestException("Explain why the document is rejected.");
-      }
+        if (!rows[0])
+          throw new NotFoundException("This document is unavailable.");
+        const current = rows[0];
+        if (current.version !== input.version) {
+          throw new ConflictException(
+            "This document changed. Reload before deciding.",
+          );
+        }
+        if (current.status !== "pending") {
+          throw new ConflictException(
+            "Only a pending document can be reviewed.",
+          );
+        }
+        if (
+          input.decision === "rejected" &&
+          (!input.reason || input.reason.trim().length < 10)
+        ) {
+          throw new BadRequestException("Explain why the document is rejected.");
+        }
 
-      const { rows: updatedRows } = await client.query(
-        `UPDATE candidate_document
-         SET status=$3, version=version+1, reviewed_by=$4, reviewer_label=$5, review_note=$6, reviewed_at=now(), updated_at=now()
-         WHERE id=$1 AND candidate_id=$2
-         RETURNING ${docReturning}`,
-        [
-          docId,
-          candidateId,
-          input.decision,
-          actor.actorId,
-          actor.name,
-          input.decision === "rejected" ? (input.reason?.trim() ?? null) : null,
-        ],
-      );
+        const cleanReason =
+          input.decision === "rejected" ? (input.reason?.trim() ?? null) : null;
 
-      await client.query(
-        "UPDATE candidate_case SET version=version+1 WHERE id=$1",
-        [candidateId],
-      );
-
-      await audit(
-        client,
-        actor,
-        "candidate.document_reviewed",
-        docId,
-        requestId,
-        {
-          reason: input.reason?.trim(),
-          details: {
+        const { rows: updatedRows } = await client.query(
+          `UPDATE candidate_document
+           SET status=$3, version=version+1, reviewed_by=$4, reviewer_label=$5, review_note=$6, reviewed_at=now(), updated_at=now()
+           WHERE id=$1 AND candidate_id=$2
+           RETURNING ${docReturning}`,
+          [
+            docId,
             candidateId,
-            category: current.category,
-            decision: input.decision,
+            input.decision,
+            actor.actorId,
+            actor.name,
+            cleanReason,
+          ],
+        );
+
+        await client.query(
+          "UPDATE candidate_case SET version=version+1 WHERE id=$1",
+          [candidateId],
+        );
+
+        await audit(
+          client,
+          actor,
+          "candidate.document_reviewed",
+          docId,
+          requestId,
+          {
+            reason: input.reason?.trim(),
+            details: {
+              candidateId,
+              category: current.category,
+              decision: input.decision,
+            },
           },
-        },
-      );
+        );
 
-      await client.query(
-        `INSERT INTO outbox_event(id, tenant_id, entity_id, event_type, aggregate_id, aggregate_version)
-         VALUES($1, $2, $3, 'candidate.document_reviewed.v1', $4, $5)`,
-        [
-          randomUUID(),
-          actor.tenantId,
-          actor.entityId,
-          candidateId,
-          candidate.version + 1,
-        ],
-      );
+        await client.query(
+          `INSERT INTO outbox_event(id, tenant_id, entity_id, event_type, aggregate_id, aggregate_version)
+           VALUES($1, $2, $3, 'candidate.document_reviewed.v1', $4, $5)`,
+          [
+            randomUUID(),
+            actor.tenantId,
+            actor.entityId,
+            candidateId,
+            candidate.version + 1,
+          ],
+        );
 
-      return candidateDocumentSchema.parse(updatedRows[0]);
-    });
+        if (input.decision === "rejected" && cleanReason) {
+          rejectionMail = {
+            to: candidate.email,
+            recipientName: candidate.name,
+            documentTitle: String(current.title ?? current.fileName ?? "Document"),
+            documentCategory: String(current.category ?? "document"),
+            reason: cleanReason,
+          };
+        }
+
+        return candidateDocumentSchema.parse(updatedRows[0]);
+      },
+    );
+
+    // Notify candidate strictly AFTER DB transaction commits.
+    if (rejectionMail && this.mail.mode === "graph") {
+      const dispatch = rejectionMail as {
+        to: string;
+        recipientName: string;
+        documentTitle: string;
+        documentCategory: string;
+        reason: string;
+      };
+      const rendered = buildDocumentRejectedEmail({
+        recipientName: dispatch.recipientName,
+        documentTitle: dispatch.documentTitle,
+        documentCategory: dispatch.documentCategory,
+        reason: dispatch.reason,
+        portalUrl: this.platform.config.CANDIDATE_ORIGIN,
+        isCandidate: true,
+      });
+      await this.mail.sendMail({
+        to: dispatch.to,
+        ...rendered,
+        category: "document_rejected",
+        correlationId: requestId,
+      });
+    }
+
+    return updatedDoc;
   }
 
   async documentContent(
@@ -1255,7 +1354,7 @@ export class OnboardingStore {
         name: string;
       }>("SELECT id, code, name FROM shf_template WHERE active ORDER BY name");
 
-      // Suggested corporate email based on candidate name: e.g. "firstname.lastname@anvi.example"
+      // Suggested corporate email based on candidate name: e.g. "firstname.lastname@anvi.co"
       const nameParts = c.name
         .toLowerCase()
         .replace(/[^a-z0-9\s]/g, "")
@@ -1263,8 +1362,8 @@ export class OnboardingStore {
         .filter(Boolean);
       const suggestedEmail =
         nameParts.length >= 2
-          ? `${nameParts[0]}.${nameParts[nameParts.length - 1]}@anvi.example`
-          : `${nameParts[0] || "emp"}@anvi.example`;
+          ? `${nameParts[0]}.${nameParts[nameParts.length - 1]}@anvi.co`
+          : `${nameParts[0] || "emp"}@anvi.co`;
 
       const verifiedDocuments = documents
         .filter((d) => d.status === "verified")
@@ -1303,7 +1402,8 @@ export class OnboardingStore {
     requestId: string,
   ) {
     this.allow(actor);
-    return transaction(this.platform.pool, async (client) => {
+
+    const committed = await transaction(this.platform.pool, async (client) => {
       await setContext(client, actor);
       await client.query(
         "SELECT set_config('app.document_operation', 'intake_transfer', true)",
@@ -1318,7 +1418,7 @@ export class OnboardingStore {
         throw new NotFoundException("This intake record is unavailable.");
       const c = caseRes.rows[0];
 
-      // 2. Idempotency check: if already activated, return existing result
+      // 2. Idempotency check: if already activated, return existing result without sending duplicate email
       if (c.employee_id) {
         const empRes = await client.query<{ code: string }>(
           "SELECT code FROM employee WHERE id=$1",
@@ -1328,17 +1428,24 @@ export class OnboardingStore {
           "SELECT count(*)::int AS count FROM employee_document WHERE employee_id=$1",
           [c.employee_id],
         );
-        return candidateActivationResultSchema.parse({
-          candidateId,
-          employeeId: c.employee_id,
-          employeeCode: empRes.rows[0]?.code ?? "",
-          transferredDocumentsCount: Number(docCountRes.rows[0]?.count ?? 0),
-          shiftAssigned: false,
-          identityBound: true,
-          status: "activated",
-          activatedAt:
-            c.activated_at?.toISOString() ?? new Date().toISOString(),
-        });
+        return {
+          alreadyActivated: true as const,
+          result: candidateActivationResultSchema.parse({
+            candidateId,
+            employeeId: c.employee_id,
+            employeeCode: empRes.rows[0]?.code ?? "",
+            transferredDocumentsCount: Number(docCountRes.rows[0]?.count ?? 0),
+            shiftAssigned: false,
+            identityBound: true,
+            status: "activated",
+            activatedAt:
+              c.activated_at?.toISOString() ?? new Date().toISOString(),
+            emailDelivery: {
+              status: "skipped_duplicate",
+              mode: this.mail.mode,
+            },
+          }),
+        };
       }
 
       // 3. Version check
@@ -1617,13 +1724,16 @@ export class OnboardingStore {
         [actor.tenantId, actor.entityId, employeeId, input.officialEmail.toLowerCase(), pwHash, pwSalt],
       );
 
-      if (this.platform.config.ONBOARDING_PREVIEW_KEY) {
+      if (
+        this.mail.mode === "preview" &&
+        this.platform.config.ONBOARDING_PREVIEW_KEY
+      ) {
         try {
           const key = previewKey(this.platform.config);
           const previewPayload = {
             employeeName: c.name,
             employeeCode: allocatedCode,
-            officialEmail: input.officialEmail,
+            officialEmail: input.officialEmail.toLowerCase(),
             temporaryPassword: rawTempPassword,
             loginUrl: `${this.platform.config.APP_ORIGIN}/login`,
             expiresAt: new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
@@ -1660,16 +1770,95 @@ export class OnboardingStore {
         [randomUUID(), actor.tenantId, actor.entityId, employeeId],
       );
 
-      return candidateActivationResultSchema.parse({
-        candidateId,
-        employeeId,
-        employeeCode: allocatedCode,
-        transferredDocumentsCount: transferredCount,
-        shiftAssigned,
-        identityBound: true,
-        status: "activated",
-        activatedAt: new Date().toISOString(),
+      return {
+        alreadyActivated: false as const,
+        welcomeMail: {
+          employeeName: c.name as string,
+          employeeCode: allocatedCode,
+          officialEmail: input.officialEmail.toLowerCase(),
+          personalEmail:
+            typeof c.email === "string" && c.email.trim()
+              ? c.email.trim().toLowerCase()
+              : null,
+          temporaryPassword: rawTempPassword,
+        },
+        result: {
+          candidateId,
+          employeeId,
+          employeeCode: allocatedCode,
+          transferredDocumentsCount: transferredCount,
+          shiftAssigned,
+          identityBound: true,
+          status: "activated" as const,
+          activatedAt: new Date().toISOString(),
+        },
+      };
+    });
+
+    // Idempotent retry: return committed result without sending a duplicate welcome email.
+    if (committed.alreadyActivated) {
+      return committed.result;
+    }
+
+    // Dispatch welcome / temporary-password email strictly AFTER the DB transaction has committed.
+    // Send to both the newly assigned @anvi.co corporate email and the candidate's personal email
+    // so the new joiner receives their portal link, new @anvi.co email ID, and temporary password immediately.
+    const rendered = buildEmployeeWelcomeEmail({
+      employeeName: committed.welcomeMail.employeeName,
+      employeeCode: committed.welcomeMail.employeeCode,
+      officialEmail: committed.welcomeMail.officialEmail,
+      temporaryPassword: committed.welcomeMail.temporaryPassword,
+      loginUrl: `${this.platform.config.APP_ORIGIN}/login`,
+      expiresHours: 72,
+    });
+    const recipients = [committed.welcomeMail.officialEmail];
+    if (
+      committed.welcomeMail.personalEmail &&
+      committed.welcomeMail.personalEmail !==
+        committed.welcomeMail.officialEmail
+    ) {
+      recipients.push(committed.welcomeMail.personalEmail);
+    }
+    const delivery = await this.mail.sendMail({
+      to: recipients,
+      ...rendered,
+      category: "employee_welcome",
+      correlationId: requestId,
+    });
+
+    if (!delivery.delivered) {
+      await scoped(this.platform.pool, actor, async (client) => {
+        await audit(
+          client,
+          actor,
+          "employee.welcome_email_failed",
+          committed.result.employeeId,
+          requestId,
+          {
+            details: {
+              employeeCode: committed.result.employeeCode,
+              errorCode: delivery.errorCode,
+            },
+          },
+        );
       });
+      return candidateActivationResultSchema.parse({
+        ...committed.result,
+        emailDelivery: {
+          status: "failed",
+          mode: "graph",
+          errorCode: delivery.errorCode,
+          errorMessage: delivery.errorMessage,
+        },
+      });
+    }
+
+    return candidateActivationResultSchema.parse({
+      ...committed.result,
+      emailDelivery: {
+        status: delivery.mode === "graph" ? "sent" : "preview",
+        mode: delivery.mode,
+      },
     });
   }
 }

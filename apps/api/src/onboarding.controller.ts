@@ -31,6 +31,7 @@ import {
 } from "@anvi/contracts";
 import { PlatformStore } from "./platform.store";
 import { OnboardingStore } from "./onboarding.store";
+import { MailService } from "./mail.service";
 import { MAX_DOCUMENT_BYTES } from "./document.validation";
 import type { UploadedFile as Upload } from "./document.store";
 
@@ -46,8 +47,11 @@ import { type AppRequest } from "./auth";
 @Controller()
 export class OnboardingController {
   private readonly onboarding;
-  constructor(@Inject(PlatformStore) store: PlatformStore) {
-    this.onboarding = new OnboardingStore(store);
+  constructor(
+    @Inject(PlatformStore) store: PlatformStore,
+    @Inject(MailService) mail: MailService,
+  ) {
+    this.onboarding = new OnboardingStore(store, mail);
   }
   @Get("api/v1/candidates/options") candidateOptions(@Req() req: AppRequest) {
     return this.onboarding.options(req.actor);

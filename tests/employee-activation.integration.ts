@@ -49,6 +49,7 @@ await test("Employee Activation and Day-1 Provisioning integration", async (t) =
     ...process.env,
     API_PORT: String(PORT),
     CANDIDATE_PORT: String(CANDIDATE_PORT),
+    EMAIL_MODE: "preview",
   });
   const { app, store } = await createApp(config);
   const candidate = await createCandidateApp(config, CANDIDATE_PORT);
@@ -316,7 +317,7 @@ await test("Employee Activation and Day-1 Provisioning integration", async (t) =
   // Attempting activation prematurely must fail with 409
   const prematureActivateRes = await hrFetch(`/candidates/${caseId}/activate`, {
     caseVersion,
-    officialEmail: "devon.vance@anvi.example",
+    officialEmail: "devon.vance@anvi.co",
     joinedOn: "2026-11-20",
     reason: "Premature activation attempt should fail",
   });
@@ -618,19 +619,33 @@ await test("Employee Activation and Day-1 Provisioning integration", async (t) =
   assert.equal(dossierEligible.preview.name, "Devon Vance");
   assert.equal(
     dossierEligible.preview.suggestedEmail,
-    "devon.vance@anvi.example",
+    "devon.vance@anvi.co",
   );
   assert.equal(dossierEligible.preview.verifiedDocuments.length, 3);
   assert.ok(dossierEligible.preview.shiftTemplates.length > 0);
 
   const selectedShiftTemplate = dossierEligible.preview.shiftTemplates[0]!.id;
 
+  // Non-@anvi.co official employee emails must be rejected (400)
+  const invalidDomainRes = await hrFetch(
+    `/candidates/${caseId}/activate`,
+    {
+      caseVersion,
+      officialEmail: "devon.vance@gmail.com",
+      joinedOn: "2026-11-20",
+      reason: "Attempting to assign non-anvi.co employee email",
+    },
+    kabirToken,
+    kabirSession.csrfToken,
+  );
+  assert.equal(invalidDomainRes.status, 400);
+
   // 8. EXECUTE EMPLOYEE ACTIVATION (Reviewer / Checker Kabir activates candidate)
   const activateRes = await hrFetch(
     `/candidates/${caseId}/activate`,
     {
       caseVersion,
-      officialEmail: "devon.vance@anvi.example",
+      officialEmail: "devon.vance@anvi.co",
       joinedOn: "2026-11-20",
       shiftTemplateId: selectedShiftTemplate,
       reason: "Authorized formal employee activation and Day-1 onboarding",
@@ -666,7 +681,7 @@ await test("Employee Activation and Day-1 Provisioning integration", async (t) =
   );
   assert.equal(employeeRes.rowCount, 1);
   assert.equal(employeeRes.rows[0].code, result.employeeCode);
-  assert.equal(employeeRes.rows[0].email, "devon.vance@anvi.example");
+  assert.equal(employeeRes.rows[0].email, "devon.vance@anvi.co");
   assert.equal(employeeRes.rows[0].status, "active");
   assert.equal(employeeRes.rows[0].joined_on, "2026-11-20");
 
@@ -741,7 +756,7 @@ await test("Employee Activation and Day-1 Provisioning integration", async (t) =
   // 10. Idempotency: Repeating activation returns existing result cleanly
   const replayRes = await hrFetch(`/candidates/${caseId}/activate`, {
     caseVersion: caseVersion + 1,
-    officialEmail: "devon.vance@anvi.example",
+    officialEmail: "devon.vance@anvi.co",
     joinedOn: "2026-11-20",
     reason: "Replaying activation request should be idempotent",
   });

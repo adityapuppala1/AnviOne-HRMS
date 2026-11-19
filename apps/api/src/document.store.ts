@@ -15,6 +15,8 @@ import {
 } from "@anvi/contracts";
 import type { z } from "zod";
 import type { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
+import { buildDocumentRejectedEmail } from "./mail.templates";
 import {
   MAX_DOCUMENT_BYTES,
   detectType,
@@ -47,7 +49,13 @@ export interface UploadedFile {
 // Database guards bind uploads to their owner, keep content immutable and route
 // verification through the shared workflow rule. Bytes are validated before storage.
 export class DocumentStore {
-  constructor(private readonly platform: PlatformStore) {}
+  private readonly mail: MailService;
+  constructor(
+    private readonly platform: PlatformStore,
+    mail?: MailService,
+  ) {
+    this.mail = mail ?? new MailService(platform.config);
+  }
 
   async mine(actor: Principal) {
     this.platform.require(actor, "document.self");
@@ -255,7 +263,7 @@ export class DocumentStore {
     return file;
   }
 
-  private transition(
+  private async transition(
     actor: Principal,
     id: string,
     version: number,
@@ -263,7 +271,15 @@ export class DocumentStore {
     status: "verified" | "rejected" | "withdrawn",
     note: string | null,
   ): Promise<EmployeeDocument> {
-    return this.rules(() =>
+    let rejectionMail: {
+      to: string;
+      recipientName: string;
+      documentTitle: string;
+      documentCategory: string;
+      reason: string;
+    } | null = null;
+
+    const item = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const locked = await client.query(
           "SELECT id FROM employee_document WHERE id=$1 FOR UPDATE",
@@ -280,18 +296,18 @@ export class DocumentStore {
           "UPDATE employee_document SET status=$2, version=version+1, review_note=$3 WHERE id=$1",
           [id, status, note],
         );
-        const item = await this.read(client, actor, id);
+        const updated = await this.read(client, actor, id);
         await audit(
           client,
           actor,
           `document.${status}`,
-          `document:${id}:v${item.version}`,
+          `document:${id}:v${updated.version}`,
           requestId,
           {
             reason: note ?? undefined,
             details: {
               before: this.snapshot(previous),
-              after: this.snapshot(item),
+              after: this.snapshot(updated),
             },
           },
         );
@@ -299,12 +315,60 @@ export class DocumentStore {
           client,
           actor,
           id,
-          item.version,
+          updated.version,
           `document.${status}.v1`,
         );
-        return item;
+
+        if (status === "rejected") {
+          const empRes = await client.query<{ email: string; name: string }>(
+            `SELECT e.email, p.name
+             FROM employee e
+             JOIN person p ON p.id = e.person_id AND p.tenant_id = e.tenant_id
+             WHERE e.id = $1`,
+            [updated.employeeId],
+          );
+          if (empRes.rows[0]?.email) {
+            rejectionMail = {
+              to: empRes.rows[0].email,
+              recipientName: empRes.rows[0].name,
+              documentTitle: updated.title,
+              documentCategory: updated.category,
+              reason:
+                note?.trim() ||
+                "The uploaded document did not meet verification requirements.",
+            };
+          }
+        }
+
+        return updated;
       }),
     );
+
+    if (rejectionMail && this.mail.mode === "graph") {
+      const dispatch = rejectionMail as {
+        to: string;
+        recipientName: string;
+        documentTitle: string;
+        documentCategory: string;
+        reason: string;
+      };
+      const rendered = buildDocumentRejectedEmail({
+        recipientName: dispatch.recipientName,
+        documentTitle: dispatch.documentTitle,
+        documentCategory: dispatch.documentCategory,
+        reason: dispatch.reason,
+        portalUrl: `${this.platform.config.APP_ORIGIN}/documents`,
+        isCandidate: false,
+      });
+      await this.mail.sendMail({
+        to: dispatch.to,
+        ...rendered,
+        category: "document_rejected",
+        correlationId: requestId,
+      });
+    }
+
+    return item;
   }
 
   private async pendingRows(client: PoolClient, actor: Principal) {

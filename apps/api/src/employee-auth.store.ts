@@ -12,9 +12,15 @@ import {
   type Role,
   type EmployeePasswordLoginResult,
   type EmployeeResetTokenValidate,
+  type EmployeeCredentialRotateResult,
 } from "@anvi/contracts";
 import { audit, scoped } from "@anvi/database";
 import { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
+import {
+  buildEmployeeWelcomeEmail,
+  buildPasswordResetEmail,
+} from "./mail.templates";
 import { setSessionCookie } from "./auth";
 import { previewKey, seal, unseal } from "./onboarding.crypto";
 import {
@@ -79,7 +85,14 @@ const SETUP_TTL_MINUTES = 15;
 
 @Injectable()
 export class EmployeeAuthStore {
-  constructor(@Inject(PlatformStore) private readonly platform: PlatformStore) {}
+  private readonly mail: MailService;
+
+  constructor(
+    @Inject(PlatformStore) private readonly platform: PlatformStore,
+    @Inject(MailService) mail?: MailService,
+  ) {
+    this.mail = mail ?? new MailService(platform.config);
+  }
 
   get pool(): Pool {
     return this.platform.pool;
@@ -474,7 +487,10 @@ export class EmployeeAuthStore {
 
     const resetUrl = `${this.platform.config.APP_ORIGIN}/reset-password?token=${rawToken}`;
 
-    if (this.platform.config.ONBOARDING_PREVIEW_KEY) {
+    if (
+      this.mail.mode === "preview" &&
+      this.platform.config.ONBOARDING_PREVIEW_KEY
+    ) {
       try {
         const key = previewKey(this.platform.config);
         const payload = {
@@ -497,6 +513,28 @@ export class EmployeeAuthStore {
       }
     }
 
+    const rendered = buildPasswordResetEmail({
+      employeeName: record.personName,
+      resetUrl,
+      expiresMinutes: RESET_TTL_MINUTES,
+    });
+    const delivery = await this.mail.sendMail({
+      to: cleanEmail,
+      ...rendered,
+      category: "employee_password_reset",
+      correlationId: requestId,
+    });
+
+    if (!delivery.delivered) {
+      // Invalidate the unsent token so it does not remain active un-delivered.
+      await this.pool.query(
+        `UPDATE employee_password_token
+         SET consumed_at = now()
+         WHERE token_hash = $1 AND consumed_at IS NULL`,
+        [tokenHash],
+      );
+    }
+
     if (record.actorId) {
       const actor = this.buildActor({
         actorId: record.actorId,
@@ -510,9 +548,14 @@ export class EmployeeAuthStore {
         await audit(
           client,
           actor,
-          "employee.password_reset_requested",
+          delivery.delivered
+            ? "employee.password_reset_requested"
+            : "employee.password_reset_email_failed",
           record.employeeId,
           requestId,
+          delivery.delivered
+            ? undefined
+            : { details: { errorCode: delivery.errorCode } },
         );
       });
     }
@@ -739,7 +782,10 @@ export class EmployeeAuthStore {
 
     const expiresAt = new Date(Date.now() + 72 * 3600 * 1000).toISOString();
 
-    if (this.platform.config.ONBOARDING_PREVIEW_KEY) {
+    if (
+      this.mail.mode === "preview" &&
+      this.platform.config.ONBOARDING_PREVIEW_KEY
+    ) {
       try {
         const key = previewKey(this.platform.config);
         const previewPayload = {
@@ -766,7 +812,7 @@ export class EmployeeAuthStore {
   }
 
   /**
-   * Retrieve employee delivery preview messages for HR admin inspection
+   * Retrieve employee delivery preview messages for HR admin inspection (preview mode only).
    */
   async getDeliveryPreview(
     actor: Principal,
@@ -775,7 +821,10 @@ export class EmployeeAuthStore {
   ): Promise<Record<string, unknown>> {
     void requestId;
     this.platform.require(actor, "directory.read");
-    if (!this.platform.config.ONBOARDING_PREVIEW_KEY) {
+    if (
+      this.mail.mode !== "preview" ||
+      !this.platform.config.ONBOARDING_PREVIEW_KEY
+    ) {
       return { previewOnly: true, messages: [] };
     }
     const key = previewKey(this.platform.config);
@@ -809,26 +858,31 @@ export class EmployeeAuthStore {
   }
 
   /**
-   * HR action: rotate / reissue temporary onboarding password for an employee
+   * HR action: rotate / reissue temporary onboarding password for an employee.
+   * Sends the new temporary password via MailService AFTER DB commit and
+   * NEVER exposes the temporary password in the API response.
    */
   async rotateCredential(
     actor: Principal,
     employeeId: string,
     requestId: string,
-  ): Promise<{ temporaryPassword: string; expiresAt: string }> {
+  ): Promise<EmployeeCredentialRotateResult> {
     this.platform.require(actor, "onboarding.manage");
 
-    return scoped(this.platform.pool, actor, async (client) => {
+    const rotated = await scoped(this.platform.pool, actor, async (client) => {
       const { rows } = await client.query<{
         name: string;
         code: string;
         email: string;
+        personal_email: string | null;
+        status: string;
         tenant_id: string;
         entity_id: string;
       }>(
-        `SELECT p.name, e.code, e.email, e.tenant_id, e.entity_id
+        `SELECT p.name, e.code, e.email, cc.email AS personal_email, e.status, e.tenant_id, e.entity_id
          FROM employee e
          JOIN person p ON p.id = e.person_id AND p.tenant_id = e.tenant_id
+         LEFT JOIN candidate_case cc ON cc.employee_id = e.id AND cc.tenant_id = e.tenant_id
          WHERE e.id = $1 AND e.tenant_id = $2 AND e.entity_id = $3`,
         [employeeId, actor.tenantId, actor.entityId],
       );
@@ -837,8 +891,13 @@ export class EmployeeAuthStore {
       if (!emp) {
         throw new NotFoundException("Employee record not found.");
       }
+      if (!["active", "notice"].includes(emp.status)) {
+        throw new ConflictException(
+          "Cannot rotate credentials for an inactive employee.",
+        );
+      }
 
-      const res = await this.provisionCredential(
+      const provisioned = await this.provisionCredential(
         client,
         emp.tenant_id,
         emp.entity_id,
@@ -857,7 +916,75 @@ export class EmployeeAuthStore {
           details: { employeeCode: emp.code },
         },
       );
-      return res;
+      return {
+        employeeName: emp.name,
+        employeeCode: emp.code,
+        officialEmail: emp.email,
+        personalEmail: emp.personal_email?.trim().toLowerCase() ?? null,
+        temporaryPassword: provisioned.temporaryPassword,
+        expiresAt: provisioned.expiresAt,
+      };
     });
+
+    // Dispatch email strictly AFTER the DB transaction has committed.
+    const rendered = buildEmployeeWelcomeEmail({
+      employeeName: rotated.employeeName,
+      employeeCode: rotated.employeeCode,
+      officialEmail: rotated.officialEmail,
+      temporaryPassword: rotated.temporaryPassword,
+      loginUrl: `${this.platform.config.APP_ORIGIN}/login`,
+      expiresHours: 72,
+      isRotation: true,
+    });
+    const recipients = [rotated.officialEmail];
+    if (
+      rotated.personalEmail &&
+      rotated.personalEmail !== rotated.officialEmail.toLowerCase()
+    ) {
+      recipients.push(rotated.personalEmail);
+    }
+    const delivery = await this.mail.sendMail({
+      to: recipients,
+      ...rendered,
+      category: "employee_credential_rotated",
+      correlationId: requestId,
+    });
+
+    if (!delivery.delivered) {
+      await scoped(this.platform.pool, actor, async (client) => {
+        await audit(
+          client,
+          actor,
+          "employee.credential_email_failed",
+          employeeId,
+          requestId,
+          {
+            details: {
+              employeeCode: rotated.employeeCode,
+              errorCode: delivery.errorCode,
+            },
+          },
+        );
+      });
+      return {
+        rotated: true,
+        expiresAt: rotated.expiresAt,
+        emailDelivery: {
+          status: "failed",
+          mode: "graph",
+          errorCode: delivery.errorCode,
+          errorMessage: delivery.errorMessage,
+        },
+      };
+    }
+
+    return {
+      rotated: true,
+      expiresAt: rotated.expiresAt,
+      emailDelivery: {
+        status: delivery.mode === "graph" ? "sent" : "preview",
+        mode: delivery.mode,
+      },
+    };
   }
 }

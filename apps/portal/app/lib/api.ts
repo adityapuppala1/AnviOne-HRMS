@@ -13,6 +13,7 @@ import {
   employeeAuthStatusSchema,
   employeePasswordLoginResultSchema,
   employeeResetTokenValidateSchema,
+  employeeCredentialRotateResultSchema,
   type EmployeePasswordLogin,
   type EmployeeSetInitialPassword,
   type EmployeeForgotPassword,
@@ -969,7 +970,7 @@ export async function employeeAuthStatus(email: string) {
 export async function rotateEmployeeCredential(employeeId: string, csrfToken: string) {
   return await api(
     `/employees/${employeeId}/rotate-credential`,
-    z.object({ temporaryPassword: z.string(), expiresAt: z.string() }),
+    employeeCredentialRotateResultSchema,
     {
       method: "POST",
       headers: { "X-CSRF-Token": csrfToken },

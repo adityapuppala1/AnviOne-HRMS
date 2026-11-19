@@ -226,7 +226,7 @@ export const loginCopy = {
   employeeLogin: {
     title: "Employee Sign In",
     emailLabel: "Company Email",
-    emailPlaceholder: "name@anvi.example",
+    emailPlaceholder: "name@anvi.co",
     passwordLabel: "Password",
     passwordPlaceholder: "Enter your password",
     showPassword: "Show password",

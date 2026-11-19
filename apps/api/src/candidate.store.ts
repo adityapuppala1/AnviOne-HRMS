@@ -21,6 +21,8 @@ import { readTasks, changeTask } from "./checklist";
 import { hash, opaque } from "./platform.store";
 import { otpHash, seal, previewKey } from "./onboarding.crypto";
 import type { Config } from "./config";
+import { MailService } from "./mail.service";
+import { buildCandidateVerificationCodeEmail } from "./mail.templates";
 import {
   MAX_DOCUMENT_BYTES,
   detectType,
@@ -44,11 +46,13 @@ const docColumns = `d.id, d.candidate_id AS "candidateId", d.category, d.title, 
 export class CandidateStore {
   readonly pool;
   private readonly key;
-  constructor(config: Config) {
+  private readonly mail: MailService;
+  constructor(config: Config, mail?: MailService) {
     this.key = previewKey(config);
     if (!config.CANDIDATE_DATABASE_URL)
       throw new Error("A dedicated candidate database connection is required");
     this.pool = makePool(config.CANDIDATE_DATABASE_URL);
+    this.mail = mail ?? new MailService(config);
     this.pool.on("error", () =>
       console.error(
         JSON.stringify({ event: "candidate.database_unavailable" }),
@@ -65,12 +69,30 @@ export class CandidateStore {
   async challenge(token: string) {
     const challengeId = randomUUID(),
       code = String(randomInt(100000, 1000000));
-    await this.pool.query("SELECT candidate_begin($1,$2,$3,$4)", [
+    const { rows } = await this.pool.query<{
+      result: { ok: boolean; name?: string; email?: string } | null;
+    }>("SELECT candidate_begin_with_recipient($1,$2,$3,$4) AS result", [
       hash(token),
       challengeId,
       otpHash(this.key, challengeId, code),
       seal(this.key, { code }),
     ]);
+
+    const res = rows[0]?.result;
+    if (res?.ok && res.email && this.mail.mode === "graph") {
+      const rendered = buildCandidateVerificationCodeEmail({
+        candidateName: res.name ?? "Candidate",
+        code,
+        expiresMinutes: 10,
+      });
+      await this.mail.sendMail({
+        to: res.email,
+        ...rendered,
+        category: "candidate_verification_code",
+        correlationId: challengeId,
+      });
+    }
+
     // Unknown, expired and throttled invitations have the same public response.
     return { challengeId };
   }

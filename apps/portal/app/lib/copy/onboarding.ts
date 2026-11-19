@@ -229,8 +229,8 @@ export const activationCopy = {
     intro:
       "This action converts the approved intake into an official employee record, allocates a permanent employee code, transfers verified documents to personnel files, and initializes Day-1 baselines.",
     candidateName: "Candidate Name",
-    officialEmail: "Official Corporate Email",
-    emailPlaceholder: "firstname.lastname@anvi.example",
+    officialEmail: "Official Corporate Email (@anvi.co)",
+    emailPlaceholder: "firstname.lastname@anvi.co",
     joiningDate: "Official Date of Joining",
     shiftTemplate: "Day-1 Shift Template (Optional)",
     noShift: "No default shift (schedule later)",
@@ -247,6 +247,7 @@ export const activationCopy = {
   },
   errors: {
     minReason: "Please enter an activation reason of at least 10 characters.",
+    invalidDomain: "Official employee email must end with @anvi.co.",
     failed: "Failed to activate candidate as employee.",
   },
 };

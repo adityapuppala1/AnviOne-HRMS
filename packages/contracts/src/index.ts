@@ -78,6 +78,80 @@ export const employeeSchema = z.object({
   initials: z.string(),
 });
 export type Employee = z.infer<typeof employeeSchema>;
+export const reportingManagerSummarySchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  name: z.string(),
+  title: z.string(),
+  email: z.string(),
+  initials: z.string(),
+});
+export type ReportingManagerSummary = z.infer<typeof reportingManagerSummarySchema>;
+
+export const employeeIntakeProfileSchema = z.object({
+  candidateReferenceNumber: z.string(),
+  preferredName: z.string().nullable().optional(),
+  introduction: z.string().nullable().optional(),
+  activatedAt: z.string().nullable().optional(),
+  personal: z
+    .object({
+      fullNameAsPerAadhaar: z.string().optional(),
+      dobAsPerSsc: z.string().optional(),
+      gender: z.string().optional(),
+      bloodGroup: z.string().optional(),
+      maritalStatus: z.string().optional(),
+      fatherName: z.string().optional(),
+      motherName: z.string().optional(),
+      spouseName: z.string().optional(),
+    })
+    .optional(),
+  education: z
+    .object({
+      matric10th: z.string().optional(),
+      matricYearOfPassing: z.string().optional(),
+      intermediate12th: z.string().optional(),
+      intermediateYearOfPassing: z.string().optional(),
+      diploma: z.string().optional(),
+      diplomaYearOfPassing: z.string().optional(),
+      graduation: z.string().optional(),
+      graduationYearOfPassing: z.string().optional(),
+      postGraduation: z.string().optional(),
+      postGraduationYearOfPassing: z.string().optional(),
+    })
+    .optional(),
+  experience: z
+    .object({
+      totalExp: z.string().optional(),
+      previousOrganisationName: z.string().optional(),
+      initialDesignation: z.string().optional(),
+      lastDesignation: z.string().optional(),
+      designationCurrent: z.string().optional(),
+    })
+    .optional(),
+  skills: z
+    .object({
+      skills: z.string().optional(),
+      hobbies: z.string().optional(),
+      interests: z.string().optional(),
+      achievements: z.string().optional(),
+    })
+    .optional(),
+  statutoryMasked: z
+    .object({
+      aadharNumberMasked: z.string().optional(),
+      panNumberMasked: z.string().optional(),
+      uanNumberMasked: z.string().optional(),
+      esicNumberMasked: z.string().optional(),
+      passportNumberMasked: z.string().optional(),
+      bankName: z.string().optional(),
+      bankAccountNumberMasked: z.string().optional(),
+      bankIfscCode: z.string().optional(),
+      bankBranch: z.string().optional(),
+    })
+    .optional(),
+});
+export type EmployeeIntakeProfile = z.infer<typeof employeeIntakeProfileSchema>;
+
 // The single work profile adds designation, grade and cost centre (never in lists).
 export const employeeDetailSchema = employeeSchema.extend({
   designation: z
@@ -89,20 +163,13 @@ export const employeeDetailSchema = employeeSchema.extend({
   costCenter: z
     .object({ id: z.uuid(), code: z.string(), name: z.string() })
     .nullable(),
+  manager: reportingManagerSummarySchema.nullable().optional(),
   // Expected by PUT /people/:id/classification as `version`.
   version: z.number().int().nonnegative(),
   // True when grade and cost centre are withheld (viewer is neither HR nor self);
   // both are then null regardless of the stored value.
   classificationRestricted: z.boolean(),
-  intake: z
-    .object({
-      candidateReferenceNumber: z.string(),
-      preferredName: z.string().nullable().optional(),
-      introduction: z.string().nullable().optional(),
-      activatedAt: z.string().nullable().optional(),
-    })
-    .nullable()
-    .optional(),
+  intake: employeeIntakeProfileSchema.nullable().optional(),
 });
 export type EmployeeDetail = z.infer<typeof employeeDetailSchema>;
 export const directoryQuerySchema = z.object({
@@ -1213,6 +1280,16 @@ export const attendanceDaySchema = z.strictObject({
   leaveType: z.string().nullable(),
   holiday: z.string().nullable(),
   correctionPending: z.boolean(),
+  shift: z
+    .object({
+      code: z.string(),
+      name: z.string(),
+      startTime: clockSchema,
+      endTime: clockSchema,
+      breakMinutes: z.number().int().nonnegative(),
+    })
+    .nullable()
+    .optional(),
 });
 export type AttendanceDay = z.infer<typeof attendanceDaySchema>;
 export const attendanceCorrectionSchema = z.strictObject({
@@ -1244,6 +1321,18 @@ export const attendanceRecordSchema = z.strictObject({
   version: z.number().int().positive(),
 });
 export type AttendanceRecord = z.infer<typeof attendanceRecordSchema>;
+
+export const attendanceSummarySchema = z.strictObject({
+  totalWorkedMinutes: z.number().int().nonnegative(),
+  averageDailyMinutes: z.number().int().nonnegative(),
+  presentDays: z.number().int().nonnegative(),
+  missingDays: z.number().int().nonnegative(),
+  leaveDays: z.number().int().nonnegative(),
+  holidayDays: z.number().int().nonnegative(),
+  weekendDays: z.number().int().nonnegative(),
+});
+export type AttendanceSummary = z.infer<typeof attendanceSummarySchema>;
+
 export const attendanceOverviewSchema = z.strictObject({
   today: z.iso.date(),
   now: clockSchema,
@@ -1251,6 +1340,8 @@ export const attendanceOverviewSchema = z.strictObject({
   days: z.array(attendanceDaySchema),
   corrections: z.array(attendanceCorrectionSchema),
   correctionsTotal: z.number().int().nonnegative(),
+  summary: attendanceSummarySchema.optional(),
+  selectedMonth: z.string().optional(),
 });
 export type AttendanceOverview = z.infer<typeof attendanceOverviewSchema>;
 export const attendanceTeamMemberSchema = z.strictObject({

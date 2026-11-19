@@ -59,12 +59,29 @@ const ruleErrors: Record<string, (message: string) => Error> = {
 export class AttendanceStore {
   constructor(private readonly platform: PlatformStore) {}
 
-  async overview(actor: Principal): Promise<AttendanceOverview> {
+  async overview(
+    actor: Principal,
+    month?: string,
+  ): Promise<AttendanceOverview> {
     this.platform.require(actor, "attendance.self");
     return scoped(this.platform.pool, actor, async (client) => {
       const { today, now } = await this.clock(client);
       const record = await this.todayRecord(client, actor, today);
-      const calendar = await personalCalendar(client, shift(today, -29), today);
+
+      let startDate: string;
+      let endDate: string;
+      const monthPattern = /^\d{4}-(?:0[1-9]|1[0-2])$/;
+      if (month && monthPattern.test(month)) {
+        startDate = `${month}-01`;
+        const [y, m] = month.split("-").map(Number);
+        const lastDay = new Date(Date.UTC(y!, m!, 0)).getUTCDate();
+        endDate = `${month}-${String(lastDay).padStart(2, "0")}`;
+      } else {
+        startDate = shift(today, -29);
+        endDate = today;
+      }
+
+      const calendar = await personalCalendar(client, startDate, endDate);
       const holidays = new Map(calendar.holidays.map((h) => [h.date, h.name]));
       const days = await client.query<{
         date: string;
@@ -75,9 +92,14 @@ export class AttendanceStore {
         source: "web" | "correction" | null;
         leaveType: string | null;
         correctionPending: boolean;
+        shiftCode: string | null;
+        shiftName: string | null;
+        shiftStart: string | null;
+        shiftEnd: string | null;
+        shiftBreak: number | null;
       }>(
         `WITH days AS (
-           SELECT d::date AS day FROM generate_series($2::date-29,$2::date,interval '1 day') d)
+           SELECT d::date AS day FROM generate_series($2::date,$3::date,interval '1 day') d)
          SELECT to_char(days.day,'YYYY-MM-DD') AS date, extract(isodow FROM days.day)::int AS dow,
            to_char(r.check_in,'HH24:MI') AS "checkIn", to_char(r.check_out,'HH24:MI') AS "checkOut",
            CASE WHEN r.check_out IS NOT NULL
@@ -87,10 +109,18 @@ export class AttendanceStore {
              WHERE l.employee_id=$1 AND l.state='approved'
                AND days.day BETWEEN l.start_date AND l.end_date LIMIT 1) AS "leaveType",
            EXISTS(SELECT 1 FROM attendance_correction c WHERE c.employee_id=$1
-             AND c.work_date=days.day AND c.state='pending') AS "correctionPending"
-         FROM days LEFT JOIN attendance_record r ON r.employee_id=$1 AND r.work_date=days.day
+             AND c.work_date=days.day AND c.state='pending') AS "correctionPending",
+           st.code AS "shiftCode",
+           st.name AS "shiftName",
+           to_char(st.start_time, 'HH24:MI') AS "shiftStart",
+           to_char(st.end_time, 'HH24:MI') AS "shiftEnd",
+           st.break_minutes AS "shiftBreak"
+         FROM days
+         LEFT JOIN attendance_record r ON r.employee_id=$1 AND r.work_date=days.day
+         LEFT JOIN shf_assignment sa ON sa.employee_id=$1 AND sa.work_date=days.day AND sa.status='active'
+         LEFT JOIN shf_template st ON st.id=sa.template_id
          ORDER BY days.day DESC`,
-        [actor.employeeId, today],
+        [actor.employeeId, startDate, endDate],
       );
       const corrections = await client.query<CorrectionRow>(
         `SELECT ${correctionColumns} ${correctionFrom}
@@ -103,25 +133,79 @@ export class AttendanceStore {
           [actor.employeeId],
         )
       ).rows[0]!.n;
+
+      let totalWorkedMinutes = 0;
+      let presentDays = 0;
+      let missingDays = 0;
+      let leaveDays = 0;
+      let holidayDays = 0;
+      let weekendDays = 0;
+
+      const calculatedDays = days.rows.map(
+        ({
+          dow,
+          shiftCode,
+          shiftName,
+          shiftStart,
+          shiftEnd,
+          shiftBreak,
+          ...day
+        }) => {
+          const holiday = holidays.get(day.date) ?? null;
+          const status = this.status(
+            day,
+            holiday,
+            !calendar.workDays.includes(dow),
+            today,
+          );
+          if (day.minutes) totalWorkedMinutes += day.minutes;
+          if (status === "present") presentDays++;
+          else if (status === "incomplete" || status === "unaccounted")
+            missingDays++;
+          else if (status === "leave") leaveDays++;
+          else if (status === "holiday") holidayDays++;
+          else if (status === "weekend") weekendDays++;
+
+          const shift =
+            shiftCode && shiftName && shiftStart && shiftEnd
+              ? {
+                  code: shiftCode,
+                  name: shiftName,
+                  startTime: shiftStart,
+                  endTime: shiftEnd,
+                  breakMinutes: shiftBreak ?? 0,
+                }
+              : null;
+
+          return {
+            ...day,
+            holiday,
+            status,
+            shift,
+          };
+        },
+      );
+
+      const averageDailyMinutes =
+        presentDays > 0 ? Math.round(totalWorkedMinutes / presentDays) : 0;
+
       return {
         today,
         now,
         record,
-        days: days.rows.map(({ dow, ...day }) => {
-          const holiday = holidays.get(day.date) ?? null;
-          return {
-            ...day,
-            holiday,
-            status: this.status(
-              day,
-              holiday,
-              !calendar.workDays.includes(dow),
-              today,
-            ),
-          };
-        }),
+        days: calculatedDays,
         corrections: corrections.rows.map((row) => this.present(actor, row)),
         correctionsTotal,
+        summary: {
+          totalWorkedMinutes,
+          averageDailyMinutes,
+          presentDays,
+          missingDays,
+          leaveDays,
+          holidayDays,
+          weekendDays,
+        },
+        selectedMonth: month && monthPattern.test(month) ? month : undefined,
       };
     });
   }

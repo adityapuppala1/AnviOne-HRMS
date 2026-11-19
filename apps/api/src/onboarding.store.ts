@@ -45,6 +45,7 @@ import {
   buildDocumentRejectedEmail,
 } from "./mail.templates";
 import { previewKey, seal, unseal } from "./onboarding.crypto";
+import { profileKeys, sealValue } from "./profile.crypto";
 import { generateTemporaryPassword, hashPassword } from "./employee-auth.crypto";
 import { buildOrderBy } from "./sort";
 import { readTasks, changeTask } from "./checklist";
@@ -1593,6 +1594,51 @@ export class OnboardingStore {
          WHERE id=$1`,
         [candidateId, employeeId, actor.actorId],
       );
+
+      // 10b. Seed Employee Profile with verified contact details from candidate intake
+      try {
+        const ring = profileKeys(this.platform.config);
+        const draft = (c.draft && typeof c.draft === "object") ? (c.draft as Record<string, string>) : {};
+        const personalPhone = c.mobile || draft.mobile || null;
+        const personalEmail = draft.emailId || c.email || null;
+        const emergencyName = draft.fatherName || draft.spouseName || draft.motherName || null;
+        const emergencyPhone = draft.homeNumber || draft.workNumber || draft.mobile || null;
+        const emergencyRel = emergencyName
+          ? (draft.fatherName ? "Father" : draft.spouseName ? "Spouse" : draft.motherName ? "Mother" : "Emergency Contact")
+          : null;
+        const addr1 = draft.addressPresent || draft.addressPermanent || null;
+        const addr2 =
+          draft.addressPresent && draft.addressPermanent && draft.addressPresent !== draft.addressPermanent
+            ? draft.addressPermanent
+            : null;
+
+        const sealCol = (col: string, val: string | null) =>
+          val ? sealValue(ring, employeeId, col, val) : null;
+
+        await client.query(
+          "SELECT seed_employee_profile($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+          [
+            employeeId,
+            sealCol("personal_phone", personalPhone),
+            sealCol("personal_email", personalEmail),
+            sealCol("emergency_name", emergencyName),
+            sealCol("emergency_phone", emergencyPhone),
+            sealCol("emergency_relationship", emergencyRel),
+            sealCol("address_line1", addr1),
+            sealCol("address_line2", addr2),
+            null,
+            null,
+          ],
+        );
+      } catch (profileErr) {
+        console.warn(
+          JSON.stringify({
+            event: "onboarding.profile_seed_warning",
+            employeeId,
+            error: profileErr instanceof Error ? profileErr.message : String(profileErr),
+          }),
+        );
+      }
 
       // 11. Transfer Verified Documents to employee_document & content
       const categoryMap: Record<string, string> = {

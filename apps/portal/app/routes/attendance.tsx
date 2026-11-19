@@ -73,7 +73,8 @@ export default function Attendance() {
   const { me } = useWorkspace();
   const canSelf = me.permissions.includes("attendance.self");
   const canReview = me.permissions.includes("attendance.review");
-  const mine = useAttendance(canSelf);
+  const [selectedMonth, setSelectedMonth] = useState<string>("");
+  const mine = useAttendance(canSelf, selectedMonth || undefined);
   const team = useAttendanceTeam(canReview);
   const client = useQueryClient();
   const { reduceMotion } = usePreferences();
@@ -86,14 +87,29 @@ export default function Attendance() {
       body: JSON.stringify(body),
     });
   const waiting = team.data?.pending.filter((c) => c.canDecide).length;
+
+  function stepMonth(delta: number) {
+    const today = mine.data?.today ?? new Date().toISOString().slice(0, 10);
+    const base = selectedMonth || today.slice(0, 7);
+    const [y, m] = base.split("-").map(Number);
+    const target = new Date(Date.UTC(y!, m! - 1 + delta, 1));
+    const newMonth = `${target.getUTCFullYear()}-${String(
+      target.getUTCMonth() + 1,
+    ).padStart(2, "0")}`;
+    setSelectedMonth(newMonth);
+  }
+
   const stats =
     canSelf && mine.data
       ? {
           present: mine.data.days.filter((d) => d.status === "present").length,
-          missing: mine.data.days.filter((d) => d.status === "incomplete")
-            .length,
+          missing: mine.data.days.filter(
+            (d) => d.status === "incomplete" || d.status === "unaccounted",
+          ).length,
           pending: mine.data.corrections.filter((c) => c.state === "pending")
             .length,
+          totalHours: mine.data.summary?.totalWorkedMinutes ?? 0,
+          avgHours: mine.data.summary?.averageDailyMinutes ?? 0,
         }
       : null;
   return (
@@ -117,6 +133,17 @@ export default function Attendance() {
                 label={text.stats.missing}
                 value={stats.missing}
                 hint={text.stats.missingHint}
+                icon={Clock}
+                animate={!reduceMotion}
+              />
+              <StatCard
+                label="Hours Worked"
+                value={Math.round((stats.totalHours / 60) * 10) / 10}
+                hint={
+                  stats.totalHours > 0
+                    ? `${duration(stats.totalHours)} · Avg ${duration(stats.avgHours)}/day`
+                    : "No recorded hours"
+                }
                 icon={Clock}
                 animate={!reduceMotion}
               />
@@ -153,14 +180,28 @@ export default function Attendance() {
             </UTabs.Item>
           </UTabs.List>
           <UTabs.Panel id="mine" className="tab-panel">
-            <MyAttendance query={mine} send={send} refresh={refresh} />
+            <MyAttendance
+              query={mine}
+              send={send}
+              refresh={refresh}
+              selectedMonth={selectedMonth}
+              onStepMonth={stepMonth}
+              onSelectMonth={setSelectedMonth}
+            />
           </UTabs.Panel>
           <UTabs.Panel id="team" className="tab-panel">
             <TeamToday query={team} send={send} refresh={refresh} />
           </UTabs.Panel>
         </UTabs>
       ) : canSelf ? (
-        <MyAttendance query={mine} send={send} refresh={refresh} />
+        <MyAttendance
+          query={mine}
+          send={send}
+          refresh={refresh}
+          selectedMonth={selectedMonth}
+          onStepMonth={stepMonth}
+          onSelectMonth={setSelectedMonth}
+        />
       ) : (
         <TeamToday query={team} send={send} refresh={refresh} />
       )}
@@ -172,10 +213,16 @@ function MyAttendance({
   query,
   send,
   refresh,
+  selectedMonth,
+  onStepMonth,
+  onSelectMonth,
 }: {
   query: ReturnType<typeof useAttendance>;
   send: Send;
   refresh: () => Promise<void>;
+  selectedMonth: string;
+  onStepMonth: (delta: number) => void;
+  onSelectMonth: (month: string) => void;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [correcting, setCorrecting] = useState<AttendanceDay | null>(null);
@@ -190,7 +237,28 @@ function MyAttendance({
     );
   if (!query.data) return <LoadingState />;
   const data = query.data;
-  const day = data.days.find((d) => d.date === (selected ?? data.today))!;
+  const day =
+    data.days.find((d) => d.date === (selected ?? data.today)) ??
+    data.days[0] ?? {
+      date: data.today,
+      status: "unaccounted" as AttendanceDayStatus,
+      checkIn: null,
+      checkOut: null,
+      minutes: null,
+      source: null,
+      leaveType: null,
+      holiday: null,
+      correctionPending: false,
+    };
+
+  const selectedMonthTitle = selectedMonth
+    ? new Intl.DateTimeFormat("en-IN", {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(new Date(`${selectedMonth}-01T00:00:00Z`))
+    : "Last 30 Days";
+
   async function punch() {
     setBusy(true);
     setError("");
@@ -225,10 +293,60 @@ function MyAttendance({
         </p>
       )}
       <section className="panel attendance-month" aria-labelledby="month">
-        <div className="panel-heading">
+        <div
+          className="panel-heading"
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "12px",
+          }}
+        >
           <div>
-            <h2 id="month">{text.month.title}</h2>
-            <p>{text.month.hint}</p>
+            <h2 id="month">
+              {selectedMonth
+                ? `Attendance for ${selectedMonthTitle}`
+                : text.month.title}
+            </h2>
+            <p>
+              {selectedMonth
+                ? `Daily attendance logs for ${selectedMonthTitle}`
+                : text.month.hint}
+            </p>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <Button
+              variant="secondary"
+              onPress={() => onStepMonth(-1)}
+              aria-label="Previous month"
+            >
+              &larr; Prev
+            </Button>
+            <strong
+              style={{
+                fontSize: "14px",
+                minWidth: "110px",
+                textAlign: "center",
+              }}
+            >
+              {selectedMonthTitle}
+            </strong>
+            <Button
+              variant="secondary"
+              onPress={() => onStepMonth(1)}
+              aria-label="Next month"
+            >
+              Next &rarr;
+            </Button>
+            {selectedMonth && (
+              <Button
+                variant="ghost"
+                onPress={() => onSelectMonth("")}
+              >
+                Reset to 30 Days
+              </Button>
+            )}
           </div>
         </div>
         <ol className="attendance-grid">
@@ -351,6 +469,19 @@ function DayThread({
               ? text.thread.range(record.checkIn, record.checkOut)
               : text.thread.serverClock}
         </p>
+        {today?.shift && (
+          <p
+            style={{
+              margin: "4px 0 0",
+              fontSize: "12px",
+              color: "var(--brand-ink)",
+              fontWeight: 500,
+            }}
+          >
+            Shift: {today.shift.name} ({today.shift.startTime} –{" "}
+            {today.shift.endTime})
+          </p>
+        )}
       </div>
       <div className="attendance-track" aria-hidden="true">
         {[6, 9, 12, 15, 18, 21].map((h) => (
@@ -421,6 +552,23 @@ function DayDetail({
             corrected: day.source === "correction",
           })}
         </p>
+        {day.shift && (
+          <p
+            style={{
+              margin: "6px 0 0",
+              fontSize: "13px",
+              color: "var(--brand-ink)",
+              fontWeight: 500,
+            }}
+          >
+            Scheduled Shift: {day.shift.name} ({day.shift.startTime} –{" "}
+            {day.shift.endTime}
+            {day.shift.breakMinutes
+              ? ` · ${day.shift.breakMinutes}m break`
+              : ""}
+            )
+          </p>
+        )}
         {day.status === "unaccounted" && (
           <p className="attendance-flag">{text.detail.flagged}</p>
         )}

@@ -236,13 +236,19 @@ export const useLeaveApprovals = (enabled: boolean) =>
     queryFn: ({ signal }) =>
       api("/leave/approvals", leaveApprovalsSchema, { signal }),
   });
-export const useAttendance = (enabled: boolean) =>
+export const useAttendance = (enabled: boolean, month?: string) =>
   useQuery({
-    queryKey: ["attendance", "mine"],
+    queryKey: ["attendance", "mine", month ?? "current"],
     enabled,
-    refetchInterval: 60000,
+    refetchInterval: month ? false : 60000,
     queryFn: ({ signal }) =>
-      api("/attendance", attendanceOverviewSchema, { signal }),
+      api(
+        month
+          ? `/attendance?month=${encodeURIComponent(month)}`
+          : "/attendance",
+        attendanceOverviewSchema,
+        { signal },
+      ),
   });
 export const useAttendanceTeam = (enabled: boolean) =>
   useQuery({

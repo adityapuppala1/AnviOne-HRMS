@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router";
-import { ArrowUpRight } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { Bank } from "@phosphor-icons/react/dist/csr/Bank";
 import { Briefcase } from "@phosphor-icons/react/dist/csr/Briefcase";
 import { Buildings } from "@phosphor-icons/react/dist/csr/Buildings";
@@ -19,6 +17,7 @@ import { ShieldCheck } from "@phosphor-icons/react/dist/csr/ShieldCheck";
 import { TreeStructure } from "@phosphor-icons/react/dist/csr/TreeStructure";
 import { User } from "@phosphor-icons/react/dist/csr/User";
 import {
+  Avatar,
   EmptyBlock,
   ErrorState,
   LoadingState,
@@ -104,14 +103,11 @@ export default function MyProfile() {
 
       {/* Top Banner + Identity Container */}
       <section className="profile-banner-container" aria-label="Profile identity header">
-        {/* Banner with quote and subtle geometric curves */}
+        {/* Sleek executive gradient banner */}
         <div className="profile-banner">
-          <h2 className="profile-banner-quote">
-            Every person brings<br />a perspective.
-          </h2>
           <svg
             className="profile-banner-pattern"
-            viewBox="0 0 340 200"
+            viewBox="0 0 340 190"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
             aria-hidden="true"
@@ -188,13 +184,13 @@ export default function MyProfile() {
           <UTabs.List type="underline" aria-label="Profile Sections">
             <UTabs.Item id="work">
               <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                <User size={16} />
-                Overview
+                <Briefcase size={16} />
+                Work &amp; Organization
               </span>
             </UTabs.Item>
             <UTabs.Item id="personal">
               <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                <IdentificationCard size={16} />
+                <User size={16} />
                 Personal &amp; Contact
               </span>
             </UTabs.Item>
@@ -212,157 +208,185 @@ export default function MyProfile() {
             </UTabs.Item>
           </UTabs.List>
 
-          {/* TAB 1: WORK & ORGANIZATION (THE ESSENTIALS & PART OF THE TEAM) */}
+          {/* TAB 1: WORK & ORGANIZATION */}
           <UTabs.Panel id="work" className="tab-panel">
-            <div className="profile-work-layout">
-              {/* Left Column: The Essentials */}
-              <article className="profile-essentials-card">
-                <header className="profile-essentials-header">
-                  <h2>The essentials</h2>
-                  <p>Work details to help you connect.</p>
+            <div className="profile-section-header">
+              <h2>Work &amp; Organization</h2>
+              <p>
+                Official employment details, organizational assignment, classification, and reporting hierarchy.
+              </p>
+            </div>
+
+            <div className="profile-work-grid">
+              {/* Card 1: Employment & Identification */}
+              <article className="profile-card">
+                <header className="profile-card-header">
+                  <span className="profile-card-icon" aria-hidden="true">
+                    <IdentificationCard size={20} weight="duotone" />
+                  </span>
+                  <div className="profile-card-header-text">
+                    <h3 className="profile-card-title">Employment &amp; Identification</h3>
+                    <p>Official system identifiers, tenure, and status</p>
+                  </div>
                 </header>
-
-                <div className="profile-essentials-grid">
-                  <div className="profile-field-block">
-                    <span className="profile-field-label">
-                      <User size={16} aria-hidden="true" />
-                      Full name
-                    </span>
-                    <p className="profile-field-value">{employee.name}</p>
-                  </div>
-
-                  <div className="profile-field-block">
-                    <span className="profile-field-label">
-                      <EnvelopeSimple size={16} aria-hidden="true" />
-                      Work email
-                    </span>
-                    <p className="profile-field-value">
-                      <a href={`mailto:${employee.email}`} className="text-link">
-                        {employee.email}
-                      </a>
-                    </p>
-                  </div>
-
-                  <div className="profile-field-block">
-                    <span className="profile-field-label">
-                      <Buildings size={16} aria-hidden="true" />
-                      Department
-                    </span>
-                    <p className="profile-field-value">{employee.department}</p>
-                  </div>
-
-                  <div className="profile-field-block">
-                    <span className="profile-field-label">
-                      <MapPin size={16} aria-hidden="true" />
-                      Work location
-                    </span>
-                    <p className="profile-field-value">{employee.location}</p>
-                  </div>
-
-                  <div className="profile-field-block">
-                    <span className="profile-field-label">
-                      <IdentificationCard size={16} aria-hidden="true" />
-                      Employee ID
-                    </span>
-                    <p className="profile-field-value">
+                <dl className="profile-data-list">
+                  <div>
+                    <dt>Employee ID</dt>
+                    <dd>
                       <span className="profile-code-badge">{employee.code}</span>
-                    </p>
+                    </dd>
                   </div>
-
-                  <div className="profile-field-block">
-                    <span className="profile-field-label">
-                      <CalendarBlank size={16} aria-hidden="true" />
-                      Date of joining
-                    </span>
-                    <p className="profile-field-value">{joinedFormatted}</p>
+                  <div>
+                    <dt>Official Company Email</dt>
+                    <dd>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                        <EnvelopeSimple size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
+                        <a href={`mailto:${employee.email}`} className="text-link">
+                          {employee.email}
+                        </a>
+                      </span>
+                    </dd>
                   </div>
+                  <div>
+                    <dt>Date of Joining</dt>
+                    <dd>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                        <CalendarBlank size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
+                        {joinedFormatted}
+                      </span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Employment Status</dt>
+                    <dd>
+                      <StatusBadge
+                        color={employee.status === "active" ? "success" : "warning"}
+                        size="sm"
+                        type="pill-color"
+                      >
+                        {employee.status === "active" ? "Active" : "Notice"}
+                      </StatusBadge>
+                    </dd>
+                  </div>
+                </dl>
+              </article>
 
+              {/* Card 2: Position & Department */}
+              <article className="profile-card">
+                <header className="profile-card-header">
+                  <span className="profile-card-icon" aria-hidden="true">
+                    <Briefcase size={20} weight="duotone" />
+                  </span>
+                  <div className="profile-card-header-text">
+                    <h3 className="profile-card-title">Position &amp; Department</h3>
+                    <p>Role assignment, business unit, and workplace location</p>
+                  </div>
+                </header>
+                <dl className="profile-data-list">
+                  <div>
+                    <dt>Designation / Role</dt>
+                    <dd>{employee.title}</dd>
+                  </div>
+                  <div>
+                    <dt>Department</dt>
+                    <dd>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                        <Buildings size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
+                        {employee.department}
+                      </span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Work Location</dt>
+                    <dd>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                        <MapPin size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
+                        {employee.location}
+                      </span>
+                    </dd>
+                  </div>
                   {employee.classificationRestricted ? null : (
                     <>
                       {employee.designation && (
-                        <div className="profile-field-block">
-                          <span className="profile-field-label">
-                            <Briefcase size={16} aria-hidden="true" />
-                            Official designation
-                          </span>
-                          <p className="profile-field-value">
+                        <div>
+                          <dt>Official Designation</dt>
+                          <dd>
                             {employee.designation.name} ({employee.designation.code})
-                          </p>
+                          </dd>
                         </div>
                       )}
                       {employee.grade && (
-                        <div className="profile-field-block">
-                          <span className="profile-field-label">
-                            <ShieldCheck size={16} aria-hidden="true" />
-                            Job grade
-                          </span>
-                          <p className="profile-field-value">
-                            {employee.grade.name} ({employee.grade.code})
-                          </p>
+                        <div>
+                          <dt>Job Grade</dt>
+                          <dd>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                              <ShieldCheck size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
+                              {employee.grade.name} ({employee.grade.code})
+                            </span>
+                          </dd>
                         </div>
                       )}
                       {employee.costCenter && (
-                        <div className="profile-field-block">
-                          <span className="profile-field-label">
-                            <Bank size={16} aria-hidden="true" />
-                            Cost center
-                          </span>
-                          <p className="profile-field-value">
-                            {employee.costCenter.name} ({employee.costCenter.code})
-                          </p>
+                        <div>
+                          <dt>Cost Center</dt>
+                          <dd>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                              <Bank size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
+                              {employee.costCenter.name} ({employee.costCenter.code})
+                            </span>
+                          </dd>
                         </div>
                       )}
                     </>
                   )}
-                </div>
+                </dl>
               </article>
-
-              {/* Right Column: Part of the Team + Manager */}
-              <div className="profile-side-column">
-                {/* Part of the Team Card */}
-                <article className="profile-side-card">
-                  <div className="profile-side-icon-box" aria-hidden="true">
-                    <Buildings size={22} weight="duotone" />
-                  </div>
-                  <div className="profile-side-eyebrow">Part of the team</div>
-                  <h3 className="profile-side-title">{employee.department}</h3>
-                  <p className="profile-side-desc">
-                    Explore colleagues visible in your workspace.
-                  </p>
-                  <Link to="/organization" className="profile-side-link">
-                    View department <ArrowUpRight size={15} />
-                  </Link>
-                </article>
-
-                {/* Reporting Manager Card */}
-                <article className="profile-side-card">
-                  <div className="profile-side-icon-box" aria-hidden="true">
-                    <TreeStructure size={22} weight="duotone" />
-                  </div>
-                  <div className="profile-side-eyebrow">Reporting manager</div>
-                  {employee.manager ? (
-                    <div>
-                      <h3 className="profile-side-title" style={{ fontSize: "17px", marginBottom: "4px" }}>
-                        {employee.manager.name}
-                      </h3>
-                      <p className="profile-side-desc" style={{ marginBottom: "12px" }}>
-                        {employee.manager.title} · <span className="profile-code-badge">{employee.manager.code}</span>
-                      </p>
-                      <a
-                        href={`mailto:${employee.manager.email}`}
-                        className="profile-side-link"
-                      >
-                        {employee.manager.email}
-                      </a>
-                    </div>
-                  ) : (
-                    <p className="profile-side-desc" style={{ margin: 0 }}>
-                      Direct report to Legal Entity management.
-                    </p>
-                  )}
-                </article>
-              </div>
             </div>
+
+            {/* Card 3: Reporting Hierarchy */}
+            <article className="profile-manager-card">
+              <header className="profile-card-header">
+                <span className="profile-card-icon" aria-hidden="true">
+                  <TreeStructure size={20} weight="duotone" />
+                </span>
+                <div className="profile-card-header-text">
+                  <h3 className="profile-card-title">Reporting Hierarchy</h3>
+                  <p>Direct supervisor for approvals and operational oversight</p>
+                </div>
+              </header>
+
+              {employee.manager ? (
+                <div className="profile-manager-box">
+                  <Avatar
+                    name={employee.manager.name}
+                    initials={employee.manager.initials}
+                    size="large"
+                  />
+                  <div className="profile-manager-meta">
+                    <div className="profile-manager-title-row">
+                      <strong>{employee.manager.name}</strong>
+                      <span className="profile-code-badge">
+                        {employee.manager.code}
+                      </span>
+                    </div>
+                    <span style={{ fontSize: "13px", color: "var(--muted)" }}>
+                      {employee.manager.title}
+                    </span>
+                    <a
+                      href={`mailto:${employee.manager.email}`}
+                      className="text-link"
+                      style={{ fontSize: "12px", marginTop: "2px" }}
+                    >
+                      {employee.manager.email}
+                    </a>
+                  </div>
+                </div>
+              ) : (
+                <p style={{ color: "var(--muted)", fontSize: "14px", margin: 0 }}>
+                  Direct report to Legal Entity management.
+                </p>
+              )}
+            </article>
           </UTabs.Panel>
 
           {/* TAB 2: PERSONAL & CONTACT */}

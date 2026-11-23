@@ -1656,7 +1656,7 @@ export type Insights = z.infer<typeof insightsSchema>;
 export const updateItemSchema = z.strictObject({
   id: z.uuid(),
   kind: z.enum(["leave", "attendance", "document"]),
-  outcome: z.enum(["approved", "declined", "verified", "rejected"]),
+  outcome: z.enum(["approved", "declined", "verified", "rejected", "requested"]),
   title: z.string().max(120),
   from: z.string().nullable(),
   to: z.string().nullable(),

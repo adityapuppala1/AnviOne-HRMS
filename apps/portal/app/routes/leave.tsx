@@ -400,44 +400,101 @@ const stateColor = (state: LeaveState) =>
       : state === "rejected"
         ? "error"
         : "gray";
-const requestDetail: CollectionDetail<LeaveRequest> = {
-  title: (r) => `${r.leaveType.name}, ${range(r.startDate, r.endDate)}`,
-  subtitle: (r) => (
-    <StatusBadge color={stateColor(r.state)} size="sm" type="pill-color">
-      {text.states[r.state]}
-    </StatusBadge>
-  ),
-  body: (r) => (
-    <>
-      <DetailFields
-        title="Request"
-        fields={[
-          { label: "Person", value: r.employeeName },
-          { label: "Department", value: r.department },
-          { label: "Leave type", value: r.leaveType.name },
-          { label: "From", value: range(r.startDate, r.startDate) },
-          { label: "To", value: range(r.endDate, r.endDate) },
-          { label: "Days", value: String(r.days) },
-          { label: "Reason", value: r.reason },
-          {
-            label: "Decided by",
-            value: r.approver === "manager" ? "Team manager" : "HR",
-          },
-        ]}
-      />
-      <DetailFields
-        title="History"
-        fields={[
-          { label: "Requested", value: stamp(r.createdAt) },
-          { label: "Status", value: text.states[r.state] },
-          { label: "Decided by", value: r.decidedBy },
-          { label: "Decided", value: r.decidedAt && stamp(r.decidedAt) },
-          { label: "Note", value: r.decisionNote },
-        ]}
-      />
-    </>
-  ),
-};
+function getRequestDetail(
+  onDecide?: (r: LeaveRequest, decision: "approve" | "reject") => void,
+  busyId?: string | null,
+): CollectionDetail<LeaveRequest> {
+  return {
+    title: (r) => `${r.leaveType.name}, ${range(r.startDate, r.endDate)}`,
+    subtitle: (r) => (
+      <StatusBadge color={stateColor(r.state)} size="sm" type="pill-color">
+        {text.states[r.state]}
+      </StatusBadge>
+    ),
+    body: (r) => (
+      <>
+        <DetailFields
+          title="Request"
+          fields={[
+            { label: "Person", value: r.employeeName },
+            { label: "Department", value: r.department },
+            { label: "Leave type", value: r.leaveType.name },
+            { label: "From", value: range(r.startDate, r.startDate) },
+            { label: "To", value: range(r.endDate, r.endDate) },
+            { label: "Days", value: String(r.days) },
+            { label: "Reason", value: r.reason },
+            {
+              label: "Decided by",
+              value: r.approver === "manager" ? "Team manager" : "HR",
+            },
+          ]}
+        />
+        <DetailFields
+          title="History"
+          fields={[
+            { label: "Requested", value: stamp(r.createdAt) },
+            { label: "Status", value: text.states[r.state] },
+            { label: "Decided by", value: r.decidedBy },
+            { label: "Decided", value: r.decidedAt && stamp(r.decidedAt) },
+            { label: "Note", value: r.decisionNote },
+          ]}
+        />
+        {r.canDecide && onDecide && (
+          <div className="mt-6 flex items-center justify-end gap-2 border-t border-[var(--border)] pt-4">
+            <Button
+              variant="secondary"
+              isDisabled={busyId === r.id}
+              onPress={() => onDecide(r, "reject")}
+              aria-label={text.approvals.declineAria(r.employeeName)}
+            >
+              <X size={17} />
+              {text.approvals.decline}
+            </Button>
+            <Button
+              isDisabled={busyId === r.id}
+              onPress={() => onDecide(r, "approve")}
+              aria-label={text.approvals.approveAria(r.employeeName)}
+            >
+              <Check size={17} weight="bold" />
+              {busyId === r.id ? text.approvals.saving : text.approvals.approve}
+            </Button>
+          </div>
+        )}
+      </>
+    ),
+    footer: (r, close) => {
+      if (!r.canDecide || !onDecide) return null;
+      return (
+        <div className="flex w-full items-center justify-end gap-2">
+          <Button
+            variant="secondary"
+            isDisabled={busyId === r.id}
+            onPress={() => {
+              close();
+              onDecide(r, "reject");
+            }}
+            aria-label={text.approvals.declineAria(r.employeeName)}
+          >
+            <X size={17} />
+            {text.approvals.decline}
+          </Button>
+          <Button
+            isDisabled={busyId === r.id}
+            onPress={() => {
+              close();
+              onDecide(r, "approve");
+            }}
+            aria-label={text.approvals.approveAria(r.employeeName)}
+          >
+            <Check size={17} weight="bold" />
+            {busyId === r.id ? text.approvals.saving : text.approvals.approve}
+          </Button>
+        </div>
+      );
+    },
+  };
+}
+const defaultRequestDetail = getRequestDetail();
 const requestColumns = (
   onCancel?: (r: LeaveRequest) => void,
   showPerson = false,
@@ -516,7 +573,7 @@ function RequestList({
         items={items}
         getKey={(r) => r.id}
         columns={requestColumns(onCancel)}
-        detail={requestDetail}
+        detail={defaultRequestDetail}
         defaultView="cards"
         renderCard={(r) => (
           <div className={`leave-item leave-${r.state}`}>
@@ -635,6 +692,21 @@ function Approvals({
     }
   }
   const { pending, decided } = query.data;
+  const detail = useMemo(
+    () =>
+      getRequestDetail(
+        (r, decision) => {
+          if (decision === "approve") {
+            void decide(r, "approve", null);
+          } else {
+            setError("");
+            setDeclining(r);
+          }
+        },
+        busy,
+      ),
+    [busy],
+  );
   return (
     <div className="leave-approvals">
       {error && !declining && (
@@ -662,7 +734,7 @@ function Approvals({
             items={pending}
             getKey={(r) => r.id}
             columns={requestColumns(undefined, true)}
-            detail={requestDetail}
+            detail={detail}
             defaultView="cards"
             renderCard={(r) => (
               <div className="leave-card">
@@ -730,7 +802,7 @@ function Approvals({
             items={decided}
             getKey={(r) => r.id}
             columns={requestColumns(undefined, true)}
-            detail={requestDetail}
+            detail={defaultRequestDetail}
             defaultView="table"
             renderCard={(r) => (
               <div className={`leave-item leave-${r.state}`}>

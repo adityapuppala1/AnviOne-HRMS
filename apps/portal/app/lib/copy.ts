@@ -323,26 +323,32 @@ export const copy = {
   },
   updates: {
     title: "Updates",
-    intro: "Decisions on your own requests from the last 30 days.",
+    intro: "Decisions and requests awaiting your attention from the last 30 days.",
     open: (unread: number) => (unread ? `Updates, ${unread} new` : "Updates"),
     empty: {
       title: "You're all caught up",
-      body: "When someone decides a leave request, attendance correction or document of yours, it appears here.",
+      body: "When someone submits a request for you or decides a request of yours, it appears here.",
     },
     new: "New",
     view: "View",
     headline: (kind: string, outcome: string) =>
       ({
-        leave: { approved: "Leave approved", declined: "Leave declined" },
+        leave: {
+          approved: "Leave approved",
+          declined: "Leave declined",
+          requested: "New leave request",
+        },
         attendance: {
           approved: "Correction approved",
           declined: "Correction declined",
+          requested: "New attendance correction",
         },
         document: {
           verified: "Document verified",
           rejected: "Document rejected",
+          requested: "New document submitted",
         },
-      })[kind as "leave"]?.[outcome as "approved"] ?? "Request decided",
+      })[kind as "leave"]?.[outcome as "approved"] ?? "Request update",
     detail: (title: string, from: string | null, to: string | null) => {
       const day = (iso: string) =>
         new Intl.DateTimeFormat("en-IN", {
@@ -354,8 +360,12 @@ export const copy = {
         return `${title} · ${day(from)} to ${day(to)}`;
       return from ? `${title} · ${day(from)}` : title;
     },
-    note: (by: string | null) => (by ? `${by} wrote:` : "Note:"),
-    by: (name: string) => `Decided by ${name}`,
+    note: (by: string | null, outcome?: string) =>
+      outcome === "requested"
+        ? (by ? `${by} wrote:` : "Reason:")
+        : (by ? `${by} wrote:` : "Note:"),
+    by: (name: string, outcome?: string) =>
+      outcome === "requested" ? `Requested by ${name}` : `Decided by ${name}`,
     openPage: (kind: string) =>
       kind === "leave"
         ? "Open Leave"

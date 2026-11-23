@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { AirplaneTilt } from "@phosphor-icons/react/dist/csr/AirplaneTilt";
@@ -118,6 +118,7 @@ export default function Approvals() {
   if (!query.data) return <LoadingState />;
   const mine = query.data.items.filter((i) => i.canDecide);
   const others = query.data.items.filter((i) => !i.canDecide);
+  const detail = useMemo(() => getApprovalDetail(start, busy), [busy]);
   async function decide(
     item: ApprovalItem,
     decision: Decision,
@@ -207,7 +208,7 @@ export default function Approvals() {
                 onDecide={(decision) => start(item, decision)}
               />
             )}
-            detail={approvalDetail}
+            detail={detail}
           />
         )}
       </section>
@@ -224,7 +225,7 @@ export default function Approvals() {
             getKey={itemKey}
             columns={approvalColumns}
             renderCard={(item) => <ApprovalCard item={item} />}
-            detail={approvalDetail}
+            detail={detail}
           />
         </section>
       )}
@@ -431,72 +432,133 @@ const when = (iso: string) =>
     timeStyle: "short",
     timeZone: "Asia/Kolkata",
   });
-const approvalDetail: CollectionDetail<ApprovalItem> = {
-  title: (item) => `${subject(item)}: ${person(item)}`,
-  subtitle: (item) => item.department,
-  body: (item) => (
-    <>
-      <DetailFields
-        title="Request"
-        fields={[
-          { label: "Type", value: subject(item) },
-          { label: "Person", value: person(item) },
-          { label: "Department", value: item.department },
-          ...(item.kind === "leave"
-            ? [
-                { label: "Leave type", value: item.leaveType },
-                { label: "From", value: day(item.startDate) },
-                { label: "To", value: day(item.endDate) },
-                { label: "Days", value: text.days(item.days) },
-              ]
-            : item.kind === "attendance_correction"
+function getApprovalDetail(
+  onDecide: (item: ApprovalItem, decision: Decision) => void,
+  busyId: string | null,
+): CollectionDetail<ApprovalItem> {
+  return {
+    title: (item) => `${subject(item)}: ${person(item)}`,
+    subtitle: (item) => item.department,
+    body: (item) => (
+      <>
+        <DetailFields
+          title="Request"
+          fields={[
+            { label: "Type", value: subject(item) },
+            { label: "Person", value: person(item) },
+            { label: "Department", value: item.department },
+            ...(item.kind === "leave"
               ? [
-                  { label: "Work date", value: day(item.workDate) },
-                  {
-                    label: "Proposed times",
-                    value: text.when.times(item.checkIn, item.checkOut),
-                  },
+                  { label: "Leave type", value: item.leaveType },
+                  { label: "From", value: day(item.startDate) },
+                  { label: "To", value: day(item.endDate) },
+                  { label: "Days", value: text.days(item.days) },
                 ]
-              : item.kind === "document_review"
+              : item.kind === "attendance_correction"
                 ? [
-                    { label: "Document", value: item.title },
-                    { label: "File", value: summary(item) },
-                  ]
-                : [
-                    { label: "Candidate role", value: item.candidateTitle },
-                    { label: "Proposed by", value: item.proposerLabel },
+                    { label: "Work date", value: day(item.workDate) },
                     {
-                      label: "Evidence",
-                      value: item.evidenceReady
-                        ? text.when.evidenceReady
-                        : text.when.evidenceIncomplete,
+                      label: "Proposed times",
+                      value: text.when.times(item.checkIn, item.checkOut),
                     },
-                  ]),
-          ...(item.kind === "document_review"
-            ? []
-            : [{ label: "Reason", value: summary(item) }]),
-        ]}
-      />
-      <DetailFields
-        title="Workflow"
-        fields={[
-          { label: "Submitted", value: when(item.submittedAt) },
-          {
-            label: "Decided by",
-            value:
-              item.approver === "manager"
-                ? text.card.managerDecides
-                : text.card.hrDecides,
-          },
-          {
-            label: "Version",
-            value: String(item.version),
-          },
-        ]}
-      />
-    </>
-  ),
-};
+                  ]
+                : item.kind === "document_review"
+                  ? [
+                      { label: "Document", value: item.title },
+                      { label: "File", value: summary(item) },
+                    ]
+                  : [
+                      { label: "Candidate role", value: item.candidateTitle },
+                      { label: "Proposed by", value: item.proposerLabel },
+                      {
+                        label: "Evidence",
+                        value: item.evidenceReady
+                          ? text.when.evidenceReady
+                          : text.when.evidenceIncomplete,
+                      },
+                    ]),
+            ...(item.kind === "document_review"
+              ? []
+              : [{ label: "Reason", value: summary(item) }]),
+          ]}
+        />
+        <DetailFields
+          title="Workflow"
+          fields={[
+            { label: "Submitted", value: when(item.submittedAt) },
+            {
+              label: "Decided by",
+              value:
+                item.approver === "manager"
+                  ? text.card.managerDecides
+                  : text.card.hrDecides,
+            },
+            {
+              label: "Version",
+              value: String(item.version),
+            },
+          ]}
+        />
+        {item.canDecide && (
+          <div className="mt-6 flex items-center justify-end gap-2 border-t border-[var(--border)] pt-4">
+            <Button
+              variant="secondary"
+              isDisabled={busyId === item.id}
+              onPress={() => onDecide(item, "reject")}
+              aria-label={text.actions.declineLabel(subject(item), person(item))}
+            >
+              <X size={17} />
+              {text.actions.decline}
+            </Button>
+            <Button
+              isDisabled={
+                busyId === item.id ||
+                (item.kind === "readiness_review" && !item.evidenceReady)
+              }
+              onPress={() => onDecide(item, "approve")}
+              aria-label={text.actions.approveLabel(subject(item), person(item))}
+            >
+              <Check size={17} weight="bold" />
+              {busyId === item.id ? text.actions.saving : text.actions.approve}
+            </Button>
+          </div>
+        )}
+      </>
+    ),
+    footer: (item, close) => {
+      if (!item.canDecide) return null;
+      const blocked = item.kind === "readiness_review" && !item.evidenceReady;
+      const isBusy = busyId === item.id;
+      return (
+        <div className="flex w-full items-center justify-end gap-2">
+          <Button
+            variant="secondary"
+            isDisabled={isBusy}
+            onPress={() => {
+              close();
+              onDecide(item, "reject");
+            }}
+            aria-label={text.actions.declineLabel(subject(item), person(item))}
+          >
+            <X size={17} />
+            {text.actions.decline}
+          </Button>
+          <Button
+            isDisabled={isBusy || blocked}
+            onPress={() => {
+              close();
+              onDecide(item, "approve");
+            }}
+            aria-label={text.actions.approveLabel(subject(item), person(item))}
+          >
+            <Check size={17} weight="bold" />
+            {isBusy ? text.actions.saving : text.actions.approve}
+          </Button>
+        </div>
+      );
+    },
+  };
+}
 
 function ApprovalCard({
   item,

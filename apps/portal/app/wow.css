@@ -625,6 +625,10 @@
   background: color-mix(in srgb, var(--coral) 14%, var(--surface));
   color: #a73a25;
 }
+.update-requested .update-icon {
+  background: color-mix(in srgb, var(--brand, #0052cc) 14%, var(--surface));
+  color: var(--brand, #0052cc);
+}
 .update-row strong {
   display: flex;
   align-items: center;

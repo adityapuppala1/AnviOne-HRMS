@@ -106,10 +106,16 @@ function UpdateRow({
   onOpen: () => void;
 }) {
   const bad = item.outcome === "declined" || item.outcome === "rejected";
+  const requested = item.outcome === "requested";
   // A declined leave request gets its own icon so the outcome reads at a glance.
   const Icon = bad && item.kind === "leave" ? CalendarX : icons[item.kind];
+  const target = requested ? "/approvals" : routes[item.kind];
   return (
-    <li className={`update-row ${bad ? "update-bad" : "update-good"}`}>
+    <li
+      className={`update-row ${
+        bad ? "update-bad" : requested ? "update-requested" : "update-good"
+      }`}
+    >
       <span className="update-icon">
         <Icon size={20} weight="duotone" aria-hidden="true" />
       </span>
@@ -121,19 +127,21 @@ function UpdateRow({
         <p>{text.detail(item.title, item.from, item.to)}</p>
         {item.note && (
           <blockquote>
-            {text.note(item.decidedBy)} {item.note}
+            {text.note(item.decidedBy, item.outcome)} {item.note}
           </blockquote>
         )}
         <small>
           <time dateTime={item.at}>{text.when(item.at)}</time>
-          {item.decidedBy && !item.note ? ` · ${text.by(item.decidedBy)}` : ""}
+          {item.decidedBy && !item.note
+            ? ` · ${text.by(item.decidedBy, item.outcome)}`
+            : ""}
         </small>
       </div>
       <Link
         className="update-link"
-        to={routes[item.kind]}
+        to={target}
         onClick={onOpen}
-        aria-label={text.openPage(item.kind)}
+        aria-label={requested ? "Open Approvals" : text.openPage(item.kind)}
       >
         {text.view}
       </Link>

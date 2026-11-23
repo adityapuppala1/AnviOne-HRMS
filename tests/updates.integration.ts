@@ -216,6 +216,51 @@ await test("Updates show only decisions on the caller's own requests", async (t)
     );
 
     await t.test(
+      "a manager sees incoming pending leave requests routed to them",
+      async () => {
+        let managerPendingId = "";
+        await transaction(admin, async (client) => {
+          await client.query("SET LOCAL session_replication_role = replica");
+          const type = (
+            await client.query<{ id: string }>(
+              "SELECT id FROM leave_type WHERE entity_id=$1 AND code='CL'",
+              [actor.entityId],
+            )
+          ).rows[0]!.id;
+          const other = (
+            await client.query<{ id: string }>(
+              "SELECT id FROM employee WHERE entity_id=$1 AND id<>$2 LIMIT 1",
+              [actor.entityId, actor.employeeId],
+            )
+          ).rows[0]!.id;
+          managerPendingId = randomUUID();
+          created.leave.push(managerPendingId);
+          await client.query(
+            `INSERT INTO leave_request(id,tenant_id,entity_id,employee_id,leave_type_id,start_date,end_date,days,
+               reason,state,approver,manager_id,version,requested_by_actor,created_at)
+             VALUES ($1,$2,$3,$4,$5,'2031-04-01','2031-04-02',2,'Need time off for family','pending','manager',$6,1,$7,now())`,
+            [
+              managerPendingId,
+              actor.tenantId,
+              actor.entityId,
+              other,
+              type,
+              actor.employeeId,
+              actor.actorId,
+            ],
+          );
+        });
+        await changeRole("manager");
+        const { items } = await feed();
+        const incoming = items.find((i) => i.id === managerPendingId);
+        assert.ok(incoming, "manager should see pending request");
+        assert.equal(incoming.outcome, "requested");
+        assert.equal(incoming.kind, "leave");
+        assert.equal(incoming.note, "Need time off for family");
+      },
+    );
+
+    await t.test(
       "roles without personal requests get an empty feed",
       async () => {
         for (const role of ["auditor", "platform_admin"] as const) {

@@ -450,8 +450,10 @@ kbd {
 }
 .dashboard-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+  grid-template-columns: 1fr;
   gap: 24px;
+  margin-top: 24px;
+  clear: both;
 }
 .panel {
   border: 1px solid var(--line);
@@ -2332,7 +2334,6 @@ kbd {
   .main-content {
     padding-top: 30px;
   }
-  .dashboard-grid,
   .dashboard-bottom {
     grid-template-columns: 1.7fr 1fr;
   }
@@ -2369,7 +2370,7 @@ kbd {
     gap: 14px;
   }
   .dashboard-grid {
-    grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+    grid-template-columns: 1fr;
     gap: 18px;
   }
   .dashboard-bottom {

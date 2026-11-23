@@ -7,7 +7,6 @@ import { Fingerprint } from "@phosphor-icons/react/dist/csr/Fingerprint";
 import { SlidersHorizontal } from "@phosphor-icons/react/dist/csr/SlidersHorizontal";
 import { ClockCounterClockwise } from "@phosphor-icons/react/dist/csr/ClockCounterClockwise";
 import { CalendarBlank } from "@phosphor-icons/react/dist/csr/CalendarBlank";
-import { TreeStructure } from "@phosphor-icons/react/dist/csr/TreeStructure";
 import {
   Avatar,
   Badge,
@@ -24,7 +23,6 @@ import { usePreferences } from "../lib/preferences";
 import { useWorkspace } from "./workspace";
 import { useApprovals, useDashboard } from "../lib/api";
 import { PersonRow } from "../components/people";
-import { Distribution } from "../components/distribution";
 import type { Me } from "@anvi/contracts";
 import { assistCopy, homeCopy as text } from "../lib/copy/screens";
 
@@ -194,16 +192,6 @@ function PeopleHome() {
           <div className="panel-footnote">
             <span className="status-dot" /> {text.recent.footnote(data.total)}
           </div>
-        </section>
-        <section className="panel composition-panel">
-          <div className="panel-heading">
-            <div>
-              <h2>{text.composition.title}</h2>
-              <p>{text.composition.subtitle}</p>
-            </div>
-            <TreeStructure size={21} className="muted" />
-          </div>
-          <Distribution data={data} />
         </section>
       </div>
       <div className="dashboard-bottom">

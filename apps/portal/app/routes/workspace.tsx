@@ -29,6 +29,7 @@ import { Briefcase } from "@phosphor-icons/react/dist/csr/Briefcase";
 import { UserPlus } from "@phosphor-icons/react/dist/csr/UserPlus";
 import { Target } from "@phosphor-icons/react/dist/csr/Target";
 import { Lifebuoy } from "@phosphor-icons/react/dist/csr/Lifebuoy";
+import { ChatCircleDots } from "@phosphor-icons/react/dist/csr/ChatCircleDots";
 import { HandHeart } from "@phosphor-icons/react/dist/csr/HandHeart";
 import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
 import { Scroll } from "@phosphor-icons/react/dist/csr/Scroll";
@@ -295,6 +296,12 @@ function Shell({ me }: { me: Me }) {
         me.permissions.includes("helpdesk.manage"),
     },
     {
+      to: "/chat",
+      label: copy.nav.chat,
+      icon: ChatCircleDots,
+      visible: Boolean(me.employeeId),
+    },
+    {
       to: "/engage",
       label: copy.nav.engage,
       icon: HandHeart,
@@ -411,7 +418,7 @@ function Shell({ me }: { me: Me }) {
     ],
     [
       copy.nav.groups.work,
-      ["/projects", "/performance", "/learning", "/engage", "/helpdesk"],
+      ["/projects", "/performance", "/learning", "/engage", "/helpdesk", "/chat"],
     ],
     [
       copy.nav.groups.money,
@@ -650,6 +657,27 @@ function Shell({ me }: { me: Me }) {
                 <kbd>⌘ K</kbd>
               </Button>
               <UpdatesBell employeeId={me.employeeId} />
+              {Boolean(me.employeeId) && (
+                <NavLink
+                  to="/chat"
+                  title="Team chat"
+                  className={({ isActive }) =>
+                    `btn btn-ghost topbar-chat-btn ${isActive ? "active" : ""}`
+                  }
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: "6px",
+                    borderRadius: "8px",
+                    color: "inherit",
+                    textDecoration: "none",
+                  }}
+                  aria-label="Team chat"
+                >
+                  <ChatCircleDots size={20} />
+                </NavLink>
+              )}
               <span className="toolbar-divider" />
               <Button
                 variant="icon"

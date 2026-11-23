@@ -32,6 +32,7 @@ export default [
     route("recruitment", "routes/recruitment.tsx"),
     route("performance", "routes/performance.tsx"),
     route("helpdesk", "routes/helpdesk.tsx"),
+    route("chat", "routes/chat.tsx"),
     route("engage", "routes/engage.tsx"),
     route("learning", "routes/learning.tsx"),
     route("shifts", "routes/shifts.tsx"),

@@ -42,6 +42,7 @@ import { ShiftController } from "./shift.controller";
 import { ProfileController } from "./profile.controller";
 import { ReportController } from "./report.controller";
 import { EventsController } from "./events.controller";
+import { ChatController } from "./chat.controller";
 import type { Config } from "./config";
 import { RateLimits, storeUnavailableHandler } from "./rate-limit";
 
@@ -106,6 +107,7 @@ export async function createApp(
       ProfileController,
       ReportController,
       EventsController,
+      ChatController,
     ],
     providers: [
       { provide: PlatformStore, useValue: store },

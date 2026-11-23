@@ -49,6 +49,9 @@ import {
   orgChartNeighborhoodSchema,
   orgChartSearchSchema,
   eventsFeedSchema,
+  chatChannelSchema,
+  chatMessageSchema,
+  colleagueItemSchema,
   reportCatalogSchema,
   savedReportListSchema,
   organizationDetailSchema,
@@ -284,6 +287,32 @@ export const useEvents = (days?: number) =>
       api(days ? `/events?days=${days}` : "/events", eventsFeedSchema, {
         signal,
       }),
+  });
+export const useChatChannels = (enabled = true) =>
+  useQuery({
+    queryKey: ["chat", "channels"],
+    enabled,
+    refetchInterval: 5000,
+    queryFn: ({ signal }) =>
+      api("/chat/channels", z.array(chatChannelSchema), { signal }),
+  });
+export const useChatMessages = (channelId: string | null) =>
+  useQuery({
+    queryKey: ["chat", "messages", channelId],
+    enabled: Boolean(channelId),
+    refetchInterval: 3000,
+    queryFn: ({ signal }) =>
+      api(`/chat/channels/${channelId}/messages`, z.array(chatMessageSchema), {
+        signal,
+      }),
+  });
+export const useColleagues = (enabled = true) =>
+  useQuery({
+    queryKey: ["chat", "colleagues"],
+    enabled,
+    staleTime: 60000,
+    queryFn: ({ signal }) =>
+      api("/chat/colleagues", z.array(colleagueItemSchema), { signal }),
   });
 export const useInsights = (enabled: boolean) =>
   useQuery({

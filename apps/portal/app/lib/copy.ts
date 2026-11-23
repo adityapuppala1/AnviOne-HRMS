@@ -48,6 +48,7 @@ export const copy = {
     recruitment: "Recruitment",
     performance: "Performance",
     helpdesk: "Helpdesk",
+    chat: "Team chat",
     engage: "Recognition",
     learning: "Learning",
     shifts: "Shifts",

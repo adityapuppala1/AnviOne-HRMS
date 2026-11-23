@@ -1720,6 +1720,78 @@ export const eventsFeedSchema = z.strictObject({
   totalEvents: z.number().int().nonnegative(),
 });
 export type EventsFeed = z.infer<typeof eventsFeedSchema>;
+
+// Internal Team Chat
+export const chatChannelTypeSchema = z.enum(["public", "department", "direct"]);
+export type ChatChannelType = z.infer<typeof chatChannelTypeSchema>;
+
+export const chatChannelSchema = z.strictObject({
+  id: z.string().uuid(),
+  name: z.string(),
+  channelType: chatChannelTypeSchema,
+  description: z.string().nullable().optional(),
+  unreadCount: z.number().int().nonnegative().default(0),
+  lastMessage: z
+    .strictObject({
+      message: z.string(),
+      senderName: z.string(),
+      createdAt: z.string(),
+    })
+    .nullable()
+    .optional(),
+  otherMember: z
+    .strictObject({
+      employeeId: z.string().uuid(),
+      name: z.string(),
+      initials: z.string(),
+      jobTitle: z.string().nullable().optional(),
+    })
+    .optional(),
+});
+export type ChatChannel = z.infer<typeof chatChannelSchema>;
+
+export const chatMessageSchema = z.strictObject({
+  id: z.string().uuid(),
+  channelId: z.string().uuid(),
+  senderId: z.string().uuid(),
+  senderName: z.string(),
+  senderInitials: z.string(),
+  senderJobTitle: z.string().nullable().optional(),
+  message: z.string(),
+  createdAt: z.string(),
+  isMine: z.boolean(),
+});
+export type ChatMessage = z.infer<typeof chatMessageSchema>;
+
+export const sendMessageInputSchema = z.strictObject({
+  message: z.string().trim().min(1).max(2000),
+});
+export type SendMessageInput = z.infer<typeof sendMessageInputSchema>;
+
+export const createDirectChannelInputSchema = z.strictObject({
+  recipientEmployeeId: z.string().uuid(),
+});
+export type CreateDirectChannelInput = z.infer<
+  typeof createDirectChannelInputSchema
+>;
+
+export const createChannelInputSchema = z.strictObject({
+  name: z.string().trim().min(2).max(50),
+  description: z.string().trim().max(200).optional(),
+  channelType: z.enum(["public", "department"]).default("public"),
+  departmentId: z.string().uuid().optional(),
+});
+export type CreateChannelInput = z.infer<typeof createChannelInputSchema>;
+
+export const colleagueItemSchema = z.strictObject({
+  id: z.string().uuid(),
+  name: z.string(),
+  jobTitle: z.string().nullable(),
+  department: z.string().nullable(),
+  initials: z.string(),
+});
+export type ColleagueItem = z.infer<typeof colleagueItemSchema>;
+
 // Company assets: HR keeps the inventory and issues items; the holder acknowledges.
 export const assetCategorySchema = z.enum([
   "laptop",

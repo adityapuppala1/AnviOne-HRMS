@@ -27,6 +27,7 @@ import {
 } from "@anvi/ui";
 import type { Calendar as CalendarData, Holiday } from "@anvi/contracts";
 import { api, useCalendar } from "../lib/api";
+import { EventsCard } from "../components/events-card";
 import { calendarCopy as text } from "../lib/copy/calendar";
 import { useWorkspace } from "./workspace";
 import { usePreferences } from "../lib/preferences";
@@ -97,6 +98,7 @@ export default function CalendarPage() {
         />
       </div>
       <WorkWeek data={data} send={send} refresh={refresh} />
+      <EventsCard me={me} />
       <section className="panel calendar-year" aria-labelledby="year">
         <div className="panel-heading">
           <div>

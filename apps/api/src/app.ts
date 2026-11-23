@@ -41,6 +41,7 @@ import { LearnController } from "./learn.controller";
 import { ShiftController } from "./shift.controller";
 import { ProfileController } from "./profile.controller";
 import { ReportController } from "./report.controller";
+import { EventsController } from "./events.controller";
 import type { Config } from "./config";
 import { RateLimits, storeUnavailableHandler } from "./rate-limit";
 
@@ -104,6 +105,7 @@ export async function createApp(
       ShiftController,
       ProfileController,
       ReportController,
+      EventsController,
     ],
     providers: [
       { provide: PlatformStore, useValue: store },

@@ -1671,6 +1671,55 @@ export const updatesSchema = z.strictObject({
   items: z.array(updateItemSchema).max(30),
 });
 export type Updates = z.infer<typeof updatesSchema>;
+
+// Events & Celebrations (Birthdays, Work Anniversaries, Holidays, and Company Events)
+export const celebrationItemSchema = z.strictObject({
+  id: z.string(),
+  kind: z.enum(["birthday", "anniversary", "holiday", "company_event"]),
+  title: z.string(),
+  personName: z.string().nullable(),
+  personInitials: z.string().nullable(),
+  department: z.string().nullable(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  dayMonth: z.string(),
+  years: z.number().int().positive().nullable(),
+  isToday: z.boolean(),
+  daysUntil: z.number().int(),
+  location: z.string().nullable(),
+  description: z.string().nullable(),
+  startTime: z.string().nullable(),
+  endTime: z.string().nullable(),
+  canManage: z.boolean(),
+});
+export type CelebrationItem = z.infer<typeof celebrationItemSchema>;
+
+export const companyEventInputSchema = z.strictObject({
+  title: z.string().trim().min(2).max(120),
+  eventType: z.enum([
+    "celebration",
+    "town_hall",
+    "cultural",
+    "training",
+    "wellness",
+    "other",
+  ]),
+  eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  startTime: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
+  endTime: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
+  location: z.string().trim().max(120).nullable().optional(),
+  description: z.string().trim().max(500).nullable().optional(),
+});
+export type CompanyEventInput = z.infer<typeof companyEventInputSchema>;
+
+export const eventsFeedSchema = z.strictObject({
+  today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  items: z.array(celebrationItemSchema),
+  totalBirthdays: z.number().int().nonnegative(),
+  totalAnniversaries: z.number().int().nonnegative(),
+  totalHolidays: z.number().int().nonnegative(),
+  totalEvents: z.number().int().nonnegative(),
+});
+export type EventsFeed = z.infer<typeof eventsFeedSchema>;
 // Company assets: HR keeps the inventory and issues items; the holder acknowledges.
 export const assetCategorySchema = z.enum([
   "laptop",

@@ -1567,11 +1567,22 @@ export class OnboardingStore {
       }
 
       // 9. Insert Employee Record
+      const rawDob = (c.draft && typeof c.draft === "object")
+        ? (c.draft as Record<string, string>).dobIfDifferent || (c.draft as Record<string, string>).dobAsPerSsc || null
+        : null;
+      let dateOfBirth: string | null = null;
+      if (rawDob) {
+        const parsedDate = new Date(rawDob);
+        if (!isNaN(parsedDate.getTime())) {
+          dateOfBirth = parsedDate.toISOString().slice(0, 10);
+        }
+      }
+
       await client.query(
         `INSERT INTO employee(
            id, tenant_id, entity_id, person_id, code, title, email,
-           joined_on, status, manager_id, department_id, location_id
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'active',$9,$10,$11)`,
+           joined_on, status, manager_id, department_id, location_id, date_of_birth
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'active',$9,$10,$11,$12)`,
         [
           employeeId,
           actor.tenantId,
@@ -1584,6 +1595,7 @@ export class OnboardingStore {
           managerId,
           departmentId,
           locationId,
+          dateOfBirth,
         ],
       );
 

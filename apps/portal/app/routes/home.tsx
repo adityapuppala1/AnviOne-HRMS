@@ -18,6 +18,7 @@ import {
 import { Aurora } from "../components/ambient";
 import { Assist, type Suggestion } from "../components/assist";
 import { TodayPanel } from "../components/today";
+import { EventsCard } from "../components/events-card";
 import { GlobeStage, type Satellite } from "../components/globe-stage";
 import { usePreferences } from "../lib/preferences";
 import { useWorkspace } from "./workspace";
@@ -165,6 +166,7 @@ function PeopleHome() {
         </div>
       </section>
       <TodayPanel me={me} waiting={waiting} />
+      <EventsCard me={me} />
       <div className="dashboard-grid">
         <section className="panel people-panel">
           <div className="panel-heading">

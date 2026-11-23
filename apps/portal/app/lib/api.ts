@@ -48,6 +48,7 @@ import {
   permissionMatrixSchema,
   orgChartNeighborhoodSchema,
   orgChartSearchSchema,
+  eventsFeedSchema,
   reportCatalogSchema,
   savedReportListSchema,
   organizationDetailSchema,
@@ -275,6 +276,14 @@ export const useUpdates = () =>
     queryKey: ["updates"],
     refetchInterval: 60000,
     queryFn: ({ signal }) => api("/updates", updatesSchema, { signal }),
+  });
+export const useEvents = (days?: number) =>
+  useQuery({
+    queryKey: ["events", days],
+    queryFn: ({ signal }) =>
+      api(days ? `/events?days=${days}` : "/events", eventsFeedSchema, {
+        signal,
+      }),
   });
 export const useInsights = (enabled: boolean) =>
   useQuery({

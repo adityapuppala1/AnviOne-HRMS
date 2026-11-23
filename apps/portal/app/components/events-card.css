@@ -1,0 +1,182 @@
+.events-panel {
+  margin-top: 24px;
+}
+.events-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.events-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink, #111827);
+}
+.events-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted, #6b7280);
+}
+.events-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0 16px;
+  border-bottom: 1px solid var(--line, rgba(0,0,0,0.06));
+}
+.events-tab {
+  border: 1px solid var(--border, #e5e7eb);
+  background: var(--surface, #ffffff);
+  color: var(--muted, #4b5563);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+.events-tab:hover {
+  background: var(--surface-subtle, #f9fafb);
+  color: var(--ink, #111827);
+}
+.events-tab.active {
+  background: var(--brand, #0052cc);
+  border-color: var(--brand, #0052cc);
+  color: #ffffff;
+}
+.events-loading {
+  padding: 32px;
+  text-align: center;
+  color: var(--muted, #6b7280);
+  font-size: 14px;
+}
+.events-empty {
+  padding: 16px 0;
+}
+.events-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+.event-card {
+  display: flex;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #e5e7eb);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.event-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+.event-card.event-today {
+  border-color: #22c55e;
+  background: color-mix(in srgb, #22c55e 6%, var(--surface, #ffffff));
+}
+.event-icon-box {
+  flex-shrink: 0;
+}
+.event-kind-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+.icon-birthday {
+  background: #fdf2f8;
+  color: #db2777;
+}
+.icon-anniversary {
+  background: #fefce8;
+  color: #ca8a04;
+}
+.icon-holiday {
+  background: #f0fdf4;
+  color: #16a34a;
+}
+.icon-company-event {
+  background: #eff6ff;
+  color: #2563eb;
+}
+.event-body {
+  flex: 1;
+  min-width: 0;
+}
+.event-heading-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.event-item-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink, #111827);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.event-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted, #6b7280);
+}
+.event-person-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.event-location-meta,
+.event-time-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.event-description {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--ink, #374151);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.event-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line, rgba(0,0,0,0.06));
+}
+.event-date-chip {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--brand, #0052cc);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.event-delete-btn {
+  background: transparent;
+  border: none;
+  color: var(--muted, #9ca3af);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+}
+.event-delete-btn:hover {
+  color: #dc2626;
+  background: #fee2e2;
+}

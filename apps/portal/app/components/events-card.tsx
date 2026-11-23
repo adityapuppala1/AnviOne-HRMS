@@ -48,12 +48,15 @@ export function EventsCard({ me, compact = false }: { me: Me; compact?: boolean 
     const form = e.currentTarget;
     const fd = new FormData(form);
 
+    const rawStart = String(fd.get("startTime") ?? "").trim();
+    const rawEnd = String(fd.get("endTime") ?? "").trim();
+
     const input: CompanyEventInput = {
       title: String(fd.get("title") ?? "").trim(),
       eventType: (String(fd.get("eventType") ?? "celebration") as CompanyEventInput["eventType"]),
       eventDate: String(fd.get("eventDate") ?? "").trim(),
-      startTime: String(fd.get("startTime") ?? "").trim() || undefined,
-      endTime: String(fd.get("endTime") ?? "").trim() || undefined,
+      startTime: rawStart ? rawStart.slice(0, 5) : undefined,
+      endTime: rawEnd ? rawEnd.slice(0, 5) : undefined,
       location: String(fd.get("location") ?? "").trim() || undefined,
       description: String(fd.get("description") ?? "").trim() || undefined,
     };

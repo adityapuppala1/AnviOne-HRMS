@@ -1704,8 +1704,8 @@ export const companyEventInputSchema = z.strictObject({
     "other",
   ]),
   eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  startTime: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
-  endTime: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
+  startTime: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).nullable().optional(),
+  endTime: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).nullable().optional(),
   location: z.string().trim().max(120).nullable().optional(),
   description: z.string().trim().max(500).nullable().optional(),
 });

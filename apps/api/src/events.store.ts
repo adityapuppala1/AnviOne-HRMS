@@ -144,11 +144,11 @@ export class EventsStore {
         name: string;
         date: string;
       }>(
-        `SELECT h.id, h.name, to_char(h.date, 'YYYY-MM-DD') AS date
-         FROM calendar_holiday h
-         WHERE h.active AND h.date >= current_date
-           AND h.date <= current_date + ($1 || ' days')::interval
-         ORDER BY h.date`,
+        `SELECT h.id, h.name, to_char(h.holiday_date, 'YYYY-MM-DD') AS date
+         FROM holiday h
+         WHERE h.active AND h.holiday_date >= current_date
+           AND h.holiday_date <= current_date + ($1 || ' days')::interval
+         ORDER BY h.holiday_date`,
         [daysWindow],
       );
 
@@ -249,6 +249,17 @@ export class EventsStore {
     const id = randomUUID();
 
     return scoped(this.platform.pool, actor, async (client) => {
+      let createdBy: string | null = null;
+      if (actor.employeeId) {
+        const check = await client.query(
+          "SELECT 1 FROM employee WHERE id = $1 AND tenant_id = $2 AND entity_id = $3",
+          [actor.employeeId, actor.tenantId, actor.entityId],
+        );
+        if (check.rowCount && check.rowCount > 0) {
+          createdBy = actor.employeeId;
+        }
+      }
+
       await client.query(
         `INSERT INTO company_event (
            id, tenant_id, entity_id, title, event_type, event_date,
@@ -265,7 +276,7 @@ export class EventsStore {
           parsed.endTime ?? null,
           parsed.location ?? null,
           parsed.description ?? null,
-          actor.employeeId,
+          createdBy,
         ],
       );
       return { id };

@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS chat_channel (
   entity_id uuid NOT NULL,
   name text NOT NULL CHECK (char_length(btrim(name)) BETWEEN 1 AND 80),
   channel_type text NOT NULL CHECK (channel_type IN ('public', 'department', 'direct')),
-  department_id uuid REFERENCES department(id) ON DELETE SET NULL,
+  department_id uuid REFERENCES org_unit(id) ON DELETE SET NULL,
   description text CHECK (description IS NULL OR char_length(btrim(description)) <= 250),
   created_by uuid REFERENCES employee(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -125,7 +125,7 @@ FROM chat_channel cc
 JOIN LATERAL (
   SELECT id FROM employee e
   WHERE e.tenant_id = cc.tenant_id AND e.entity_id = cc.entity_id AND e.status = 'active'
-  ORDER BY e.created_at ASC
+  ORDER BY e.joined_on ASC
   LIMIT 1
 ) emp ON true
 WHERE cc.name = 'general' AND cc.channel_type = 'public'

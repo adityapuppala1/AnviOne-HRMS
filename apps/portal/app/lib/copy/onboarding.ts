@@ -136,6 +136,12 @@ export const candidateDocumentsCopy = {
         "Cancelled cheque or bank passbook front copy showing account number and IFSC.",
       required: false,
     },
+    photograph: {
+      label: "Candidate Photograph",
+      description:
+        "Recent passport-size colour photograph with plain light background.",
+      required: true,
+    },
   },
   download: "Download document",
   reviewButton: "Review document",

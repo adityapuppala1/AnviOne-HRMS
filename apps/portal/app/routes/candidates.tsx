@@ -483,20 +483,40 @@ function CaseReview({
       setBusy(false);
     }
   }
+  const photoDoc = value.documents.find(
+    (d) => d.category === "photograph" && d.status !== "rejected",
+  );
   return (
     <>
-      <div className="intake-detail-header">
-        <p className="eyebrow">{text.review.eyebrow}</p>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <h2>{c.name}</h2>
-          <span style={{ fontFamily: "monospace", fontSize: "12px", fontWeight: "700", color: "#0e7090", background: "#ecfeff", border: "1px solid #a5f3fc", borderRadius: "9999px", padding: "2px 8px" }}>
-            {c.code}
-          </span>
+      <div className="intake-detail-header" style={{ display: "flex", gap: "16px", alignItems: "flex-start" }}>
+        {photoDoc ? (
+          <img
+            src={`/api/v1/candidates/${c.id}/documents/${photoDoc.id}/content?inline=true`}
+            alt={c.name}
+            style={{
+              width: "64px",
+              height: "64px",
+              borderRadius: "12px",
+              objectFit: "cover",
+              border: "2px solid var(--border)",
+              boxShadow: "0 2px 4px rgba(0,0,0,0.06)",
+              flexShrink: 0,
+            }}
+          />
+        ) : null}
+        <div>
+          <p className="eyebrow">{text.review.eyebrow}</p>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <h2>{c.name}</h2>
+            <span style={{ fontFamily: "monospace", fontSize: "12px", fontWeight: "700", color: "#0e7090", background: "#ecfeff", border: "1px solid #a5f3fc", borderRadius: "9999px", padding: "2px 8px" }}>
+              {c.code}
+            </span>
+          </div>
+          <p>{c.title}</p>
+          <StatusBadge color={stateColor(c.state)} size="sm" type="pill-color">
+            {labels[c.state]}
+          </StatusBadge>
         </div>
-        <p>{c.title}</p>
-        <StatusBadge color={stateColor(c.state)} size="sm" type="pill-color">
-          {labels[c.state]}
-        </StatusBadge>
       </div>
       <dl className="intake-facts">
         <div>

@@ -56,6 +56,12 @@ const CATEGORIES: {
     description: text.categories.bank_document.description,
     required: text.categories.bank_document.required,
   },
+  {
+    category: "photograph",
+    label: text.categories.photograph.label,
+    description: text.categories.photograph.description,
+    required: text.categories.photograph.required,
+  },
 ];
 
 function formatSize(bytes: number): string {

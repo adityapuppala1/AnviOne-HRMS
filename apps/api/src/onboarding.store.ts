@@ -1647,6 +1647,7 @@ export class OnboardingStore {
         education_certificate: "education",
         previous_employment: "employment",
         bank_document: "other",
+        photograph: "other",
       };
 
       const seenSha256 = new Set<string>();

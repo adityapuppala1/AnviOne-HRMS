@@ -83,6 +83,12 @@ const DOCUMENT_CATEGORIES: {
     description: "Cancelled cheque or bank passbook front copy showing account details and IFSC.",
     required: false,
   },
+  {
+    category: "photograph",
+    label: "Candidate Photograph (Passport Size)",
+    description: "Recent passport-size colour photograph with plain light background.",
+    required: true,
+  },
 ];
 
 function Welcome() {
@@ -766,6 +772,34 @@ function Introduction({
     [error, setError] = useState(""),
     [saved, setSaved] = useState("All changes saved"),
     [submitting, setSubmitting] = useState(false);
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const photoDoc = portal.documents.find(
+    (d) => d.category === "photograph" && d.status !== "rejected",
+  );
+
+  async function handlePhotoUpload(file: File) {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError("Photo must be 5 MB or smaller.");
+      return;
+    }
+    setPhotoUploading(true);
+    setPhotoError("");
+    const formData = new FormData();
+    formData.append("category", "photograph");
+    formData.append("title", "Candidate Photograph");
+    formData.append("file", file);
+    try {
+      await request("documents", formData, portal.csrfToken);
+      const updated = candidatePortalSchema.parse(await request("session"));
+      onSaved(updated);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : "Photo upload failed.");
+    } finally {
+      setPhotoUploading(false);
+    }
+  }
   const current = useRef(portal),
     dirty =
       JSON.stringify(draft) !== JSON.stringify(current.current.candidate.draft);
@@ -883,6 +917,21 @@ function Introduction({
             <strong className="candidate-reference-code">{c.code}</strong>
             <small>Quote this reference number in all communications with HR.</small>
           </div>
+          {photoDoc && (
+            <div style={{ display: "flex", alignItems: "center", gap: "14px", marginTop: "14px", padding: "10px", background: "var(--surface)", border: "1px solid var(--line)", borderRadius: "8px" }}>
+              <img
+                src={`/api/candidate/documents/${photoDoc.id}/content?inline=true`}
+                alt="Candidate photograph"
+                style={{ width: "64px", height: "64px", borderRadius: "8px", objectFit: "cover" }}
+              />
+              <div>
+                <strong>Candidate Photograph</strong>
+                <span style={{ display: "block", fontSize: "12px", color: "var(--muted)" }}>
+                  {photoDoc.status === "verified" ? "Verified by HR" : "Uploaded for review"}
+                </span>
+              </div>
+            </div>
+          )}
           <div style={{ marginTop: "16px", display: "grid", gap: "10px", textAlign: "left", fontSize: "13px" }}>
             <div><strong>Preferred Name:</strong> {draft.preferredName || "Not supplied"}</div>
             <div><strong>Aadhaar Full Name:</strong> {draft.fullNameAsPerAadhaar || c.name}</div>
@@ -942,6 +991,69 @@ function Introduction({
         {activeTab === "personal" && (
           <div className="candidate-form-section">
             <h3 className="candidate-section-heading">Personal & Identification Details</h3>
+
+            {/* Candidate Photograph Card */}
+            <div className="candidate-photo-section">
+              <div className="candidate-photo-avatar">
+                {photoDoc ? (
+                  <img
+                    src={`/api/candidate/documents/${photoDoc.id}/content?inline=true`}
+                    alt="Your photograph"
+                    className="candidate-photo-img"
+                  />
+                ) : (
+                  <div className="candidate-photo-placeholder">
+                    <span>📷</span>
+                  </div>
+                )}
+              </div>
+              <div className="candidate-photo-info">
+                <h4>Candidate Photograph (Passport Size) *</h4>
+                <p>
+                  Upload a clear passport-size photo (JPEG or PNG, up to 5 MB) with a plain light background.
+                </p>
+                {photoDoc ? (
+                  <div className="candidate-photo-status">
+                    <span className={`candidate-badge status-${photoDoc.status}`}>
+                      {photoDoc.status === "verified" ? "Verified" : "Photo Uploaded"}
+                    </span>
+                    {editable && (
+                      <label className="button button-secondary button-sm photo-upload-btn">
+                        {photoUploading ? "Uploading…" : "Change Photo"}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg"
+                          style={{ display: "none" }}
+                          disabled={photoUploading}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) void handlePhotoUpload(f);
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
+                ) : (
+                  <div>
+                    <label className="button button-primary button-sm photo-upload-btn">
+                      {photoUploading ? "Uploading…" : "Upload Photo"}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg"
+                        style={{ display: "none" }}
+                        disabled={photoUploading}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void handlePhotoUpload(f);
+                        }}
+                      />
+                    </label>
+                  </div>
+                )}
+                {photoError && <p className="candidate-error-text">{photoError}</p>}
+              </div>
+            </div>
+
             <div className="candidate-grid-2">
               <div className="candidate-field-group">
                 <label htmlFor="preferred-name">What should we call you? *</label>

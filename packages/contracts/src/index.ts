@@ -989,6 +989,7 @@ export const candidateDocumentCategorySchema = z.enum([
   "education_certificate",
   "previous_employment",
   "bank_document",
+  "photograph",
 ]);
 export type CandidateDocumentCategory = z.infer<
   typeof candidateDocumentCategorySchema
@@ -1063,6 +1064,7 @@ export const ALL_CANDIDATE_DOCUMENT_CATEGORIES: CandidateDocumentCategory[] = [
   "education_certificate",
   "previous_employment",
   "bank_document",
+  "photograph",
 ];
 
 export const activationReadinessSchema = z.strictObject({

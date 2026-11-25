@@ -13,7 +13,6 @@ import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
 import { IdentificationCard } from "@phosphor-icons/react/dist/csr/IdentificationCard";
 import { Lock } from "@phosphor-icons/react/dist/csr/Lock";
 import { MapPin } from "@phosphor-icons/react/dist/csr/MapPin";
-import { Phone } from "@phosphor-icons/react/dist/csr/Phone";
 import { ShieldCheck } from "@phosphor-icons/react/dist/csr/ShieldCheck";
 import { TreeStructure } from "@phosphor-icons/react/dist/csr/TreeStructure";
 import { UploadSimple } from "@phosphor-icons/react/dist/csr/UploadSimple";
@@ -32,7 +31,6 @@ import {
 import {
   useEmployee,
   useEmployeeDocuments,
-  useMyProfile,
 } from "../lib/api";
 import { useQueryClient } from "@tanstack/react-query";
 import type { DocumentCategory, EmployeeDocument } from "@anvi/contracts";
@@ -124,7 +122,6 @@ export default function MyProfile() {
   const employeeId = me.employeeId;
 
   const employeeQuery = useEmployee(employeeId);
-  const myProfileQuery = useMyProfile(Boolean(employeeId));
   const docsQuery = useEmployeeDocuments(
     employeeId,
     Boolean(employeeId && employeeQuery.data),
@@ -176,13 +173,6 @@ export default function MyProfile() {
   }).format(new Date(`${employee.joinedOn}T00:00:00Z`));
 
   const intake = employee.intake;
-  const personalProfile = myProfileQuery.data?.profile;
-  const phone =
-    personalProfile?.personalPhone ||
-    employee.intake?.personal?.phone ||
-    "Not provided";
-  const username =
-    employee.email?.split("@")[0] || employee.code.toLowerCase();
 
   const photoDoc = docsQuery.data?.items.find(
     (d) =>
@@ -233,18 +223,9 @@ export default function MyProfile() {
             )}
           </div>
 
-          {/* Beside Photo: Phone and Username, and below them Designation */}
+          {/* Beside Photo: Name (no icon, large size) and below it Designation */}
           <div className="profile-blue-details">
-            <div className="profile-blue-meta-row">
-              <span className="profile-blue-meta-item">
-                <Phone size={15} weight="fill" aria-hidden="true" />
-                <span>{phone}</span>
-              </span>
-              <span className="profile-blue-meta-item">
-                <User size={15} weight="fill" aria-hidden="true" />
-                <span>@{username}</span>
-              </span>
-            </div>
+            <h1 className="profile-blue-name">{employee.name}</h1>
             <p className="profile-blue-designation">{employee.title}</p>
           </div>
         </div>

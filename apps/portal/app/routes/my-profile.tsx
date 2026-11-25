@@ -4,6 +4,7 @@ import { Briefcase } from "@phosphor-icons/react/dist/csr/Briefcase";
 import { Buildings } from "@phosphor-icons/react/dist/csr/Buildings";
 import { CalendarBlank } from "@phosphor-icons/react/dist/csr/CalendarBlank";
 import { Camera } from "@phosphor-icons/react/dist/csr/Camera";
+import { Copy } from "@phosphor-icons/react/dist/csr/Copy";
 import { DownloadSimple } from "@phosphor-icons/react/dist/csr/DownloadSimple";
 import { EnvelopeSimple } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
 import { FileImage } from "@phosphor-icons/react/dist/csr/FileImage";
@@ -191,6 +192,60 @@ export default function MyProfile() {
 
       {/* Blue Header Section */}
       <section className="profile-blue-card" aria-label="Profile summary card">
+        <div className="profile-blue-card-art" aria-hidden="true">
+          <svg
+            viewBox="0 0 600 160"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="profile-blue-card-svg"
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <linearGradient id="waveGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="rgba(255, 255, 255, 0)" />
+                <stop offset="35%" stopColor="rgba(255, 255, 255, 0.15)" />
+                <stop offset="75%" stopColor="rgba(255, 255, 255, 0.5)" />
+                <stop offset="100%" stopColor="rgba(255, 255, 255, 0.85)" />
+              </linearGradient>
+              <linearGradient id="waveGlow" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="rgba(143, 140, 224, 0)" />
+                <stop offset="50%" stopColor="rgba(143, 140, 224, 0.3)" />
+                <stop offset="100%" stopColor="rgba(255, 255, 255, 0.5)" />
+              </linearGradient>
+              <radialGradient id="dotGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#ffffff" />
+                <stop offset="45%" stopColor="rgba(255, 255, 255, 0.75)" />
+                <stop offset="100%" stopColor="rgba(255, 255, 255, 0)" />
+              </radialGradient>
+              <radialGradient id="meshAura" cx="85%" cy="30%" r="65%">
+                <stop offset="0%" stopColor="rgba(143, 140, 224, 0.35)" />
+                <stop offset="100%" stopColor="rgba(42, 41, 112, 0)" />
+              </radialGradient>
+            </defs>
+            <rect width="600" height="160" fill="url(#meshAura)" />
+            <path
+              d="M 280 160 C 380 140, 480 80, 580 20"
+              stroke="url(#waveGlow)"
+              strokeWidth="24"
+              strokeLinecap="round"
+              opacity="0.35"
+            />
+            <path
+              d="M 260 160 C 370 145, 470 75, 580 20"
+              stroke="url(#waveGrad)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M 330 160 C 430 135, 510 80, 590 35"
+              stroke="rgba(255, 255, 255, 0.15)"
+              strokeWidth="1.5"
+            />
+            <circle cx="560" cy="30" r="14" fill="url(#dotGlow)" opacity="0.4" />
+            <circle cx="560" cy="30" r="4.5" fill="#ffffff" />
+          </svg>
+        </div>
+
         <div className="profile-blue-card-inner">
           {/* Profile Photo on Left with Upload Option */}
           <div className="profile-blue-photo-wrap">
@@ -205,22 +260,20 @@ export default function MyProfile() {
                 <span>{employee.initials}</span>
               </div>
             )}
-            {!photoDoc && (
-              <button
-                type="button"
-                className="profile-blue-upload-trigger"
-                onClick={() => {
-                  setUploadCategory("photograph");
-                  setUploadTitle("Passport Photograph");
-                  setUploadError("");
-                }}
-                aria-label="Upload profile photo"
-                title="Upload profile photo"
-              >
-                <Camera size={13} weight="bold" />
-                <span>Upload</span>
-              </button>
-            )}
+            <button
+              type="button"
+              className="profile-blue-upload-trigger"
+              onClick={() => {
+                setUploadCategory("photograph");
+                setUploadTitle("Passport Photograph");
+                setUploadError("");
+              }}
+              aria-label="Upload profile photo"
+              title="Upload profile photo"
+            >
+              <Camera size={13} weight="bold" />
+              <span>Upload</span>
+            </button>
           </div>
 
           {/* Beside Photo: Name (no icon, large size) and below it Designation */}
@@ -239,25 +292,25 @@ export default function MyProfile() {
         >
           <UTabs.List type="underline" aria-label="Profile Sections">
             <UTabs.Item id="work">
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+              <span className="profile-tab-item-content">
                 <Briefcase size={16} />
                 Work &amp; Organization
               </span>
             </UTabs.Item>
             <UTabs.Item id="personal">
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+              <span className="profile-tab-item-content">
                 <User size={16} />
                 Personal &amp; Contact
               </span>
             </UTabs.Item>
             <UTabs.Item id="education">
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+              <span className="profile-tab-item-content">
                 <GraduationCap size={16} />
                 Education &amp; Experience
               </span>
             </UTabs.Item>
             <UTabs.Item id="documents">
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+              <span className="profile-tab-item-content">
                 <FileText size={16} />
                 Documents &amp; Statutory
               </span>
@@ -289,7 +342,18 @@ export default function MyProfile() {
                   <div>
                     <dt>Employee ID</dt>
                     <dd>
-                      <span className="profile-code-badge">{employee.code}</span>
+                      <span className="profile-code-badge">
+                        <span>{employee.code}</span>
+                        <button
+                          type="button"
+                          className="profile-copy-btn"
+                          onClick={() => void navigator.clipboard.writeText(employee.code)}
+                          title="Copy employee ID"
+                          aria-label="Copy employee ID"
+                        >
+                          <Copy size={13} />
+                        </button>
+                      </span>
                     </dd>
                   </div>
                   <div>

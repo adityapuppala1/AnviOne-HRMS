@@ -25,7 +25,6 @@ import {
   ErrorState,
   Input,
   LoadingState,
-  PageHeader,
   StatusBadge,
   UTabs,
 } from "@anvi/ui";
@@ -184,11 +183,7 @@ export default function MyProfile() {
 
   return (
     <div className="page-enter profile-page">
-      <PageHeader
-        eyebrow="Identity & Records"
-        title="My Profile"
-        description="View and manage your employment records, personal details, and verified documents."
-      />
+
 
       {/* Blue Header Section */}
       <section className="profile-blue-card" aria-label="Profile summary card">

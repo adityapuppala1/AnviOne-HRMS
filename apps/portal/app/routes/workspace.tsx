@@ -35,6 +35,8 @@ import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
 import { Scroll } from "@phosphor-icons/react/dist/csr/Scroll";
 import { CalendarCheck } from "@phosphor-icons/react/dist/csr/CalendarCheck";
 import { CaretUpDown } from "@phosphor-icons/react/dist/csr/CaretUpDown";
+import { CornersOut } from "@phosphor-icons/react/dist/csr/CornersOut";
+import { House } from "@phosphor-icons/react/dist/csr/House";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { Sun } from "@phosphor-icons/react/dist/csr/Sun";
 import { Moon } from "@phosphor-icons/react/dist/csr/Moon";
@@ -559,6 +561,10 @@ function Shell({ me }: { me: Me }) {
           </span>
           <CaretUpDown size={16} />
         </Button>
+        <div className="sidebar-tagline" aria-hidden="true">
+          <span>Engineering</span>
+          <span>Your Edge™</span>
+        </div>
       </div>
     </>
   );
@@ -640,8 +646,9 @@ function Shell({ me }: { me: Me }) {
                 className="breadcrumbs"
                 title={`${copy.shell.workspace} / ${title}`}
               >
+                <House size={16} weight="regular" className="breadcrumb-home-icon" aria-hidden="true" />
                 <span>{copy.shell.workspace}</span>
-                <span>/</span>
+                <span className="breadcrumb-separator" aria-hidden="true">&gt;</span>
                 <strong>{title}</strong>
               </div>
             </div>
@@ -652,8 +659,8 @@ function Shell({ me }: { me: Me }) {
                 onPress={() => setCommand(true)}
                 aria-label={copy.shell.search}
               >
-                <MagnifyingGlass size={18} />
-                <span>{copy.shell.searchHint}</span>
+                <MagnifyingGlass size={16} />
+                <span>Search people or pages...</span>
                 <kbd>⌘ K</kbd>
               </Button>
               <UpdatesBell employeeId={me.employeeId} />
@@ -678,9 +685,17 @@ function Shell({ me }: { me: Me }) {
                   <ChatCircleDots size={20} />
                 </NavLink>
               )}
-              <span className="toolbar-divider" />
               <Button
                 variant="icon"
+                className="topbar-icon-btn"
+                aria-label={copy.shell.guide}
+                onPress={() => setHelp(true)}
+              >
+                <Question size={20} />
+              </Button>
+              <Button
+                variant="icon"
+                className="topbar-icon-btn"
                 onPress={() => update({ mode: dark ? "light" : "dark" })}
                 aria-label={dark ? "Use light theme" : "Use dark theme"}
               >
@@ -688,13 +703,34 @@ function Shell({ me }: { me: Me }) {
               </Button>
               <Button
                 variant="icon"
-                onPress={() => void logout()}
-                aria-label={copy.shell.signOut}
+                className="topbar-icon-btn"
+                onPress={() => {
+                  if (!document.fullscreenElement) {
+                    void document.documentElement.requestFullscreen();
+                  } else {
+                    void document.exitFullscreen();
+                  }
+                }}
+                aria-label="Toggle fullscreen"
               >
-                <SignOut size={20} />
+                <CornersOut size={20} />
               </Button>
+              <div className="topbar-logout-wrapper" title="Logout">
+                <Button
+                  variant="icon"
+                  className="topbar-icon-btn topbar-logout-btn"
+                  onPress={() => void logout()}
+                  aria-label="Logout"
+                >
+                  <SignOut size={20} />
+                </Button>
+                <span className="topbar-logout-tooltip" role="tooltip">
+                  Logout
+                </span>
+              </div>
               <Button
                 variant="icon"
+                className="topbar-avatar-btn"
                 onPress={() => setRoles(true)}
                 aria-label={copy.shell.yourRole}
               >

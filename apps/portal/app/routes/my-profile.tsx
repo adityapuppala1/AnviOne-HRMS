@@ -3,8 +3,7 @@ import { Bank } from "@phosphor-icons/react/dist/csr/Bank";
 import { Briefcase } from "@phosphor-icons/react/dist/csr/Briefcase";
 import { Buildings } from "@phosphor-icons/react/dist/csr/Buildings";
 import { CalendarBlank } from "@phosphor-icons/react/dist/csr/CalendarBlank";
-import { Check } from "@phosphor-icons/react/dist/csr/Check";
-import { Copy } from "@phosphor-icons/react/dist/csr/Copy";
+import { Camera } from "@phosphor-icons/react/dist/csr/Camera";
 import { DownloadSimple } from "@phosphor-icons/react/dist/csr/DownloadSimple";
 import { EnvelopeSimple } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
 import { FileImage } from "@phosphor-icons/react/dist/csr/FileImage";
@@ -12,14 +11,19 @@ import { FilePdf } from "@phosphor-icons/react/dist/csr/FilePdf";
 import { FileText } from "@phosphor-icons/react/dist/csr/FileText";
 import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
 import { IdentificationCard } from "@phosphor-icons/react/dist/csr/IdentificationCard";
+import { Lock } from "@phosphor-icons/react/dist/csr/Lock";
 import { MapPin } from "@phosphor-icons/react/dist/csr/MapPin";
+import { Phone } from "@phosphor-icons/react/dist/csr/Phone";
 import { ShieldCheck } from "@phosphor-icons/react/dist/csr/ShieldCheck";
 import { TreeStructure } from "@phosphor-icons/react/dist/csr/TreeStructure";
+import { UploadSimple } from "@phosphor-icons/react/dist/csr/UploadSimple";
 import { User } from "@phosphor-icons/react/dist/csr/User";
 import {
   Avatar,
-  EmptyBlock,
+  Button,
+  DialogPanel,
   ErrorState,
+  Input,
   LoadingState,
   PageHeader,
   StatusBadge,
@@ -28,24 +32,112 @@ import {
 import {
   useEmployee,
   useEmployeeDocuments,
+  useMyProfile,
 } from "../lib/api";
+import { useQueryClient } from "@tanstack/react-query";
+import type { DocumentCategory, EmployeeDocument } from "@anvi/contracts";
 import { useWorkspace } from "./workspace";
 import { MineView } from "./details";
 import "./details.css";
 import "./my-profile.css";
+
+interface IntakeDocSpec {
+  id: string;
+  category: DocumentCategory;
+  title: string;
+  description: string;
+  match: (d: EmployeeDocument) => boolean;
+}
+
+const INTAKE_DOC_SPECS: IntakeDocSpec[] = [
+  {
+    id: "government_id",
+    category: "government_id",
+    title: "Government ID",
+    description: "Official government-issued identity proof (Aadhaar / Passport / Voter ID).",
+    match: (d) =>
+      d.category === "government_id" ||
+      d.category === "identity" ||
+      d.title.toLowerCase().includes("government") ||
+      d.title.toLowerCase().includes("aadhaar") ||
+      d.title.toLowerCase().includes("identity"),
+  },
+  {
+    id: "proof_of_address",
+    category: "proof_of_address",
+    title: "Proof of Address",
+    description: "Recent utility bill, passport, or residence address proof.",
+    match: (d) =>
+      d.category === "proof_of_address" ||
+      d.title.toLowerCase().includes("address") ||
+      d.title.toLowerCase().includes("proof of address"),
+  },
+  {
+    id: "education_certificate",
+    category: "education_certificate",
+    title: "Education Certificate",
+    description: "Highest degree certificate, mark sheet, or academic credential.",
+    match: (d) =>
+      d.category === "education_certificate" ||
+      d.category === "education" ||
+      d.title.toLowerCase().includes("education") ||
+      d.title.toLowerCase().includes("degree") ||
+      d.title.toLowerCase().includes("certificate"),
+  },
+  {
+    id: "previous_employment",
+    category: "previous_employment",
+    title: "Previous Employment",
+    description: "Relieving letter, experience letter, or service certificate.",
+    match: (d) =>
+      d.category === "previous_employment" ||
+      d.category === "employment" ||
+      d.title.toLowerCase().includes("employment") ||
+      d.title.toLowerCase().includes("relieving") ||
+      d.title.toLowerCase().includes("experience"),
+  },
+  {
+    id: "bank_document",
+    category: "bank_document",
+    title: "Bank Document",
+    description: "Cancelled cheque, bank passbook, or payroll bank account statement.",
+    match: (d) =>
+      d.category === "bank_document" ||
+      d.title.toLowerCase().includes("bank") ||
+      d.title.toLowerCase().includes("cheque") ||
+      d.title.toLowerCase().includes("passbook"),
+  },
+  {
+    id: "photograph",
+    category: "photograph",
+    title: "Passport Photograph",
+    description: "Recent formal color passport-size photograph.",
+    match: (d) =>
+      d.category === "photograph" ||
+      d.title.toLowerCase().includes("photo") ||
+      d.title.toLowerCase().includes("photograph"),
+  },
+];
 
 export default function MyProfile() {
   const { me } = useWorkspace();
   const employeeId = me.employeeId;
 
   const employeeQuery = useEmployee(employeeId);
+  const myProfileQuery = useMyProfile(Boolean(employeeId));
   const docsQuery = useEmployeeDocuments(
     employeeId,
     Boolean(employeeId && employeeQuery.data),
   );
+  const client = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<string>("work");
-  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  // Document upload modal state
+  const [uploadCategory, setUploadCategory] = useState<DocumentCategory | null>(null);
+  const [uploadTitle, setUploadTitle] = useState<string>("");
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const [uploadError, setUploadError] = useState("");
 
   if (!employeeId) {
     return <ErrorState message="You do not have an active employee profile." />;
@@ -84,14 +176,20 @@ export default function MyProfile() {
   }).format(new Date(`${employee.joinedOn}T00:00:00Z`));
 
   const intake = employee.intake;
+  const personalProfile = myProfileQuery.data?.profile;
+  const phone =
+    personalProfile?.personalPhone ||
+    employee.intake?.personal?.phone ||
+    "Not provided";
+  const username =
+    employee.email?.split("@")[0] || employee.code.toLowerCase();
 
-  const handleCopyEmail = () => {
-    if (employee?.email) {
-      void navigator.clipboard.writeText(employee.email);
-      setCopiedEmail(true);
-      setTimeout(() => setCopiedEmail(false), 2000);
-    }
-  };
+  const photoDoc = docsQuery.data?.items.find(
+    (d) =>
+      d.category === "photograph" ||
+      d.title.toLowerCase().includes("photo") ||
+      d.title.toLowerCase().includes("photograph"),
+  );
 
   return (
     <div className="page-enter profile-page">
@@ -101,77 +199,54 @@ export default function MyProfile() {
         description="View and manage your employment records, personal details, and verified documents."
       />
 
-      {/* Top Banner + Identity Container */}
-      <section className="profile-banner-container" aria-label="Profile identity header">
-        {/* Sleek executive gradient banner */}
-        <div className="profile-banner">
-          <svg
-            className="profile-banner-pattern"
-            viewBox="0 0 340 190"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <path
-              d="M100 20C160 -10 240 10 280 70C320 130 290 200 220 220C150 240 80 180 60 120C40 60 70 30 100 20Z"
-              stroke="rgba(255, 255, 255, 0.16)"
-              strokeWidth="14"
-            />
-            <path
-              d="M170 35C220 15 280 35 305 85C330 135 290 185 240 195C190 205 130 165 110 115C90 65 130 45 170 35Z"
-              stroke="rgba(255, 255, 255, 0.12)"
-              strokeWidth="10"
-            />
-          </svg>
-        </div>
-
-        {/* Identity Bar */}
-        <div className="profile-identity-bar">
-          <div className="profile-identity-left">
-            <div className="profile-avatar-squircle" aria-hidden="true">
-              {employee.initials}
-            </div>
-            <div className="profile-identity-details">
-              <div className="profile-name-row">
-                <h1>{employee.name}</h1>
-                <span
-                  className={`profile-status-pill ${employee.status === "active" ? "" : "notice"}`}
-                >
-                  {employee.status === "active" ? "Active employee" : "On notice"}
-                </span>
+      {/* Blue Header Section */}
+      <section className="profile-blue-card" aria-label="Profile summary card">
+        <div className="profile-blue-card-inner">
+          {/* Profile Photo on Left with Upload Option */}
+          <div className="profile-blue-photo-wrap">
+            {photoDoc ? (
+              <img
+                src={`/api/v1/documents/${photoDoc.id}/content?inline=true`}
+                alt={employee.name}
+                className="profile-blue-photo"
+              />
+            ) : (
+              <div className="profile-blue-photo-placeholder" aria-label="No photo uploaded">
+                <span>{employee.initials}</span>
               </div>
-              <p className="profile-title-text">{employee.title}</p>
-              <div className="profile-meta-row">
-                <span className="profile-meta-item">
-                  <Buildings size={16} aria-hidden="true" />
-                  {employee.department}
-                </span>
-                <span className="profile-meta-item">
-                  <MapPin size={16} aria-hidden="true" />
-                  {employee.location}
-                </span>
-              </div>
-            </div>
+            )}
+            {!photoDoc && (
+              <button
+                type="button"
+                className="profile-blue-upload-trigger"
+                onClick={() => {
+                  setUploadCategory("photograph");
+                  setUploadTitle("Passport Photograph");
+                  setUploadError("");
+                }}
+                aria-label="Upload profile photo"
+                title="Upload profile photo"
+              >
+                <Camera size={13} weight="bold" />
+                <span>Upload</span>
+              </button>
+            )}
           </div>
 
-          <button
-            type="button"
-            className="profile-copy-btn"
-            onClick={handleCopyEmail}
-            aria-label="Copy work email"
-          >
-            {copiedEmail ? (
-              <>
-                <Check size={16} weight="bold" />
-                <span>Copied!</span>
-              </>
-            ) : (
-              <>
-                <Copy size={16} />
-                <span>Copy work email</span>
-              </>
-            )}
-          </button>
+          {/* Beside Photo: Phone and Username, and below them Designation */}
+          <div className="profile-blue-details">
+            <div className="profile-blue-meta-row">
+              <span className="profile-blue-meta-item">
+                <Phone size={15} weight="fill" aria-hidden="true" />
+                <span>{phone}</span>
+              </span>
+              <span className="profile-blue-meta-item">
+                <User size={15} weight="fill" aria-hidden="true" />
+                <span>@{username}</span>
+              </span>
+            </div>
+            <p className="profile-blue-designation">{employee.title}</p>
+          </div>
         </div>
       </section>
 
@@ -754,25 +829,19 @@ export default function MyProfile() {
               </section>
             )}
 
-            {/* Verified Documents List */}
+            {/* Candidate Intake Documents Section */}
             <div className="profile-section-header" style={{ marginTop: "24px", marginBottom: "16px" }}>
-              <h2>Verified Documents</h2>
-              <p>Official records verified and archived from candidate onboarding.</p>
+              <h2>Onboarding &amp; Intake Documents</h2>
+              <p>
+                Required candidate intake documents. Upload missing documents to complete your file; verified records are permanent and cannot be modified.
+              </p>
             </div>
-            {!docsQuery.data || docsQuery.data.items.length === 0 ? (
-              <div style={{ marginTop: "16px" }}>
-                <EmptyBlock
-                  icon={IdentificationCard}
-                  title="No documents on file"
-                  description="No verified onboarding documents are currently stored."
-                />
-              </div>
-            ) : (
-              <div
-                className="profile-documents-list"
-                style={{ marginTop: "16px" }}
-              >
-                {docsQuery.data.items.map((doc) => {
+
+            <div className="profile-intake-docs-list">
+              {INTAKE_DOC_SPECS.map((spec) => {
+                const doc = (docsQuery.data?.items ?? []).find(spec.match);
+
+                if (doc) {
                   const isPdf = doc.contentType === "application/pdf";
                   const formattedSize =
                     doc.sizeBytes < 1024 * 1024
@@ -793,92 +862,259 @@ export default function MyProfile() {
                           : "gray";
 
                   return (
-                    <div
-                      key={doc.id}
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "auto minmax(0, 1fr) auto",
-                        gap: "16px",
-                        alignItems: "center",
-                        padding: "14px 0",
-                        borderTop: "1px solid var(--line)",
-                      }}
-                    >
-                      <span
-                        style={{
-                          width: "48px",
-                          height: "52px",
-                          display: "grid",
-                          placeItems: "center",
-                          borderRadius: "10px",
-                          background: "var(--brand-soft)",
-                          color: "var(--brand-ink)",
-                        }}
-                      >
+                    <article key={spec.id} className="profile-doc-card doc-uploaded">
+                      <div className="profile-doc-icon-wrap" aria-hidden="true">
                         {isPdf ? (
                           <FilePdf size={24} weight="duotone" />
                         ) : (
                           <FileImage size={24} weight="duotone" />
                         )}
-                      </span>
-                      <div>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "8px",
-                          }}
-                        >
-                          <strong>{doc.title}</strong>
-                          <StatusBadge
-                            color={statusColor}
-                            size="sm"
-                            type="pill-color"
-                          >
-                            {doc.status}
+                      </div>
+                      <div className="profile-doc-info">
+                        <div className="profile-doc-title-row">
+                          <strong>{spec.title}</strong>
+                          <StatusBadge color={statusColor} size="sm" type="pill-color">
+                            {doc.status === "verified" ? "Verified" : "Pending review"}
                           </StatusBadge>
+                          <span className="profile-doc-locked-pill">
+                            <Lock size={12} weight="bold" />
+                            Locked
+                          </span>
                         </div>
-                        <p
-                          style={{
-                            margin: "4px 0 0",
-                            fontSize: "12px",
-                            color: "var(--muted)",
-                          }}
-                        >
-                          {doc.category.toUpperCase()} · {doc.fileName} ·{" "}
-                          {formattedSize} · Uploaded {uploadDate}
+                        <p className="profile-doc-meta">
+                          {doc.fileName} · {formattedSize} · Uploaded {uploadDate}
                         </p>
                         {doc.reviewNote && (
-                          <p
-                            style={{
-                              margin: "4px 0 0",
-                              fontSize: "12px",
-                              color: "var(--brand-ink)",
-                            }}
-                          >
-                            HR Note: {doc.reviewNote}
-                          </p>
+                          <p className="profile-doc-note">HR Note: {doc.reviewNote}</p>
                         )}
                       </div>
-                      <div>
+                      <div className="profile-doc-actions">
                         <a
                           href={`/api/v1/documents/${doc.id}/content`}
                           download={doc.fileName}
                           className="button button-secondary"
-                          style={{ padding: "6px 12px", fontSize: "12px" }}
+                          style={{ padding: "6px 14px", fontSize: "13px" }}
                         >
-                          <DownloadSimple size={15} />
+                          <DownloadSimple size={16} />
                           Download
                         </a>
                       </div>
-                    </div>
+                    </article>
                   );
-                })}
-              </div>
-            )}
+                }
+
+                // Empty / Not uploaded slot: allow employee to upload
+                return (
+                  <article key={spec.id} className="profile-doc-card doc-empty">
+                    <div className="profile-doc-icon-wrap empty" aria-hidden="true">
+                      <IdentificationCard size={24} weight="duotone" />
+                    </div>
+                    <div className="profile-doc-info">
+                      <div className="profile-doc-title-row">
+                        <strong>{spec.title}</strong>
+                        <span className="profile-doc-missing-pill">Not uploaded</span>
+                      </div>
+                      <p className="profile-doc-meta muted">{spec.description}</p>
+                    </div>
+                    <div className="profile-doc-actions">
+                      <Button
+                        variant="secondary"
+                        onPress={() => {
+                          setUploadCategory(spec.category);
+                          setUploadTitle(spec.title);
+                          setUploadError("");
+                        }}
+                      >
+                        <UploadSimple size={16} weight="bold" />
+                        Upload Document
+                      </Button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Additional Documents if any */}
+            {(() => {
+              const otherDocs = (docsQuery.data?.items ?? []).filter(
+                (d) => !INTAKE_DOC_SPECS.some((spec) => spec.match(d)),
+              );
+              if (otherDocs.length === 0) return null;
+              return (
+                <div style={{ marginTop: "32px" }}>
+                  <div className="profile-section-header" style={{ marginBottom: "16px" }}>
+                    <h2>Additional Documents</h2>
+                    <p>Other records filed under your employee profile.</p>
+                  </div>
+                  <div className="profile-intake-docs-list">
+                    {otherDocs.map((doc) => {
+                      const isPdf = doc.contentType === "application/pdf";
+                      const formattedSize =
+                        doc.sizeBytes < 1024 * 1024
+                          ? `${Math.max(1, Math.round(doc.sizeBytes / 1024))} KB`
+                          : `${(doc.sizeBytes / 1024 / 1024).toFixed(1)} MB`;
+                      const uploadDate = new Intl.DateTimeFormat("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      }).format(new Date(doc.uploadedAt));
+                      return (
+                        <article key={doc.id} className="profile-doc-card doc-uploaded">
+                          <div className="profile-doc-icon-wrap" aria-hidden="true">
+                            {isPdf ? (
+                              <FilePdf size={24} weight="duotone" />
+                            ) : (
+                              <FileImage size={24} weight="duotone" />
+                            )}
+                          </div>
+                          <div className="profile-doc-info">
+                            <div className="profile-doc-title-row">
+                              <strong>{doc.title}</strong>
+                              <span className="profile-doc-locked-pill">
+                                <Lock size={12} weight="bold" />
+                                Locked
+                              </span>
+                            </div>
+                            <p className="profile-doc-meta">
+                              {doc.fileName} · {formattedSize} · Uploaded {uploadDate}
+                            </p>
+                          </div>
+                          <div className="profile-doc-actions">
+                            <a
+                              href={`/api/v1/documents/${doc.id}/content`}
+                              download={doc.fileName}
+                              className="button button-secondary"
+                              style={{ padding: "6px 14px", fontSize: "13px" }}
+                            >
+                              <DownloadSimple size={16} />
+                              Download
+                            </a>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
           </UTabs.Panel>
         </UTabs>
       </section>
+
+      {/* Upload Dialog Modal */}
+      <DialogPanel
+        open={Boolean(uploadCategory)}
+        onOpenChange={(open) => {
+          if (!open && !uploadBusy) {
+            setUploadCategory(null);
+            setUploadError("");
+          }
+        }}
+        title={`Upload ${uploadTitle || "Document"}`}
+      >
+        <form
+          className="leave-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!uploadCategory) return;
+            const form = new FormData(e.currentTarget);
+            const file = form.get("file");
+            if (!(file instanceof File) || file.size === 0) {
+              setUploadError("Please choose a file to upload.");
+              return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+              setUploadError("Files must be 5 MB or smaller.");
+              return;
+            }
+            setUploadBusy(true);
+            setUploadError("");
+            try {
+              form.set("category", uploadCategory);
+              form.set("title", uploadTitle || "Employee Document");
+              const res = await fetch("/api/v1/documents", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "X-CSRF-Token": me.csrfToken },
+                body: form,
+              });
+              if (!res.ok) {
+                const problem = (await res.json().catch(() => null)) as {
+                  title?: string;
+                  message?: string;
+                } | null;
+                throw new Error(
+                  problem?.message || problem?.title || "Failed to upload document.",
+                );
+              }
+              await Promise.all([
+                client.invalidateQueries({ queryKey: ["documents"] }),
+                client.invalidateQueries({ queryKey: ["employee"] }),
+              ]);
+              setUploadCategory(null);
+            } catch (err) {
+              setUploadError(
+                err instanceof Error ? err.message : "Failed to upload document.",
+              );
+            } finally {
+              setUploadBusy(false);
+            }
+          }}
+        >
+          <p style={{ margin: "0 0 16px", fontSize: "14px", color: "var(--muted)" }}>
+            Upload your official <strong>{uploadTitle}</strong> file (.pdf, .png, .jpg up to 5 MB). Once uploaded, documents are permanently archived for HR compliance and cannot be altered.
+          </p>
+          <Input
+            label="Document Title"
+            name="title"
+            value={uploadTitle}
+            onChange={(val) => setUploadTitle(val)}
+            isRequired
+            hideRequiredIndicator
+            minLength={2}
+            maxLength={80}
+          />
+          <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", fontWeight: 500, marginTop: "12px" }}>
+            <span>Choose File</span>
+            <input
+              type="file"
+              name="file"
+              required
+              accept={
+                uploadCategory === "photograph"
+                  ? ".png,.jpg,.jpeg,image/png,image/jpeg"
+                  : ".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+              }
+              style={{
+                padding: "8px",
+                border: "1px solid var(--line)",
+                borderRadius: "8px",
+                background: "var(--surface)",
+              }}
+            />
+          </label>
+          {uploadError && (
+            <p role="alert" className="inline-error" style={{ color: "#d92d20", fontSize: "13px", marginTop: "10px" }}>
+              {uploadError}
+            </p>
+          )}
+          <div className="leave-actions" style={{ marginTop: "20px", display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+            <Button
+              variant="secondary"
+              isDisabled={uploadBusy}
+              onPress={() => {
+                setUploadCategory(null);
+                setUploadError("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" isDisabled={uploadBusy}>
+              {uploadBusy ? "Uploading..." : "Upload & Save"}
+            </Button>
+          </div>
+        </form>
+      </DialogPanel>
     </div>
   );
 }

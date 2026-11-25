@@ -19,6 +19,12 @@ export const documentsCopy = {
     education: "Education",
     employment: "Previous employment",
     other: "Other",
+    government_id: "Government ID",
+    proof_of_address: "Proof of Address",
+    education_certificate: "Education Certificate",
+    previous_employment: "Previous Employment",
+    bank_document: "Bank Document",
+    photograph: "Photograph",
   } satisfies Record<DocumentCategory, string>,
   status: {
     pending: "Awaiting HR",

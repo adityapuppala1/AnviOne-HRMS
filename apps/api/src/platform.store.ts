@@ -319,6 +319,7 @@ export class PlatformStore {
             fatherName: draft.fatherName || undefined,
             motherName: draft.motherName || undefined,
             spouseName: draft.spouseName || undefined,
+            phone: draft.mobile || draft.phone || undefined,
           };
           intake.education = {
             matric10th: draft.matric10th || undefined,

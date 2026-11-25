@@ -105,6 +105,7 @@ export const employeeIntakeProfileSchema = z.object({
       fatherName: z.string().optional(),
       motherName: z.string().optional(),
       spouseName: z.string().optional(),
+      phone: z.string().optional(),
     })
     .optional(),
   education: z
@@ -1480,6 +1481,12 @@ export const documentCategorySchema = z.enum([
   "education",
   "employment",
   "other",
+  "government_id",
+  "proof_of_address",
+  "education_certificate",
+  "previous_employment",
+  "bank_document",
+  "photograph",
 ]);
 export type DocumentCategory = z.infer<typeof documentCategorySchema>;
 export const documentStatusSchema = z.enum([

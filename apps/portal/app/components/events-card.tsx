@@ -112,10 +112,10 @@ export function EventsCard({ me, compact = false }: { me: Me; compact?: boolean 
       <div className="events-tabs" role="tablist">
         {[
           { id: "all", label: `All (${items.length})` },
-          { id: "birthday", label: `Birthdays 🎂 (${data?.totalBirthdays ?? 0})` },
-          { id: "anniversary", label: `Anniversaries 🎖️ (${data?.totalAnniversaries ?? 0})` },
-          { id: "holiday", label: `Holidays 🏖️ (${data?.totalHolidays ?? 0})` },
-          { id: "company_event", label: `Company Events ⭐ (${data?.totalEvents ?? 0})` },
+          { id: "birthday", label: `Birthdays (${data?.totalBirthdays ?? 0})` },
+          { id: "anniversary", label: `Anniversaries (${data?.totalAnniversaries ?? 0})` },
+          { id: "holiday", label: `Holidays (${data?.totalHolidays ?? 0})` },
+          { id: "company_event", label: `Company Events (${data?.totalEvents ?? 0})` },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -179,12 +179,12 @@ export function EventsCard({ me, compact = false }: { me: Me; compact?: boolean 
           />
 
           <Select label="Event Type *" name="eventType" isRequired defaultSelectedKey="celebration">
-            <Select.Item id="celebration" label="Celebration / Party 🎉" />
-            <Select.Item id="town_hall" label="Town Hall / All Hands 📢" />
-            <Select.Item id="cultural" label="Festival / Cultural Event 🏮" />
-            <Select.Item id="training" label="Workshop / Learning Session 📚" />
-            <Select.Item id="wellness" label="Health & Wellness 🧘" />
-            <Select.Item id="other" label="Other Event 🎈" />
+            <Select.Item id="celebration" label="Celebration / Party" />
+            <Select.Item id="town_hall" label="Town Hall / All Hands" />
+            <Select.Item id="cultural" label="Festival / Cultural Event" />
+            <Select.Item id="training" label="Workshop / Learning Session" />
+            <Select.Item id="wellness" label="Health & Wellness" />
+            <Select.Item id="other" label="Other Event" />
           </Select>
 
           <div className="intake-form-grid">

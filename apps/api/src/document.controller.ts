@@ -5,6 +5,7 @@ import {
   Post,
   Body,
   Param,
+  Query,
   Req,
   Res,
   UploadedFile,
@@ -102,10 +103,10 @@ export class DocumentController {
       req.requestId,
     );
   }
-  // Always an attachment: browsers never render stored bytes inline in the app origin.
   @Get("api/v1/documents/:id/content") async content(
     @Req() req: AppRequest,
     @Param("id") id: string,
+    @Query("inline") inline: string | undefined,
     @Res() res: Response,
   ) {
     const file = await this.documents.content(
@@ -114,12 +115,20 @@ export class DocumentController {
       req.requestId,
     );
     const ascii = file.fileName.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "");
+    const dispositionType = inline === "true" ? "inline" : "attachment";
+    if (inline === "true") {
+      res.setHeader(
+        "Content-Security-Policy",
+        "default-src 'self' blob: data:; frame-ancestors 'self' http://localhost:5173 http://127.0.0.1:5173",
+      );
+      res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    }
     res
       .status(200)
       .set({
         "Content-Type": file.contentType,
         "Content-Length": String(file.bytes.length),
-        "Content-Disposition": `attachment; filename="${ascii}"; filename*=UTF-8''${encodeRfc5987(file.fileName)}`,
+        "Content-Disposition": `${dispositionType}; filename="${ascii}"; filename*=UTF-8''${encodeRfc5987(file.fileName)}`,
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "no-store",
       })

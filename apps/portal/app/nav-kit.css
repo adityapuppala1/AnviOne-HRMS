@@ -23,9 +23,10 @@
 }
 
 .kit-nav .nav-link {
+  background: transparent !important;
   margin-bottom: 2px;
   border-radius: 12px;
-  color: #c3c1ec;
+  color: #ffffff;
   font-size: 13px;
   font-weight: 450;
   padding: 8px 12px;
@@ -37,7 +38,7 @@
 
 .kit-nav .nav-link:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.08) !important;
 }
 
 .kit-nav h3.sidebar-label {

@@ -143,6 +143,11 @@
   padding: 0 12px;
   margin: 0 0 10px;
 }
+.sidebar .nav-link,
+.sidebar button,
+.sidebar .button {
+  background: transparent;
+}
 .nav-link {
   display: flex;
   align-items: center;
@@ -154,6 +159,7 @@
   color: #d2d2dc;
   margin-bottom: 5px;
   position: relative;
+  background: transparent;
 }
 .nav-link:hover {
   background: #ffffff09;

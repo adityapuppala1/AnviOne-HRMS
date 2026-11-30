@@ -903,16 +903,15 @@ export default function MyProfile() {
 
                   return (
                     <article key={spec.id} className="profile-doc-card doc-uploaded">
-                      <div className="profile-doc-icon-wrap" aria-hidden="true">
-                        {isPdf ? (
-                          <FilePdf size={24} weight="duotone" />
-                        ) : (
-                          <FileImage size={24} weight="duotone" />
-                        )}
-                      </div>
-                      <div className="profile-doc-info">
-                        <div className="profile-doc-title-row">
-                          <strong>{spec.title}</strong>
+                      <div className="profile-doc-card-top">
+                        <div className="profile-doc-icon-wrap" aria-hidden="true">
+                          {isPdf ? (
+                            <FilePdf size={24} weight="duotone" />
+                          ) : (
+                            <FileImage size={24} weight="duotone" />
+                          )}
+                        </div>
+                        <div className="profile-doc-badges">
                           <StatusBadge color={statusColor} size="sm" type="pill-color">
                             {doc.status === "verified" ? "Verified" : "Pending review"}
                           </StatusBadge>
@@ -921,8 +920,14 @@ export default function MyProfile() {
                             Locked
                           </span>
                         </div>
-                        <p className="profile-doc-meta">
-                          {doc.fileName} · {formattedSize} · Uploaded {uploadDate}
+                      </div>
+                      <div className="profile-doc-info">
+                        <strong className="profile-doc-title">{spec.title}</strong>
+                        <p className="profile-doc-meta" title={doc.fileName}>
+                          {doc.fileName} · {formattedSize}
+                        </p>
+                        <p className="profile-doc-subtext">
+                          Uploaded {uploadDate}
                         </p>
                         {doc.reviewNote && (
                           <p className="profile-doc-note">HR Note: {doc.reviewNote}</p>
@@ -932,8 +937,7 @@ export default function MyProfile() {
                         <a
                           href={`/api/v1/documents/${doc.id}/content`}
                           download={doc.fileName}
-                          className="button button-secondary"
-                          style={{ padding: "6px 14px", fontSize: "13px" }}
+                          className="button button-secondary profile-doc-btn"
                         >
                           <DownloadSimple size={16} />
                           Download
@@ -946,19 +950,20 @@ export default function MyProfile() {
                 // Empty / Not uploaded slot: allow employee to upload
                 return (
                   <article key={spec.id} className="profile-doc-card doc-empty">
-                    <div className="profile-doc-icon-wrap empty" aria-hidden="true">
-                      <IdentificationCard size={24} weight="duotone" />
+                    <div className="profile-doc-card-top">
+                      <div className="profile-doc-icon-wrap empty" aria-hidden="true">
+                        <IdentificationCard size={24} weight="duotone" />
+                      </div>
+                      <span className="profile-doc-missing-pill">Not uploaded</span>
                     </div>
                     <div className="profile-doc-info">
-                      <div className="profile-doc-title-row">
-                        <strong>{spec.title}</strong>
-                        <span className="profile-doc-missing-pill">Not uploaded</span>
-                      </div>
+                      <strong className="profile-doc-title">{spec.title}</strong>
                       <p className="profile-doc-meta muted">{spec.description}</p>
                     </div>
                     <div className="profile-doc-actions">
                       <Button
                         variant="secondary"
+                        className="profile-doc-btn"
                         onPress={() => {
                           setUploadCategory(spec.category);
                           setUploadTitle(spec.title);
@@ -1000,31 +1005,33 @@ export default function MyProfile() {
                       }).format(new Date(doc.uploadedAt));
                       return (
                         <article key={doc.id} className="profile-doc-card doc-uploaded">
-                          <div className="profile-doc-icon-wrap" aria-hidden="true">
-                            {isPdf ? (
-                              <FilePdf size={24} weight="duotone" />
-                            ) : (
-                              <FileImage size={24} weight="duotone" />
-                            )}
+                          <div className="profile-doc-card-top">
+                            <div className="profile-doc-icon-wrap" aria-hidden="true">
+                              {isPdf ? (
+                                <FilePdf size={24} weight="duotone" />
+                              ) : (
+                                <FileImage size={24} weight="duotone" />
+                              )}
+                            </div>
+                            <span className="profile-doc-locked-pill">
+                              <Lock size={12} weight="bold" />
+                              Locked
+                            </span>
                           </div>
                           <div className="profile-doc-info">
-                            <div className="profile-doc-title-row">
-                              <strong>{doc.title}</strong>
-                              <span className="profile-doc-locked-pill">
-                                <Lock size={12} weight="bold" />
-                                Locked
-                              </span>
-                            </div>
-                            <p className="profile-doc-meta">
-                              {doc.fileName} · {formattedSize} · Uploaded {uploadDate}
+                            <strong className="profile-doc-title">{doc.title}</strong>
+                            <p className="profile-doc-meta" title={doc.fileName}>
+                              {doc.fileName} · {formattedSize}
+                            </p>
+                            <p className="profile-doc-subtext">
+                              Uploaded {uploadDate}
                             </p>
                           </div>
                           <div className="profile-doc-actions">
                             <a
                               href={`/api/v1/documents/${doc.id}/content`}
                               download={doc.fileName}
-                              className="button button-secondary"
-                              style={{ padding: "6px 14px", fontSize: "13px" }}
+                              className="button button-secondary profile-doc-btn"
                             >
                               <DownloadSimple size={16} />
                               Download

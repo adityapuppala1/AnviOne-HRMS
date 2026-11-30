@@ -395,39 +395,70 @@
   gap: 10px;
 }
 
-/* Intake & Compliance Documents */
+/* Intake & Compliance Documents - 3 per row grid */
 .profile-intake-docs-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .profile-doc-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 16px;
-  align-items: center;
-  padding: 16px 20px;
-  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 14px;
   border: 1px solid var(--line);
   background: var(--surface);
-  transition: border-color 0.15s ease;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 3px rgba(42, 41, 112, 0.03);
+  position: relative;
+  min-height: 200px;
+}
+
+.profile-doc-card:hover {
+  border-color: rgba(59, 58, 158, 0.4);
+  box-shadow: 0 6px 20px -2px rgba(42, 41, 112, 0.08);
+  transform: translateY(-2px);
 }
 
 .profile-doc-card.doc-empty {
   border-style: dashed;
   background: var(--surface-subtle, #fcfcfd);
+  border-color: rgba(203, 213, 225, 0.9);
+}
+
+.profile-doc-card.doc-empty:hover {
+  border-color: var(--brand);
+  background: rgba(238, 242, 255, 0.45);
+}
+
+.profile-doc-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.profile-doc-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .profile-doc-icon-wrap {
-  width: 48px;
-  height: 50px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 11px;
   background: var(--brand-soft);
   color: var(--brand-ink);
   flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(42, 41, 112, 0.05);
 }
 
 .profile-doc-icon-wrap.empty {
@@ -438,8 +469,45 @@
 .profile-doc-info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
+  flex: 1;
+}
+
+.profile-doc-title {
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.profile-doc-meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.profile-doc-meta.muted {
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.profile-doc-subtext {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.profile-doc-note {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--brand-ink);
+  background: var(--brand-soft);
+  padding: 5px 9px;
+  border-radius: 6px;
+  line-height: 1.4;
 }
 
 .profile-doc-title-row {
@@ -447,11 +515,6 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-}
-
-.profile-doc-title-row strong {
-  font-size: 14px;
-  color: var(--ink);
 }
 
 .profile-doc-locked-pill {
@@ -480,28 +543,35 @@
   border: 1px solid #fecdca;
 }
 
-.profile-doc-meta {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.profile-doc-meta.muted {
-  color: var(--muted);
-  line-height: 1.4;
-}
-
-.profile-doc-note {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: var(--brand-ink);
-}
-
 .profile-doc-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid rgba(227, 225, 239, 0.65);
+  width: 100%;
+}
+
+.profile-doc-actions .button,
+.profile-doc-actions button,
+.profile-doc-actions a,
+.profile-doc-btn {
+  width: 100% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  padding: 8px 14px !important;
+  font-size: 13px !important;
+  font-weight: 550 !important;
+  text-align: center !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 1024px) {
+  .profile-intake-docs-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 768px) {
@@ -510,14 +580,11 @@
     align-items: flex-start;
     gap: 16px;
   }
+}
 
-  .profile-doc-card {
+@media (max-width: 640px) {
+  .profile-intake-docs-list {
     grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
-  .profile-doc-actions {
-    justify-content: flex-start;
   }
 }
 

@@ -225,7 +225,7 @@ function Intake() {
                     }
                   }}
                 >
-                  <div className="candidate-card-top-row">
+                  <div className="candidate-card-top">
                     <div className="candidate-card-profile">
                       <div className="candidate-card-avatar">
                         {(c.name.trim().split(/\s+/).map((n) => n[0]).filter(Boolean).slice(0, 2).join("") || "C").toUpperCase()}
@@ -235,31 +235,31 @@ function Intake() {
                         <p className="candidate-card-position" title={c.title}>{c.title}</p>
                       </div>
                     </div>
-                    <StatusBadge color={stateColor(c.state)} size="sm" type="pill-color">
-                      {labels[c.state]}
-                    </StatusBadge>
+                    <div className="candidate-card-status">
+                      <StatusBadge color={stateColor(c.state)} size="sm" type="pill-color">
+                        {labels[c.state]}
+                      </StatusBadge>
+                    </div>
                   </div>
 
-                  <div className="candidate-card-divider" />
-
-                  <div className="candidate-card-details">
-                    <div className="candidate-card-detail-item">
+                  <div className="candidate-card-body">
+                    <div className="candidate-card-detail-row">
                       <span className="candidate-detail-label">Candidate ID</span>
                       <span className="candidate-detail-val candidate-code-val">{c.code}</span>
                     </div>
-                    <div className="candidate-card-detail-item">
+                    <div className="candidate-card-detail-row">
                       <span className="candidate-detail-label">Manager</span>
                       <span className="candidate-detail-val" title={c.manager}>{c.manager || "—"}</span>
                     </div>
-                    <div className="candidate-card-detail-item">
+                    <div className="candidate-card-detail-row">
                       <span className="candidate-detail-label">Joining Date</span>
                       <span className="candidate-detail-val">{c.joinedOn || "—"}</span>
                     </div>
-                    <div className="candidate-card-detail-item">
+                    <div className="candidate-card-detail-row">
                       <span className="candidate-detail-label">Number</span>
                       <span className="candidate-detail-val" title={c.mobile}>{c.mobile || "—"}</span>
                     </div>
-                    <div className="candidate-card-detail-item candidate-detail-item-full">
+                    <div className="candidate-card-detail-row">
                       <span className="candidate-detail-label">Email</span>
                       <span className="candidate-detail-val candidate-email-val" title={c.email}>{c.email}</span>
                     </div>

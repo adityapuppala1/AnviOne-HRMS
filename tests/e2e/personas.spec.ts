@@ -24,7 +24,7 @@ const cases: Record<
     shown: [
       "Leave",
       "Expenses",
-      "My details",
+      "My Profile",
       "Performance",
       "Helpdesk",
       "Recognition",
@@ -37,6 +37,7 @@ const cases: Record<
       "Approvals",
       "Activity log",
       "Configuration",
+      "My details",
     ],
     denied: ["/reports", "Reports are not available to your role."],
   },

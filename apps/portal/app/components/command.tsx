@@ -206,11 +206,10 @@ export function Command({
             {copy.nav.chart}
           </Button>
         )}
-        {(me.permissions.includes("profile.self") ||
-          me.permissions.includes("profile.review")) && (
-          <Button variant="ghost" onPress={() => go("/details")}>
+        {Boolean(me.employeeId) && (
+          <Button variant="ghost" onPress={() => go("/my-profile")}>
             <IdentificationCard size={18} />
-            {copy.nav.details}
+            My Profile
           </Button>
         )}
         {(me.permissions.includes("expense.self") ||

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Navigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check } from "@phosphor-icons/react/dist/csr/Check";
 import { CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
@@ -20,7 +21,6 @@ import {
   RangeInput,
   StatCard,
   StatusBadge,
-  UTabs,
   TextArea,
 } from "@anvi/ui";
 import {
@@ -92,35 +92,15 @@ const labelList = (fields: ProfileField[]) =>
 
 export default function Details() {
   const { me } = useWorkspace();
-  const canSelf = me.permissions.includes("profile.self");
   const canReview = me.permissions.includes("profile.review");
-  const [tab, setTab] = useState<"mine" | "review">(
-    canSelf ? "mine" : "review",
-  );
-  if (!canSelf && !canReview) return <ErrorState message={text.denied} />;
-  if (canSelf && canReview)
-    return (
-      <UTabs
-        selectedKey={tab}
-        onSelectionChange={(key) => setTab(String(key) as "mine" | "review")}
-      >
-        <UTabs.List
-          type="underline"
-          aria-label={text.tabs.label}
-          className="details-tabs"
-        >
-          <UTabs.Item id="mine">{text.tabs.mine}</UTabs.Item>
-          <UTabs.Item id="review">{text.tabs.review}</UTabs.Item>
-        </UTabs.List>
-        <UTabs.Panel id="mine">
-          <MineView />
-        </UTabs.Panel>
-        <UTabs.Panel id="review">
-          <ReviewView />
-        </UTabs.Panel>
-      </UTabs>
-    );
-  return canSelf ? <MineView /> : <ReviewView />;
+
+  // HR review of change requests stays reachable via /details for review workflows.
+  // The employee "My details" page is removed in favor of "My Profile".
+  if (canReview) {
+    return <ReviewView />;
+  }
+
+  return <Navigate to="/my-profile" replace />;
 }
 
 /* Shared helpers --------------------------------------------------------- */

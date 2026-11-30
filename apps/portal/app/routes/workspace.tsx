@@ -342,14 +342,6 @@ function Shell({ me }: { me: Me }) {
       visible: me.permissions.includes("directory.read"),
     },
     {
-      to: "/details",
-      label: copy.nav.details,
-      icon: IdentificationCard,
-      visible:
-        me.permissions.includes("profile.self") ||
-        me.permissions.includes("profile.review"),
-    },
-    {
       to: "/expenses",
       label: copy.nav.expenses,
       icon: Receipt,
@@ -411,7 +403,6 @@ function Shell({ me }: { me: Me }) {
         "/candidates",
         "/tasks",
         "/recruitment",
-        "/details",
       ],
     ],
     [

@@ -103,9 +103,10 @@ test("an employee asks to change a detail; HR reviews it but cannot decide their
 
     // The employee asks for a change, then withdraws and asks again.
     await role(page, "Employee");
-    await page.getByRole("link", { name: "My details", exact: true }).click();
+    await page.getByRole("link", { name: "My Profile", exact: true }).click();
+    await page.getByRole("tab", { name: /Personal/ }).click();
     await expect(
-      page.getByRole("heading", { name: "My details", level: 1 }),
+      page.getByRole("button", { name: "Request a change" }).first(),
     ).toBeVisible();
     await accessible(page);
     for (const attempt of [1, 2]) {
@@ -139,7 +140,7 @@ test("an employee asks to change a detail; HR reviews it but cannot decide their
 
     // HR sees the request without any personal value in the list.
     await role(page, "HR admin");
-    await page.getByRole("link", { name: "My details", exact: true }).click();
+    await page.goto("/details");
     await expect(
       page.getByRole("heading", { name: "Change requests", level: 1 }),
     ).toBeVisible();

@@ -198,7 +198,7 @@ function Intake() {
               items={list.data.items}
               getKey={(c) => c.id}
               views={["cards"]}
-              cardClassName="!p-0 !shadow-none !ring-0"
+              cardClassName="!p-0 !shadow-none !ring-0 !bg-transparent !border-0"
               columns={[]}
               onOpen={(c) => {
                 const next = new URLSearchParams(params);
@@ -206,34 +206,47 @@ function Intake() {
                 setParams(next);
               }}
               renderCard={(c) => (
-                <button
-                  className={`intake-row ${selected === c.id ? "selected" : ""}`}
+                <div
+                  className={`intake-candidate-card ${selected === c.id ? "is-selected" : ""}`}
                   onClick={() => {
                     const next = new URLSearchParams(params);
                     next.set("case", c.id);
                     setParams(next);
                   }}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      const next = new URLSearchParams(params);
+                      next.set("case", c.id);
+                      setParams(next);
+                    }
+                  }}
                 >
-                  <span className="intake-initial">
-                    {c.name
-                      .split(" ")
-                      .map((n) => n[0])
-                      .slice(0, 2)
-                      .join("")}
-                  </span>
-                  <span>
-                    <strong>{c.name}</strong>
-                    <small>
-                      <span className="font-mono font-semibold text-brand-600">{c.code}</span>
-                      {" · "}
-                      {c.title}
-                      {" · "}
-                      {c.mobile}
-                    </small>
-                    <span className="intake-row-state">{labels[c.state]}</span>
-                  </span>
-                  <ArrowUpRight size={18} />
-                </button>
+                  <div className="candidate-card-header">
+                    <span className="candidate-code-chip">{c.code}</span>
+                    <StatusBadge color={stateColor(c.state)} size="sm" type="pill-color">
+                      {labels[c.state]}
+                    </StatusBadge>
+                  </div>
+                  <div className="candidate-card-main">
+                    <div className="candidate-card-avatar">
+                      {c.name
+                        .split(" ")
+                        .map((n) => n[0])
+                        .slice(0, 2)
+                        .join("")}
+                    </div>
+                    <div className="candidate-card-meta">
+                      <h3 className="candidate-card-name">{c.name}</h3>
+                      <p className="candidate-card-position">{c.title}</p>
+                    </div>
+                    <div className="candidate-card-arrow" aria-hidden="true">
+                      <ArrowUpRight size={16} />
+                    </div>
+                  </div>
+                </div>
               )}
             />
           )}
@@ -488,7 +501,7 @@ function CaseReview({
   );
   return (
     <>
-      <div className="intake-detail-header" style={{ display: "flex", gap: "16px", alignItems: "flex-start" }}>
+      <div className="intake-detail-header">
         {photoDoc ? (
           <img
             src={`/api/v1/candidates/${c.id}/documents/${photoDoc.id}/content?inline=true`}
@@ -496,23 +509,24 @@ function CaseReview({
             style={{
               width: "64px",
               height: "64px",
-              borderRadius: "12px",
+              borderRadius: "14px",
               objectFit: "cover",
-              border: "2px solid var(--border)",
-              boxShadow: "0 2px 4px rgba(0,0,0,0.06)",
+              border: "2px solid var(--line)",
+              boxShadow: "0 2px 6px rgba(0,0,0,0.06)",
               flexShrink: 0,
+              marginBottom: "14px",
             }}
           />
         ) : null}
         <div>
           <p className="eyebrow">{text.review.eyebrow}</p>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <div className="intake-detail-name-row">
             <h2>{c.name}</h2>
-            <span style={{ fontFamily: "monospace", fontSize: "12px", fontWeight: "700", color: "#0e7090", background: "#ecfeff", border: "1px solid #a5f3fc", borderRadius: "9999px", padding: "2px 8px" }}>
+            <span className="intake-detail-code-badge">
               {c.code}
             </span>
           </div>
-          <p>{c.title}</p>
+          <p className="intake-detail-title">{c.title}</p>
           <StatusBadge color={stateColor(c.state)} size="sm" type="pill-color">
             {labels[c.state]}
           </StatusBadge>
@@ -521,7 +535,7 @@ function CaseReview({
       <dl className="intake-facts">
         <div>
           <dt>Candidate Ref</dt>
-          <dd style={{ fontFamily: "monospace", fontWeight: "700", color: "#0e7090" }}>{c.code}</dd>
+          <dd className="candidate-ref-val">{c.code}</dd>
         </div>
         <div>
           <dt>{text.review.nominatedAddress}</dt>

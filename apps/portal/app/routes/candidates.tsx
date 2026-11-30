@@ -4,7 +4,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserPlus } from "@phosphor-icons/react/dist/csr/UserPlus";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { ArrowUpRight } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
-import { PaperPlaneTilt } from "@phosphor-icons/react/dist/csr/PaperPlaneTilt";
 import { ShieldCheck } from "@phosphor-icons/react/dist/csr/ShieldCheck";
 import {
   Button,
@@ -198,6 +197,8 @@ function Intake() {
               items={list.data.items}
               getKey={(c) => c.id}
               views={["cards"]}
+              defaultPageSize={12}
+              pageSizes={[12, 24, 48]}
               cardClassName="!p-0 !shadow-none !ring-0 !bg-transparent !border-0"
               columns={[]}
               onOpen={(c) => {
@@ -239,8 +240,8 @@ function Intake() {
                         .join("")}
                     </div>
                     <div className="candidate-card-meta">
-                      <h3 className="candidate-card-name">{c.name}</h3>
-                      <p className="candidate-card-position">{c.title}</p>
+                      <h3 className="candidate-card-name" title={c.name}>{c.name}</h3>
+                      <p className="candidate-card-position" title={c.title}>{c.title}</p>
                     </div>
                     <div className="candidate-card-arrow" aria-hidden="true">
                       <ArrowUpRight size={16} />
@@ -251,14 +252,21 @@ function Intake() {
             />
           )}
         </section>
-        <section className="panel intake-detail">
-          {!selected ? (
-            <div className="state-card">
-              <PaperPlaneTilt size={36} />
-              <h2>{text.noSelectionTitle}</h2>
-              <p>{text.noSelectionBody}</p>
-            </div>
-          ) : detail.error ? (
+      </div>
+      {selected && (
+        <DialogPanel
+          open={Boolean(selected)}
+          onOpenChange={(open) => {
+            if (!open) {
+              const next = new URLSearchParams(params);
+              next.delete("case");
+              setParams(next);
+            }
+          }}
+          title={detail.data?.candidate ? detail.data.candidate.name : text.ledgerTitle}
+          className="candidate-detail-modal"
+        >
+          {detail.error ? (
             <ErrorState
               message={detail.error.message}
               onRetry={() => void detail.refetch()}
@@ -266,15 +274,17 @@ function Intake() {
           ) : !detail.data ? (
             <LoadingState />
           ) : (
-            <CaseReview
-              key={selected}
-              value={detail.data}
-              onSaved={() => void refresh()}
-              onError={setError}
-            />
+            <div className="candidate-modal-body">
+              <CaseReview
+                key={selected}
+                value={detail.data}
+                onSaved={() => void refresh()}
+                onError={setError}
+              />
+            </div>
           )}
-        </section>
-      </div>
+        </DialogPanel>
+      )}
       {creating && (
         <CreateIntake
           onClose={() => setCreating(false)}

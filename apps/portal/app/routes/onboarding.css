@@ -14,22 +14,53 @@
   flex-shrink: 0;
 }
 .intake-layout {
-  display: grid;
-  grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.4fr);
-  gap: 24px;
-  align-items: start;
+  display: block;
+  width: 100%;
 }
-.intake-ledger,
-.intake-detail {
+.intake-ledger {
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
   overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 1px 3px rgba(42, 41, 112, 0.03);
 }
 .intake-ledger .cv-enter {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
-  padding: 0 18px 18px !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+  padding: 0 24px 24px !important;
   list-style: none !important;
+}
+
+@media (max-width: 1280px) {
+  .intake-ledger .cv-enter {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 960px) {
+  .intake-ledger .cv-enter {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 580px) {
+  .intake-ledger .cv-enter {
+    grid-template-columns: 1fr !important;
+    padding: 0 16px 16px !important;
+  }
+}
+
+.intake-search {
+  display: block;
+  padding: 0 24px 20px;
+}
+.intake-ledger .cv-pagination {
+  padding: 16px 24px 20px !important;
+  border-top: 1px solid var(--line);
 }
 .intake-candidate-card {
   display: flex;
@@ -141,9 +172,59 @@
   color: #6366f1;
   opacity: 1;
 }
-.intake-search {
-  display: block;
-  padding: 0 18px 16px;
+.candidate-detail-modal {
+  max-width: 860px !important;
+  width: 92vw !important;
+  max-height: 90vh !important;
+  padding: 0 !important;
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.25) !important;
+}
+.candidate-detail-modal .dialog {
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow-y: auto !important;
+  max-height: 90vh !important;
+  position: relative !important;
+}
+.candidate-detail-modal .dialog-heading {
+  position: absolute !important;
+  top: 18px !important;
+  right: 18px !important;
+  margin: 0 !important;
+  z-index: 30 !important;
+  background: transparent !important;
+}
+.candidate-detail-modal .dialog-heading h2 {
+  display: none !important;
+}
+.candidate-detail-modal .dialog-heading button {
+  background: rgba(255, 255, 255, 0.85) !important;
+  backdrop-filter: blur(8px) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 10px !important;
+  width: 34px !important;
+  height: 34px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  color: var(--ink) !important;
+  transition: all 0.15s ease !important;
+}
+.candidate-detail-modal .dialog-heading button:hover {
+  background: var(--surface-subtle) !important;
+  border-color: var(--line) !important;
+  color: #ef4444 !important;
+}
+.candidate-modal-body {
+  width: 100%;
 }
 .intake-detail {
   background: var(--surface);

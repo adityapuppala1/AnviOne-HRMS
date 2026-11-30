@@ -171,6 +171,8 @@ export function CollectionView<T extends object>({
   onClearFilters,
   note,
   toolbar,
+  defaultPageSize,
+  pageSizes: customPageSizes,
 }: {
   // Remembers the chosen view for this screen (localStorage, per browser).
   id: string;
@@ -206,6 +208,8 @@ export function CollectionView<T extends object>({
   // Honest note, such as "Showing the first 100; the API does not return more."
   note?: string;
   toolbar?: ReactNode;
+  defaultPageSize?: number;
+  pageSizes?: number[];
 }) {
   const narrow = useNarrow();
   const [stored, setStored] = useState<CollectionViewMode>(defaultView);
@@ -223,7 +227,8 @@ export function CollectionView<T extends object>({
   }
   const [sort, setSort] = useState<SortDescriptor>();
   const [pageState, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(PAGE_SIZES[0]!);
+  const availablePageSizes = customPageSizes ?? (defaultPageSize ? Array.from(new Set([defaultPageSize, 24, 48])) : PAGE_SIZES);
+  const [pageSize, setPageSize] = useState(defaultPageSize ?? availablePageSizes[0]!);
   const [innerKey, setInnerKey] = useState<string | null>(null);
   useEffect(() => {
     if (!urlState) return;
@@ -445,7 +450,7 @@ export function CollectionView<T extends object>({
         </TableCard.Root>
       )}
       {!loading && total > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 cv-pagination">
           {pages > 1 ? (
             <PaginationPageDefault
               rounded
@@ -457,7 +462,7 @@ export function CollectionView<T extends object>({
           ) : (
             <span />
           )}
-          {!server && total > PAGE_SIZES[0]! && (
+          {!server && total > availablePageSizes[0]! && (
             <Select
               aria-label="Rows per page"
               selectedKey={String(pageSize)}
@@ -467,7 +472,7 @@ export function CollectionView<T extends object>({
               }}
               className="w-44"
             >
-              {PAGE_SIZES.map((n) => (
+              {availablePageSizes.map((n) => (
                 <Select.Item key={n} id={String(n)} label={`${n} per page`} />
               ))}
             </Select>

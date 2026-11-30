@@ -1277,7 +1277,7 @@ function ClaimForm({
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(today);
   const trip = kind !== "expense";
-  const min = addDays(today, -90);
+  const min = addDays(today, -30);
   const max = kind === "advance" ? addDays(today, 90) : today;
   const choices = categories.filter((c) => c.active);
   const category = choices.find((c) => c.id === categoryId) ?? null;
@@ -1301,6 +1301,10 @@ function ClaimForm({
     event.preventDefault();
     if (minor === null || amountBad) {
       setError(text.claim.amountBad);
+      return;
+    }
+    if (date < min || date > max) {
+      setError(trip ? text.claim.dateHintTrip : text.claim.dateHint);
       return;
     }
     if (overLimit && category?.perClaimLimitMinor != null) {

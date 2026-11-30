@@ -232,11 +232,11 @@
 .profile-card {
   padding: 26px 28px;
   border-radius: 18px;
-  background: transparent;
+  background: radial-gradient(circle at 100% 0%, rgba(233, 232, 248, 0.45) 0%, transparent 45%), #ffffff;
   border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  box-shadow: 0 1px 3px rgba(42, 41, 112, 0.03);
+  box-shadow: 0 1px 3px rgba(42, 41, 112, 0.03), 0 6px 18px -4px rgba(42, 41, 112, 0.05);
   transition: box-shadow 0.18s ease;
 }
 
@@ -316,9 +316,9 @@
 .profile-manager-card {
   padding: 26px 28px;
   border-radius: 18px;
-  background: transparent;
+  background: radial-gradient(circle at 100% 0%, rgba(233, 232, 248, 0.45) 0%, transparent 45%), #ffffff;
   border: 1px solid var(--line);
-  box-shadow: 0 1px 3px rgba(42, 41, 112, 0.03);
+  box-shadow: 0 1px 3px rgba(42, 41, 112, 0.03), 0 6px 18px -4px rgba(42, 41, 112, 0.05);
 }
 
 .profile-manager-box {
@@ -328,7 +328,7 @@
   padding: 16px 22px;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: transparent;
+  background: #ffffff;
   box-shadow: 0 1px 3px rgba(42, 41, 112, 0.04);
   max-width: 580px;
 }
@@ -385,9 +385,9 @@
 
 .profile-page .details-card {
   border-radius: 16px;
-  background: transparent;
+  background: radial-gradient(circle at 100% 0%, rgba(233, 232, 248, 0.45) 0%, transparent 45%), #ffffff;
   border: 1px solid var(--line);
-  box-shadow: 0 1px 3px rgba(42, 41, 112, 0.03);
+  box-shadow: 0 1px 3px rgba(42, 41, 112, 0.03), 0 6px 18px -4px rgba(42, 41, 112, 0.05);
 }
 
 .profile-documents-list {
@@ -410,7 +410,7 @@
   padding: 16px 20px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: transparent;
+  background: var(--surface);
   transition: border-color 0.15s ease;
 }
 

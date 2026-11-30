@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { Check } from "@phosphor-icons/react/dist/csr/Check";
@@ -559,8 +559,15 @@ function DayDetail({
   today: string;
   onCorrect: () => void;
 }) {
+  const thirtyDaysAgo = useMemo(() => {
+    const base = today ? new Date(`${today}T00:00:00Z`) : new Date();
+    base.setUTCDate(base.getUTCDate() - 30);
+    return base.toISOString().slice(0, 10);
+  }, [today]);
+
   const correctable =
     day.date < today &&
+    day.date >= thirtyDaysAgo &&
     !day.correctionPending &&
     day.status !== "leave" &&
     day.status !== "holiday" &&
@@ -846,11 +853,20 @@ function TeamToday({
   if (!query.data) return <LoadingState />;
   const { people, pending, decided, date, today } = query.data;
 
+  const thirtyDaysAgo = useMemo(() => {
+    const base = today ? new Date(`${today}T00:00:00Z`) : new Date();
+    base.setUTCDate(base.getUTCDate() - 30);
+    return base.toISOString().slice(0, 10);
+  }, [today]);
+
   function stepDate(delta: number) {
     const base = query.data?.date ?? new Date().toISOString().slice(0, 10);
     const d = new Date(`${base}T00:00:00Z`);
     d.setUTCDate(d.getUTCDate() + delta);
-    onSelectDate(d.toISOString().slice(0, 10));
+    const nextDate = d.toISOString().slice(0, 10);
+    if (thirtyDaysAgo && nextDate < thirtyDaysAgo) return;
+    if (today && nextDate > today) return;
+    onSelectDate(nextDate);
   }
 
   const departments = Array.from(
@@ -920,6 +936,7 @@ function TeamToday({
           <div className="nav-group">
             <Button
               variant="secondary"
+              isDisabled={Boolean(thirtyDaysAgo && date <= thirtyDaysAgo)}
               onPress={() => stepDate(-1)}
               aria-label="Previous day"
             >
@@ -928,8 +945,14 @@ function TeamToday({
             <input
               type="date"
               value={date}
+              min={thirtyDaysAgo}
               max={today}
-              onChange={(e) => onSelectDate(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (thirtyDaysAgo && val < thirtyDaysAgo) return;
+                if (today && val > today) return;
+                onSelectDate(val);
+              }}
               className="text-sm"
               style={{
                 padding: "6px 10px",

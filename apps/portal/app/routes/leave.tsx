@@ -910,6 +910,11 @@ function RequestDialog({
   const [end, setEnd] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const thirtyDaysAgo = useMemo(() => {
+    const base = today ? new Date(`${today}T00:00:00Z`) : new Date();
+    base.setUTCDate(base.getUTCDate() - 30);
+    return base.toISOString().slice(0, 10);
+  }, [today]);
   const days = useMemo(
     () => workingDays(start, end, calendar),
     [start, end, calendar],
@@ -923,6 +928,10 @@ function RequestDialog({
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (start && start < thirtyDaysAgo) {
+      setError(text.request.windowError);
+      return;
+    }
     const reason = String(new FormData(event.currentTarget).get("reason"));
     setBusy(true);
     setError("");
@@ -982,6 +991,7 @@ function RequestDialog({
             name="start"
             label={text.request.firstDay}
             isRequired
+            min={thirtyDaysAgo}
             value={start}
             onChange={(value) => {
               setStart(value);
@@ -993,7 +1003,7 @@ function RequestDialog({
             name="end"
             label={text.request.lastDay}
             isRequired
-            min={start || today}
+            min={start || thirtyDaysAgo}
             value={end}
             onChange={setEnd}
           />

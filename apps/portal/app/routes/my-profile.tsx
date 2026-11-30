@@ -768,7 +768,7 @@ export default function MyProfile() {
                     padding: "18px",
                     borderRadius: "12px",
                     border: "1px solid var(--line)",
-                    background: "transparent",
+                    background: "var(--surface)",
                   }}
                 >
                   <h3
@@ -822,7 +822,7 @@ export default function MyProfile() {
                     padding: "18px",
                     borderRadius: "12px",
                     border: "1px solid var(--line)",
-                    background: "transparent",
+                    background: "var(--surface)",
                   }}
                 >
                   <h3

@@ -23,6 +23,7 @@ import {
   Modal,
   NoteDialog,
   StatusPill,
+  addDays,
   dateOnly,
   offerColor,
   todayIso,
@@ -426,6 +427,8 @@ function AcceptDialog({
           type="date"
           label={copy.accept.date}
           value={date}
+          min={addDays(todayIso(), -30)}
+          max={todayIso()}
           onChange={setDate}
           isRequired
         />
@@ -482,6 +485,8 @@ function DeclineDialog({
           type="date"
           label={copy.decline.date}
           value={date}
+          min={addDays(todayIso(), -30)}
+          max={todayIso()}
           onChange={setDate}
           isRequired
         />

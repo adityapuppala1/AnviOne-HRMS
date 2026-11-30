@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { Cake } from "@phosphor-icons/react/dist/csr/Cake";
@@ -15,6 +15,7 @@ import {
   DialogPanel,
   EmptyBlock,
   Input,
+  RangeInput,
   Select,
   StatusBadge,
   TextArea,
@@ -32,6 +33,11 @@ export function EventsCard({ me, compact = false }: { me: Me; compact?: boolean 
   const [addingEvent, setAddingEvent] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const thirtyDaysAgo = useMemo(() => {
+    const base = new Date();
+    base.setUTCDate(base.getUTCDate() - 30);
+    return base.toISOString().slice(0, 10);
+  }, []);
 
   const canManage = me.permissions.includes("organization.write");
   const items = data?.items ?? [];
@@ -60,6 +66,12 @@ export function EventsCard({ me, compact = false }: { me: Me; compact?: boolean 
       location: String(fd.get("location") ?? "").trim() || undefined,
       description: String(fd.get("description") ?? "").trim() || undefined,
     };
+
+    if (input.eventDate && input.eventDate < thirtyDaysAgo) {
+      setError("Event date must be within the last 30 days or in the future.");
+      setSaving(false);
+      return;
+    }
 
     try {
       await api("/events", z.strictObject({ id: z.string() }), {
@@ -188,12 +200,13 @@ export function EventsCard({ me, compact = false }: { me: Me; compact?: boolean 
           </Select>
 
           <div className="intake-form-grid">
-            <Input
+            <RangeInput
               label="Event Date *"
               name="eventDate"
               type="date"
               isRequired
               hideRequiredIndicator
+              min={thirtyDaysAgo}
             />
             <Input label="Start Time (optional)" name="startTime" type="time" />
           </div>

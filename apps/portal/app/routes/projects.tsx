@@ -2006,7 +2006,7 @@ function LogDialog({
               type="date"
               isRequired
               value={date}
-              min={addDays(today, -60)}
+              min={addDays(today, -30)}
               max={today}
               onChange={(value: string) => setDate(value)}
             />

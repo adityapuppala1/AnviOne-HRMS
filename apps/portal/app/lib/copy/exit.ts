@@ -178,7 +178,7 @@ export const exitCopy = {
     reason: "Reason",
     reasonHint: "3 to 500 characters.",
     notice: "Notice given on",
-    noticeHint: "Today or a day within the last 90 days.",
+    noticeHint: "Today or a day within the last 30 days.",
     needPerson: "Pick an employee first.",
     submit: "Start exit",
     saving: "Starting…",

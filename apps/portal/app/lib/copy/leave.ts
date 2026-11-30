@@ -139,6 +139,7 @@ export const leaveCopy = {
     optionLeft: (available: number) => ` (${days(available)} left)`,
     firstDay: "First day",
     lastDay: "Last day",
+    windowError: "Leave must start within the last 30 days or the next year.",
     reasonLabel: "Reason",
     hint: "Your approver sees this. Keep medical details private.",
     cancel: "Cancel",

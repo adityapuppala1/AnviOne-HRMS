@@ -1127,7 +1127,7 @@ function StartDialog({
               isRequired
               hideRequiredIndicator
               defaultValue={today}
-              min={addDays(today, -90)}
+              min={addDays(today, -30)}
               max={today}
             />
           </>

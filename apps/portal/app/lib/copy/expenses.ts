@@ -112,8 +112,8 @@ export const expensesCopy = {
     amountBad:
       "Enter an amount in rupees with at most 2 decimals, more than zero and up to 1,00,00,000.",
     date: "Expense date",
-    dateHint: "Today or within the last 90 days.",
-    dateHintTrip: "The trip date, up to 90 days before or after today.",
+    dateHint: "Today or within the last 30 days.",
+    dateHintTrip: "The trip date, up to 30 days before or 90 days after today.",
     description: "Description",
     descriptionHint: "Optional. Up to 1,000 characters.",
     receipt: "Receipt reference",

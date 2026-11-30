@@ -292,6 +292,7 @@ export function OpenShiftsTab({ decide }: { decide: boolean }) {
               type="date"
               label={copy.fromDate}
               value={fromDate}
+              min={addDays(todayIso(), -30)}
               onChange={(value) => {
                 setFromDate(value);
                 setPage(1);

@@ -244,7 +244,7 @@ export const projectsCopy = {
     taskNone: "No specific task",
     taskHint: "Optional.",
     date: "Work date",
-    dateHint: "Today or within the last 60 days.",
+    dateHint: "Today or within the last 30 days.",
     duration: "Duration",
     durationHint: "In steps of 15 minutes, up to 12 hours.",
     note: "Note",

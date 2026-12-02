@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight";
 import { ArrowUpRight } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
-import { CalendarStar } from "@phosphor-icons/react/dist/csr/CalendarStar";
-import { Fingerprint } from "@phosphor-icons/react/dist/csr/Fingerprint";
+import { CalendarCheck } from "@phosphor-icons/react/dist/csr/CalendarCheck";
+import { Gift } from "@phosphor-icons/react/dist/csr/Gift";
 import { Airplane } from "@phosphor-icons/react/dist/csr/Airplane";
 import { SealCheck } from "@phosphor-icons/react/dist/csr/SealCheck";
-import { Scroll } from "@phosphor-icons/react/dist/csr/Scroll";
+import { ShieldCheck } from "@phosphor-icons/react/dist/csr/ShieldCheck";
 import { Laptop } from "@phosphor-icons/react/dist/csr/Laptop";
 import { Button, NumberTicker } from "@anvi/ui";
 import type { Me } from "@anvi/contracts";
@@ -113,8 +114,11 @@ function AttendanceCard({ me }: { me: Me }) {
   const finished = Boolean(record?.checkOut);
   return (
     <div className="today-card today-attendance" data-spot>
+      <AttendanceArt />
       <span className="today-label">
-        <Fingerprint size={18} weight="duotone" aria-hidden="true" />
+        <span className="today-label-icon" aria-hidden="true">
+          <CalendarCheck size={16} weight="duotone" />
+        </span>
         {text.attendance.label}
       </span>
       <strong className="today-headline">{headline}</strong>
@@ -126,16 +130,21 @@ function AttendanceCard({ me }: { me: Me }) {
       )}
       <div className="today-actions">
         {!offDay && !finished && (
-          <Button isDisabled={busy} onPress={() => void punch()}>
+          <Button
+            className="today-primary-btn"
+            isDisabled={busy}
+            onPress={() => void punch()}
+          >
             {busy
               ? text.attendance.saving
               : record
                 ? text.attendance.checkOut
                 : text.attendance.checkIn}
+            {!busy && <ArrowRight size={15} weight="bold" aria-hidden="true" />}
           </Button>
         )}
         <Link className="text-link" to="/attendance">
-          {text.attendance.open} <ArrowUpRight size={15} />
+          {text.attendance.open} <ArrowUpRight size={15} aria-hidden="true" />
         </Link>
       </div>
     </div>
@@ -152,9 +161,11 @@ function LeaveCard() {
   const available = limited.reduce((sum, b) => sum + (b.available ?? 0), 0);
   const pending = data.requests.filter((r) => r.state === "pending").length;
   return (
-    <div className="today-card" data-spot>
+    <div className="today-card today-leave" data-spot>
       <span className="today-label">
-        <Airplane size={18} weight="duotone" aria-hidden="true" />
+        <span className="today-label-icon" aria-hidden="true">
+          <Airplane size={16} weight="duotone" />
+        </span>
         {text.leave.label}
       </span>
       {limited.length ? (
@@ -165,7 +176,7 @@ function LeaveCard() {
               value={Math.round(available * 10) / 10}
               disabled={reduceMotion}
             />
-            <span>{text.leave.available}</span>
+            <span className="today-figure-unit">{text.leave.available}</span>
           </p>
           <ul className="today-bars">
             {limited.slice(0, 3).map((b) => (
@@ -190,7 +201,7 @@ function LeaveCard() {
       )}
       <div className="today-actions">
         <Link className="text-link" to="/leave">
-          {text.leave.request} <ArrowUpRight size={15} />
+          {text.leave.request} <ArrowUpRight size={15} aria-hidden="true" />
         </Link>
       </div>
     </div>
@@ -201,9 +212,12 @@ function HolidayCard() {
   const { data } = useCalendar(null);
   if (!data) return <div className="today-card today-skeleton" aria-hidden />;
   return (
-    <div className="today-card" data-spot>
+    <div className="today-card today-holiday" data-spot>
+      <HolidayArt />
       <span className="today-label">
-        <CalendarStar size={18} weight="duotone" aria-hidden="true" />
+        <span className="today-label-icon" aria-hidden="true">
+          <Gift size={16} weight="duotone" />
+        </span>
         {text.holiday.label}
       </span>
       {data.next ? (
@@ -217,11 +231,11 @@ function HolidayCard() {
           </p>
         </>
       ) : (
-        <p>{text.holiday.none}</p>
+        <strong className="today-headline">{text.holiday.none}</strong>
       )}
       <div className="today-actions">
-        <Link className="text-link" to="/calendar">
-          {text.holiday.open} <ArrowUpRight size={15} />
+        <Link className="today-pill-link" to="/calendar">
+          {text.holiday.open} <ArrowUpRight size={15} aria-hidden="true" />
         </Link>
       </div>
     </div>
@@ -236,7 +250,9 @@ function EquipmentCard() {
   return (
     <div className="today-card today-urgent" data-spot>
       <span className="today-label">
-        <Laptop size={18} weight="duotone" aria-hidden="true" />
+        <span className="today-label-icon" aria-hidden="true">
+          <Laptop size={16} weight="duotone" />
+        </span>
         {text.equipment.label}
       </span>
       <strong className="today-headline">
@@ -244,8 +260,8 @@ function EquipmentCard() {
       </strong>
       <p>{text.equipment.hint}</p>
       <div className="today-actions">
-        <Link className="text-link" to="/assets">
-          {text.equipment.open} <ArrowUpRight size={15} />
+        <Link className="today-pill-link" to="/assets">
+          {text.equipment.open} <ArrowUpRight size={15} aria-hidden="true" />
         </Link>
       </div>
     </div>
@@ -257,11 +273,14 @@ function PolicyCard() {
   if (!data) return <div className="today-card today-skeleton" aria-hidden />;
   return (
     <div
-      className={`today-card ${data.outstanding ? "today-urgent" : ""}`}
+      className={`today-card today-policies ${data.outstanding ? "today-urgent" : ""}`}
       data-spot
     >
+      <PoliciesArt />
       <span className="today-label">
-        <Scroll size={18} weight="duotone" aria-hidden="true" />
+        <span className="today-label-icon" aria-hidden="true">
+          <ShieldCheck size={16} weight="duotone" />
+        </span>
         {text.policies.label}
       </span>
       {data.outstanding > 0 ? (
@@ -272,11 +291,11 @@ function PolicyCard() {
           <p>{text.policies.hint}</p>
         </>
       ) : (
-        <p>{text.policies.upToDate}</p>
+        <strong className="today-headline">{text.policies.upToDate}</strong>
       )}
       <div className="today-actions">
-        <Link className="text-link" to="/policies">
-          {text.policies.open} <ArrowUpRight size={15} />
+        <Link className="today-pill-link" to="/policies">
+          {text.policies.open} <ArrowUpRight size={15} aria-hidden="true" />
         </Link>
       </div>
     </div>
@@ -287,7 +306,9 @@ function DecisionsCard({ waiting }: { waiting: number }) {
   return (
     <div className={`today-card ${waiting ? "today-urgent" : ""}`} data-spot>
       <span className="today-label">
-        <SealCheck size={18} weight="duotone" aria-hidden="true" />
+        <span className="today-label-icon" aria-hidden="true">
+          <SealCheck size={16} weight="duotone" />
+        </span>
         {text.decisions.label}
       </span>
       {waiting > 0 ? (
@@ -298,13 +319,159 @@ function DecisionsCard({ waiting }: { waiting: number }) {
           <p>{text.decisions.hint}</p>
         </>
       ) : (
-        <p>{text.decisions.none}</p>
+        <strong className="today-headline">{text.decisions.none}</strong>
       )}
       <div className="today-actions">
-        <Link className="text-link" to="/approvals">
-          {text.decisions.open} <ArrowUpRight size={15} />
+        <Link className="today-pill-link" to="/approvals">
+          {text.decisions.open} <ArrowUpRight size={15} aria-hidden="true" />
         </Link>
       </div>
     </div>
+  );
+}
+
+function AttendanceArt() {
+  return (
+    <svg
+      className="today-card-art"
+      viewBox="0 0 88 88"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle
+        cx="42"
+        cy="40"
+        r="24"
+        fill="currentColor"
+        fillOpacity="0.1"
+        stroke="currentColor"
+        strokeOpacity="0.24"
+        strokeWidth="2.5"
+      />
+      <path
+        d="M42 26v14l9 5"
+        stroke="currentColor"
+        strokeOpacity="0.42"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <rect
+        x="48"
+        y="48"
+        width="30"
+        height="26"
+        rx="6"
+        fill="var(--surface)"
+        stroke="currentColor"
+        strokeOpacity="0.28"
+        strokeWidth="2"
+      />
+      <rect
+        x="48"
+        y="48"
+        width="30"
+        height="8"
+        rx="4"
+        fill="currentColor"
+        fillOpacity="0.28"
+      />
+      <circle cx="57" cy="63" r="2" fill="currentColor" fillOpacity="0.35" />
+      <circle cx="64" cy="63" r="2" fill="currentColor" fillOpacity="0.35" />
+      <circle cx="70" cy="63" r="2" fill="currentColor" fillOpacity="0.35" />
+    </svg>
+  );
+}
+
+/* Universal festive calendar + star emblem for any holiday. */
+function HolidayArt() {
+  return (
+    <svg
+      className="today-card-art"
+      viewBox="0 0 88 88"
+      fill="none"
+      aria-hidden="true"
+    >
+      <rect
+        x="22"
+        y="22"
+        width="48"
+        height="48"
+        rx="11"
+        fill="currentColor"
+        fillOpacity="0.1"
+        stroke="currentColor"
+        strokeOpacity="0.24"
+        strokeWidth="2"
+      />
+      <path
+        d="M22 36h48"
+        stroke="currentColor"
+        strokeOpacity="0.22"
+        strokeWidth="2"
+      />
+      <path
+        d="M34 16v9M58 16v9"
+        stroke="currentColor"
+        strokeOpacity="0.34"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <path
+        d="M46 43l3.1 6.4 7 1-5 4.9 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5-4.9 7-1z"
+        fill="currentColor"
+        fillOpacity="0.3"
+      />
+      <circle cx="15" cy="30" r="2.5" fill="currentColor" fillOpacity="0.28" />
+      <circle cx="76" cy="24" r="3" fill="currentColor" fillOpacity="0.24" />
+      <circle cx="77" cy="68" r="2" fill="currentColor" fillOpacity="0.28" />
+    </svg>
+  );
+}
+
+function PoliciesArt() {
+  return (
+    <svg
+      className="today-card-art"
+      viewBox="0 0 88 88"
+      fill="none"
+      aria-hidden="true"
+    >
+      <rect
+        x="20"
+        y="18"
+        width="38"
+        height="48"
+        rx="8"
+        fill="currentColor"
+        fillOpacity="0.1"
+        stroke="currentColor"
+        strokeOpacity="0.22"
+        strokeWidth="2"
+      />
+      <path
+        d="M29 31h20M29 40h16M29 49h12"
+        stroke="currentColor"
+        strokeOpacity="0.28"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M60 40l16 6v12c0 10.5-6.8 17.8-16 21-9.2-3.2-16-10.5-16-21V46l16-6z"
+        fill="currentColor"
+        fillOpacity="0.22"
+        stroke="currentColor"
+        strokeOpacity="0.38"
+        strokeWidth="2"
+      />
+      <path
+        d="M53.5 58.5l4.2 4.2 8.8-8.8"
+        stroke="currentColor"
+        strokeOpacity="0.65"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }

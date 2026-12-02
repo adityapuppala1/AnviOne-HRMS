@@ -1,7 +1,10 @@
 import { useMemo, useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { z } from "zod";
 import { useQueryClient } from "@tanstack/react-query";
+import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight";
 import { Cake } from "@phosphor-icons/react/dist/csr/Cake";
+import { CalendarBlank } from "@phosphor-icons/react/dist/csr/CalendarBlank";
 import { Medal } from "@phosphor-icons/react/dist/csr/Medal";
 import { Sun } from "@phosphor-icons/react/dist/csr/Sun";
 import { Sparkle } from "@phosphor-icons/react/dist/csr/Sparkle";
@@ -17,7 +20,6 @@ import {
   Input,
   RangeInput,
   Select,
-  StatusBadge,
   TextArea,
 } from "@anvi/ui";
 import type { CelebrationItem, CompanyEventInput, Me } from "@anvi/contracts";
@@ -26,7 +28,15 @@ import "./events-card.css";
 
 type FilterTab = "all" | "birthday" | "anniversary" | "holiday" | "company_event";
 
-export function EventsCard({ me, compact = false }: { me: Me; compact?: boolean }) {
+export function EventsCard({
+  me,
+  compact = false,
+  viewAllTo = "/calendar",
+}: {
+  me: Me;
+  compact?: boolean;
+  viewAllTo?: string | null;
+}) {
   const { data, isLoading } = useEvents(compact ? 30 : 60);
   const client = useQueryClient();
   const [filter, setFilter] = useState<FilterTab>("all");
@@ -104,20 +114,32 @@ export function EventsCard({ me, compact = false }: { me: Me; compact?: boolean 
   return (
     <section className="panel events-panel" aria-labelledby="events-heading">
       <div className="panel-heading events-header">
-        <div>
-          <h2 id="events-heading" className="events-title">
-            Upcoming Events & Celebrations
-          </h2>
-          <p className="events-subtitle">
-            Birthdays, work anniversaries, company milestones, and public holidays.
-          </p>
+        <div className="events-heading-group">
+          <span className="events-heading-icon" aria-hidden="true">
+            <Sparkle size={17} weight="fill" />
+          </span>
+          <div>
+            <h2 id="events-heading" className="events-title">
+              Upcoming Events &amp; Celebrations
+            </h2>
+            <p className="events-subtitle">
+              Birthdays, work anniversaries, company milestones, and public holidays.
+            </p>
+          </div>
         </div>
-        {canManage && (
-          <Button onPress={() => setAddingEvent(true)}>
-            <Plus size={16} weight="bold" />
-            Add Event
-          </Button>
-        )}
+        <div className="events-header-actions">
+          {viewAllTo && (
+            <Link className="events-view-link" to={viewAllTo}>
+              View all events <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          )}
+          {canManage && (
+            <Button className="events-add-btn" onPress={() => setAddingEvent(true)}>
+              <Plus size={15} weight="bold" aria-hidden="true" />
+              Add Event
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Filter Tabs */}
@@ -267,8 +289,6 @@ function EventRow({
       ? "Tomorrow"
       : `In ${item.daysUntil} days`;
 
-  const badgeColor = item.isToday ? "success" : item.daysUntil <= 7 ? "brand" : "gray";
-
   return (
     <div className={`event-card event-${item.kind} ${item.isToday ? "event-today" : ""}`}>
       <div className="event-icon-box">
@@ -294,9 +314,9 @@ function EventRow({
       <div className="event-body">
         <div className="event-heading-row">
           <strong className="event-item-title">{item.title}</strong>
-          <StatusBadge color={badgeColor} size="sm" type="pill-color">
+          <span className={`event-timing-pill ${item.isToday ? "is-today" : ""}`}>
             {timingBadge}
-          </StatusBadge>
+          </span>
         </div>
 
         <div className="event-meta">
@@ -309,13 +329,13 @@ function EventRow({
           )}
           {item.location && (
             <span className="event-location-meta">
-              <MapPin size={14} />
+              <MapPin size={14} aria-hidden="true" />
               {item.location}
             </span>
           )}
           {item.startTime && (
             <span className="event-time-meta">
-              <Clock size={14} />
+              <Clock size={14} aria-hidden="true" />
               {item.startTime}
               {item.endTime ? ` - ${item.endTime}` : ""}
             </span>
@@ -325,7 +345,10 @@ function EventRow({
         {item.description && <p className="event-description">{item.description}</p>}
 
         <div className="event-footer">
-          <span className="event-date-chip">{item.dayMonth}</span>
+          <span className="event-date-chip">
+            <CalendarBlank size={14} weight="duotone" aria-hidden="true" />
+            {item.dayMonth}
+          </span>
           {onDelete && (
             <button
               type="button"

@@ -98,7 +98,7 @@ export default function CalendarPage() {
         />
       </div>
       <WorkWeek data={data} send={send} refresh={refresh} />
-      <EventsCard me={me} />
+      <EventsCard me={me} viewAllTo={null} />
       <section className="panel calendar-year" aria-labelledby="year">
         <div className="panel-heading">
           <div>

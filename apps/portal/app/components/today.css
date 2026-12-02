@@ -8,55 +8,110 @@
 }
 .today-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 16px;
 }
 .today-card {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  padding: 18px 20px;
+  min-height: 204px;
+  padding: 20px 22px;
   border-radius: var(--radius-panel);
-  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--brand) 12%, var(--line));
+  background:
+    radial-gradient(
+      95% 115% at 100% 100%,
+      color-mix(in srgb, var(--brand) 9%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      70% 80% at 95% 0%,
+      color-mix(in srgb, var(--brand) 5%, transparent),
+      transparent 55%
+    ),
+    var(--surface);
   box-shadow: var(--shadow);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+.today-card > :not(.today-card-art) {
+  position: relative;
+  z-index: 1;
+}
+.today-card:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--brand) 26%, var(--line));
+}
+.today-card-art {
+  position: absolute;
+  right: 14px;
+  bottom: 44px;
+  width: 82px;
+  height: 82px;
+  color: var(--brand);
+  opacity: 0.72;
+  pointer-events: none;
+  z-index: 0;
 }
 .today-card p {
   margin: 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 1.5;
 }
 .today-label {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   color: var(--muted);
   font-size: 13px;
   font-weight: 600;
+  margin-bottom: 2px;
+}
+.today-label-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  flex-shrink: 0;
 }
 .today-headline {
+  color: var(--ink);
   font:
-    600 20px/1.25 var(--display),
+    700 20px/1.28 var(--display),
     sans-serif;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 .today-figure {
   display: flex;
   align-items: baseline;
   gap: 8px;
 }
+.today-figure-unit {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
 .today-number {
   color: var(--ink);
   font:
-    600 38px/1 var(--display),
+    700 38px/1 var(--display),
     sans-serif;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 .today-bars {
   display: grid;
   gap: 10px;
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -65,8 +120,10 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 8px;
-  font-size: 13px;
+  padding-bottom: 9px;
+  font-size: 12.5px;
+  color: var(--ink);
+  font-weight: 550;
 }
 .today-bars li::after {
   content: "";
@@ -74,21 +131,22 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 5px;
+  height: 6px;
   border-radius: 999px;
-  background: var(--line);
+  background: color-mix(in srgb, var(--brand) 14%, var(--line));
 }
 .today-bars li i {
   position: absolute;
   left: 0;
   bottom: 0;
   z-index: 1;
-  height: 5px;
+  height: 6px;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--brand), var(--marigold));
 }
 .today-bars small {
   color: var(--muted);
+  font-weight: 500;
 }
 .today-note {
   color: var(--warning);
@@ -97,16 +155,65 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 8px 14px;
   margin-top: auto;
-  padding-top: 6px;
+  padding-top: 10px;
+}
+.today-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 9999px !important;
+  padding: 8px 18px !important;
+  min-height: 38px;
+  font-size: 13px;
+  font-weight: 650;
+  background: linear-gradient(135deg, var(--brand) 0%, var(--indigo) 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--brand) 55%, transparent);
+}
+.today-primary-btn:hover {
+  background: var(--brand-hover);
+}
+[data-mode="dark"] .today-primary-btn {
+  background: var(--brand);
+  color: var(--indigo-deep);
+}
+.today-pill-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  min-height: 36px;
+  border-radius: 9999px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease;
+}
+.today-pill-link:hover {
+  background: color-mix(in srgb, var(--brand) 18%, transparent);
+  text-decoration: none;
+}
+.today-actions .text-link {
+  font-size: 13px;
+  font-weight: 600;
 }
 .today-attendance {
   background:
     radial-gradient(
-      90% 120% at 100% 0%,
+      95% 115% at 100% 100%,
       color-mix(in srgb, var(--brand) 12%, transparent),
-      transparent 60%
+      transparent 62%
+    ),
+    radial-gradient(
+      85% 95% at 100% 0%,
+      color-mix(in srgb, var(--brand) 8%, transparent),
+      transparent 58%
     ),
     var(--surface);
 }

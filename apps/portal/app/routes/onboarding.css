@@ -1025,6 +1025,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
+  margin-bottom: 20px;
 }
 @media (max-width: 900px) {
   .intake-stats {

@@ -8,6 +8,9 @@
 .calendar-year {
   grid-column: 1 / -1;
 }
+.calendar-page > .events-panel {
+  margin: 0;
+}
 .calendar-hero {
   display: flex;
   justify-content: space-between;

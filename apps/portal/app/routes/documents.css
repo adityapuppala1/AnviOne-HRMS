@@ -3,6 +3,9 @@
   display: grid;
   gap: 22px;
 }
+.documents-page .panel + .panel {
+  margin-top: 20px;
+}
 .documents-list {
   padding-bottom: 10px;
 }

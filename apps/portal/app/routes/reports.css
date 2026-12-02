@@ -21,9 +21,10 @@
 }
 .reports-see h2 {
   margin: 0 0 4px;
-  font-family: "Bricolage Grotesque Variable", sans-serif;
-  font-size: 16px;
-  font-weight: 500;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 .reports-see p {
   margin: 0 0 6px;
@@ -59,7 +60,7 @@
 .reports-quiet {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
@@ -105,9 +106,10 @@
 }
 .reports-step-body h2 {
   margin: 5px 0 0;
-  font-family: "Bricolage Grotesque Variable", sans-serif;
-  font-size: 17px;
-  font-weight: 500;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 /* Dataset cards (radio group). */

@@ -24,11 +24,11 @@
 }
 .expenses-muted {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .expenses-hint {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 12.5px;
   margin: 0;
 }
 .expenses-warning {

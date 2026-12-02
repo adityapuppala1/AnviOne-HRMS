@@ -7,8 +7,8 @@
   padding: 18px 22px;
   border-radius: 14px;
   margin: 0 0 24px;
-  font-size: 12px;
-  line-height: 1.7;
+  font-size: 13px;
+  line-height: 1.6;
 }
 .intake-notice svg {
   flex-shrink: 0;
@@ -436,19 +436,19 @@
   margin: 18px 0;
 }
 .intake-actions .button {
-  font-size: 12px;
+  font-size: 13px;
 }
 .intake-create.modal {
   width: min(580px, calc(100vw - 30px));
 }
 .intake-form > p {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   margin-bottom: 20px;
 }
 .intake-form label:not([data-rac]) {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   margin-bottom: 17px;
 }

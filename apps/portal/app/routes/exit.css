@@ -27,12 +27,12 @@
 }
 .exit-muted {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .exit-due {
   color: var(--warning);
   font-weight: 600;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 [data-mode="dark"] .exit-due {
   color: var(--warning);
@@ -67,11 +67,14 @@
 .exit-intro-body h2 {
   margin: 0;
   font-family: var(--display);
-  font-size: 22px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 .exit-intro-body h3 {
   margin: 4px 0 0;
   font-size: 15px;
+  font-weight: 650;
 }
 .exit-intro-body p {
   margin: 0;

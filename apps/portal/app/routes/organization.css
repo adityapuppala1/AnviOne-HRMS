@@ -30,13 +30,14 @@
 .organization-scope small {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12.5px;
   margin-bottom: 3px;
 }
 .organization-scope strong {
-  font-family: "Bricolage Grotesque Variable", sans-serif;
-  font-weight: 500;
-  font-size: 17px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
 .organization-scope > :last-child {
@@ -79,7 +80,7 @@
 }
 .organization-toolbar .button {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 .organization-count {
   display: flex;
@@ -87,13 +88,13 @@
   gap: 10px;
   align-items: center;
   padding: 20px 24px;
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--muted);
 }
 .organization-count strong {
   color: var(--ink);
-  font-weight: 550;
-  font-size: 12px;
+  font-weight: 600;
+  font-size: 13px;
 }
 .organization-untracked {
   display: flex;
@@ -105,7 +106,7 @@
   border-radius: 0 8px 8px 0;
   background: var(--surface-subtle);
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
 }
 .organization-untracked svg {
@@ -115,7 +116,7 @@
 }
 .organization-muted {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .organization-unit-icon {
   display: grid;

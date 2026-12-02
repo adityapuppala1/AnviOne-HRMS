@@ -77,7 +77,7 @@ const TableCardRoot = ({
       <div
         {...props}
         className={cx(
-          "overflow-hidden rounded-xl bg-primary shadow-xs ring-1 ring-secondary",
+          "overflow-hidden rounded-[var(--radius-panel)] bg-primary shadow-xs ring-1 ring-secondary",
           className,
         )}
       >
@@ -119,7 +119,7 @@ const TableCardHeader = ({
     >
       <div className="flex flex-1 flex-col gap-0.5">
         <div className="flex items-center gap-2">
-          <h2 className="text-md font-semibold text-primary">{title}</h2>
+          <h2 className="font-display text-lg font-bold tracking-tight text-primary">{title}</h2>
           {badge ? (
             isValidElement(badge) ? (
               badge

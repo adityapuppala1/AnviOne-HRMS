@@ -80,11 +80,11 @@ export function StatCard({
 }) {
   return (
     <div
-      className="flex min-w-0 flex-col gap-3 rounded-2xl bg-primary p-5 shadow-xs ring-1 ring-secondary"
+      className="flex min-w-0 flex-col gap-3 rounded-[var(--radius-panel)] bg-primary p-5 shadow-xs ring-1 ring-secondary"
       data-spot
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium text-tertiary">{label}</span>
+        <span className="text-sm font-semibold text-tertiary">{label}</span>
         {icon && (
           <FeaturedIcon icon={icon} color="brand" theme="light" size="md" />
         )}

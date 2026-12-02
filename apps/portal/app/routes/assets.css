@@ -64,7 +64,7 @@
 .assets-mine-body small,
 .assets-muted {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .assets-state {
   display: flex;
@@ -102,7 +102,7 @@
 }
 .assets-facts dt {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .assets-facts dd {
   margin: 2px 0 0;

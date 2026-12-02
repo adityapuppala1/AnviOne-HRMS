@@ -20,13 +20,17 @@
 .insights-card header h2,
 .insights-types header h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
 }
 .insights-card header p,
 .insights-types header p {
-  margin: 2px 0 14px;
+  margin: 4px 0 14px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.5;
 }
 .insights-chart {
   height: 240px;

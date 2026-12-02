@@ -262,11 +262,12 @@
   background: var(--surface-subtle);
 }
 .attendance-detail h3 {
-  font-size: 15px;
+  font-size: 16px;
+  font-weight: 700;
 }
 .attendance-detail p {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--muted);
 }
 .attendance-detail .attendance-flag {
@@ -296,11 +297,12 @@
 }
 .attendance-people strong {
   display: block;
-  font-size: 13px;
+  font-size: 14.5px;
+  font-weight: 650;
 }
 .attendance-people small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .presence-pill {
   grid-column: 2;

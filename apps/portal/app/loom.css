@@ -15,12 +15,15 @@ h1 {
   line-height: 1.05;
 }
 h2 {
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
-.eyebrow {
+.eyebrow,
+.page-heading .eyebrow {
   color: var(--brand-ink);
+  font-size: 13.5px;
   font-weight: 600;
+  letter-spacing: 0.01em;
 }
 .heading-period {
   color: var(--marigold);
@@ -29,19 +32,28 @@ h2 {
 /* Controls ------------------------------------------------------------ */
 .button {
   border-radius: var(--radius-control);
+  font-size: 13px;
   font-weight: 650;
 }
+.button-primary,
+.button-secondary {
+  border-radius: 9999px;
+  padding: 8px 18px;
+}
 .button-primary {
-  background: var(--brand);
-  box-shadow:
-    inset 0 1px 0 #ffffff26,
-    0 8px 18px -10px var(--brand);
+  background: linear-gradient(135deg, var(--brand) 0%, var(--indigo) 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--brand) 55%, transparent);
 }
 .button-primary:hover {
   background: var(--brand-hover);
 }
 [data-mode="dark"] .button-primary {
+  background: var(--brand);
   color: var(--indigo-deep);
+}
+.button-secondary:hover {
+  border-color: color-mix(in srgb, var(--brand) 30%, var(--line));
 }
 input,
 select,
@@ -239,25 +251,54 @@ textarea:hover {
 /* Surfaces: hierarchy through radius and tone, not identical boxes ---- */
 .panel {
   border-radius: var(--radius-panel);
-  border-color: transparent;
+  border: 1px solid color-mix(in srgb, var(--brand) 12%, var(--line));
+  background: var(--surface);
   box-shadow: var(--shadow);
 }
 [data-mode="dark"] .panel {
   border-color: var(--line);
 }
 .panel-heading h2 {
-  font-size: 20px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.panel-heading p {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 4px;
 }
 .text-link {
   color: var(--brand-ink);
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
+}
+.panel-heading .text-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand-ink);
+  padding: 6px 14px;
+  min-height: 36px;
+  border-radius: 9999px;
+  background: var(--brand-soft);
+  transition: background-color 0.15s ease;
+}
+.panel-heading .text-link:hover {
+  background: color-mix(in srgb, var(--brand) 18%, transparent);
+  text-decoration: none;
 }
 .page-heading h1 + p {
   font-size: 14px;
-  max-width: 60ch;
+  line-height: 1.5;
+  max-width: 62ch;
 }
 .date-pill {
   border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 550;
 }
 .person-row {
   border-radius: 16px;
@@ -649,75 +690,196 @@ textarea:hover {
   color: var(--marigold);
 }
 
-/* Overview lower sections: match typography, pills & buttons to Today/Events */
-.home-page .panel,
-.home-page .profile-shortcut {
-  border: 1px solid color-mix(in srgb, var(--brand) 12%, var(--line));
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow);
-}
-.home-page .panel-heading h2 {
-  font-size: 19px;
-  font-weight: 700;
-  color: var(--ink);
-  letter-spacing: -0.015em;
-  line-height: 1.25;
-}
-.home-page .panel-heading p {
-  font-size: 14px;
-  color: var(--muted);
-  line-height: 1.5;
-  margin-top: 4px;
-}
-.home-page .panel-heading .text-link {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--brand-ink);
-  padding: 6px 14px;
-  min-height: 36px;
-  border-radius: 9999px;
-  background: var(--brand-soft);
-  transition: background-color 0.15s ease;
-}
-.home-page .panel-heading .text-link:hover {
-  background: color-mix(in srgb, var(--brand) 18%, transparent);
-  text-decoration: none;
-}
-
-/* New faces (Recent people) */
-.home-page .people-table-labels {
+/* Site-wide section, card & typography parity with Overview ----------- */
+.people-table-labels {
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
-.home-page .person-info strong {
+.person-info strong {
   font-size: 14.5px;
   font-weight: 650;
   color: var(--ink);
   line-height: 1.3;
 }
-.home-page .person-info > span {
+.person-info > span {
   font-size: 12.5px;
   color: var(--muted);
   margin-top: 3px;
   line-height: 1.4;
 }
-.home-page .person-department {
+.person-department {
   width: auto;
   min-width: 108px;
   text-align: right;
 }
-.home-page .person-department .badge {
+.person-department .badge {
   font-size: 11.5px;
   font-weight: 600;
   padding: 4px 10px;
 }
-.home-page .panel-footnote {
+.panel-footnote {
   font-size: 12.5px;
   color: var(--muted);
 }
 
-/* Shared places (Locations) */
+/* Directory, Team Explorer, Profile, Activity, Settings & Preferences */
+.directory-meta,
+.pagination {
+  font-size: 13px;
+}
+.directory-meta .button-ghost {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--brand-ink);
+}
+.directory-privacy {
+  font-size: 12.5px;
+}
+.person-card {
+  border: 1px solid color-mix(in srgb, var(--brand) 12%, var(--line));
+  border-radius: 16px;
+}
+.person-card h2 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.person-card > p {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.person-card > .badge,
+.person-card-footer .badge {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.person-card-footer > span:first-child {
+  font-size: 12px;
+}
+.pagination .button {
+  font-size: 13px;
+  min-height: 38px;
+  padding: 6px 14px;
+}
+
+.team-card {
+  border: 1px solid color-mix(in srgb, var(--brand) 12%, var(--line));
+  border-radius: var(--radius-panel);
+}
+.team-card h2 {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.team-card p {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.team-share > span,
+.team-scope-note {
+  font-size: 12.5px;
+}
+
+.profile-page-top .text-link {
+  font-size: 13px;
+  font-weight: 600;
+}
+.profile-title-block > p {
+  font-size: 14px;
+}
+.profile-meta {
+  font-size: 12.5px;
+}
+.section-description {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.profile-details dt {
+  font-size: 12.5px;
+}
+.profile-details dd {
+  font-size: 14px;
+  font-weight: 600;
+}
+.profile-privacy,
+.profile-joining {
+  font-size: 12.5px;
+}
+.profile-joining strong,
+.employment-milestone strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+.employment-milestone p {
+  font-size: 13px;
+}
+.profile-aside h2 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.profile-aside .panel > p:not(.eyebrow) {
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.activity-event h2 {
+  font-size: 15.5px;
+  font-weight: 650;
+}
+.activity-event p {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.activity-event small,
+.activity-event time,
+.audit-summary {
+  font-size: 12.5px;
+}
+.audit-summary .button,
+.settings-actions .button {
+  font-size: 13px;
+}
+
+.preferences-form legend,
+.motion-preference h2 {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.preferences-form fieldset > p,
+.motion-preference p {
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.density-options strong,
+.mode-option > span:last-child,
+.form-fields label strong,
+.theme-options legend {
+  font-size: 13px;
+  font-weight: 600;
+}
+.density-options small,
+.form-fields label small,
+.theme-options > p {
+  font-size: 12.5px;
+}
+
+/* Overview lower sections (Home) ------------------------------------- */
+.home-page .profile-shortcut {
+  border: 1px solid color-mix(in srgb, var(--brand) 12%, var(--line));
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow);
+  padding: 22px;
+  background:
+    radial-gradient(
+      95% 115% at 100% 100%,
+      color-mix(in srgb, var(--brand) 9%, transparent),
+      transparent 62%
+    ),
+    var(--surface);
+}
 .home-page .location-cards {
   gap: 12px;
 }
@@ -768,18 +930,6 @@ textarea:hover {
   .home-page .location-cards {
     grid-template-columns: 1fr;
   }
-}
-
-/* Work profile shortcut */
-.home-page .profile-shortcut {
-  padding: 22px;
-  background:
-    radial-gradient(
-      95% 115% at 100% 100%,
-      color-mix(in srgb, var(--brand) 9%, transparent),
-      transparent 62%
-    ),
-    var(--surface);
 }
 .home-page .profile-shortcut:hover {
   transform: translateY(-1px);

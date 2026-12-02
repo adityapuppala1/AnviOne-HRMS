@@ -21,7 +21,10 @@
 .help-topic h2,
 .help-shortcuts h2 {
   margin: 0 0 8px;
-  font-size: 18px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
 }
 .help-topic details {
   border-top: 1px solid var(--line);
@@ -33,7 +36,8 @@
   gap: 16px;
   min-height: 52px;
   padding: 10px 0;
-  font-weight: 600;
+  font-size: 14.5px;
+  font-weight: 650;
   cursor: pointer;
   list-style: none;
 }
@@ -52,6 +56,7 @@
   margin: 0 0 16px;
   max-width: 68ch;
   color: var(--muted);
+  font-size: 14px;
   line-height: 1.65;
 }
 .help-shortcuts {

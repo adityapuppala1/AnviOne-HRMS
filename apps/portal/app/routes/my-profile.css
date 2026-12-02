@@ -270,9 +270,9 @@
 .profile-card-icon {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
   background: var(--brand-soft);
   color: var(--brand-ink);
   flex-shrink: 0;

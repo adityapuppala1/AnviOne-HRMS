@@ -210,7 +210,7 @@ function OrganizationRecords() {
       ></PageHeader>
       <div className="organization-scope">
         <span className="organization-scope-icon">
-          <Buildings size={24} weight="duotone" />
+          <Buildings size={22} weight="bold" />
         </span>
         <div>
           <small>{text.currentEntity}</small>
@@ -285,7 +285,7 @@ function OrganizationRecords() {
               </div>
               {!holdsPeople(kind) && (
                 <p className="organization-untracked">
-                  <Info size={18} weight="duotone" />
+                  <Info size={18} weight="bold" />
                   <span>{text.untrackedNote(label.plural)}</span>
                 </p>
               )}
@@ -407,7 +407,7 @@ function OrganizationRecords() {
         </section>
         <aside className="organization-guide">
           <div className="organization-guide-symbol" aria-hidden="true">
-            <TreeStructure size={32} weight="duotone" />
+            <TreeStructure size={28} weight="bold" />
           </div>
           <p className="eyebrow">{text.guide.eyebrow}</p>
           <h2>
@@ -485,7 +485,7 @@ function UnitName({ unit, Icon }: { unit: OrganizationUnit; Icon: Icon }) {
       <span
         className={`organization-unit-icon${unit.inEffect ? "" : " is-muted"}`}
       >
-        <Icon size={20} weight="duotone" />
+        <Icon size={20} weight="bold" />
       </span>
       <div className="min-w-0">
         <h2 className="text-sm font-medium text-primary">{unit.name}</h2>

@@ -819,6 +819,12 @@ textarea:hover {
   font-weight: 700;
   letter-spacing: -0.015em;
 }
+.aside-icon,
+.organization-scope-icon {
+  border-radius: 9999px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
 .profile-aside .panel > p:not(.eyebrow) {
   font-size: 13.5px;
   line-height: 1.5;
@@ -912,9 +918,21 @@ textarea:hover {
   box-shadow: 0 6px 18px -6px rgba(29, 28, 85, 0.12);
 }
 .home-page .location-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+.home-page .shortcut-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  flex-shrink: 0;
 }
 .home-page .location-cards strong {
   font-size: 14.5px;

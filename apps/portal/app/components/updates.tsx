@@ -117,7 +117,7 @@ function UpdateRow({
       }`}
     >
       <span className="update-icon">
-        <Icon size={20} weight="duotone" aria-hidden="true" />
+        <Icon size={20} weight="bold" aria-hidden="true" />
       </span>
       <div>
         <strong>

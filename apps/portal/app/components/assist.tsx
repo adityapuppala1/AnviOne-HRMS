@@ -21,7 +21,7 @@ export function Assist({ suggestions }: { suggestions: Suggestion[] }) {
       <div className="assist-orb" aria-hidden="true">
         <i />
         <i />
-        <Sparkle size={26} weight="fill" />
+        <Sparkle size={24} weight="bold" />
       </div>
       <div className="assist-head">
         <h2>{text.title}</h2>
@@ -39,7 +39,7 @@ export function Assist({ suggestions }: { suggestions: Suggestion[] }) {
                     <strong>{s.title}</strong>
                     <small>{s.detail}</small>
                   </span>
-                  <ArrowUpRight size={17} />
+                  <ArrowUpRight size={17} weight="bold" />
                 </Link>
               </li>
             ))}

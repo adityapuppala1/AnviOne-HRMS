@@ -166,7 +166,7 @@ export function LocalReadinessReview({
           className={pending ? "baton-stage baton-stage-active" : "baton-stage"}
         >
           <span className="baton-marker" aria-hidden="true">
-            <UserCircleCheck size={22} weight="duotone" />
+            <UserCircleCheck size={22} weight="bold" />
           </span>
           <div>
             <span className="baton-kicker">01 · Maker</span>
@@ -190,9 +190,9 @@ export function LocalReadinessReview({
         >
           <span className="baton-marker" aria-hidden="true">
             {pending ? (
-              <Clock size={21} />
+              <Clock size={22} weight="bold" />
             ) : (
-              <ShieldCheck size={22} weight="duotone" />
+              <ShieldCheck size={22} weight="bold" />
             )}
           </span>
           <div>

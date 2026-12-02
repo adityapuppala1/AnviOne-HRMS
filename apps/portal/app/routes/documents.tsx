@@ -252,9 +252,9 @@ function DocumentRow({
     <div className={`document-row document-${d.status}`}>
       <span className="document-icon" aria-hidden="true">
         {d.contentType === "application/pdf" ? (
-          <FilePdf size={26} weight="duotone" />
+          <FilePdf size={22} weight="bold" />
         ) : (
-          <FileImage size={26} weight="duotone" />
+          <FileImage size={22} weight="bold" />
         )}
       </span>
       <div className="document-body">

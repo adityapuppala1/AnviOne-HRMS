@@ -533,7 +533,7 @@ function ReportsView() {
         description={text.intro}
       />
       <section className="reports-see" aria-labelledby="reports-see-title">
-        <Info size={20} weight="duotone" aria-hidden="true" />
+        <Info size={20} weight="bold" aria-hidden="true" />
         <div>
           <h2 id="reports-see-title">{text.see.title}</h2>
           <p>{text.see.scope[catalog.scope]}</p>
@@ -601,8 +601,8 @@ function ReportsView() {
                               <span className="reports-dataset-top">
                                 <span className="reports-dataset-icon">
                                   <DatasetIcon
-                                    size={20}
-                                    weight="duotone"
+                                    size={22}
+                                    weight="bold"
                                     aria-hidden="true"
                                   />
                                 </span>
@@ -792,7 +792,7 @@ function ReportsView() {
                         <p className="reports-note reports-note-warn">
                           <Warning
                             size={18}
-                            weight="duotone"
+                            weight="bold"
                             aria-hidden="true"
                           />
                           <span>{text.saved.limitReached(saved!.limit)}</span>
@@ -805,7 +805,7 @@ function ReportsView() {
                         >
                           <Warning
                             size={18}
-                            weight="duotone"
+                            weight="bold"
                             aria-hidden="true"
                           />
                           <span>{text.steps.filters.fix}</span>
@@ -818,7 +818,7 @@ function ReportsView() {
                         >
                           <Warning
                             size={18}
-                            weight="duotone"
+                            weight="bold"
                             aria-hidden="true"
                           />
                           <span>{runError}</span>
@@ -850,13 +850,13 @@ function ReportsView() {
                           {exportNote.kind === "ok" ? (
                             <CheckCircle
                               size={18}
-                              weight="duotone"
+                              weight="bold"
                               aria-hidden="true"
                             />
                           ) : (
                             <Warning
                               size={18}
-                              weight="duotone"
+                              weight="bold"
                               aria-hidden="true"
                             />
                           )}
@@ -1220,7 +1220,7 @@ function Results({ result }: { result: ReportResult }) {
     <div className="reports-results">
       {result.truncated && (
         <p className="reports-note reports-note-warn" role="status">
-          <Warning size={18} weight="duotone" aria-hidden="true" />
+          <Warning size={18} weight="bold" aria-hidden="true" />
           <span>
             <strong>{text.results.truncatedTitle}.</strong>{" "}
             {text.results.truncated(shown, totalLabel(result))}
@@ -1340,7 +1340,7 @@ function SavedList({
       </div>
       {items.length >= limit && (
         <p className="reports-note reports-note-warn">
-          <Warning size={18} weight="duotone" aria-hidden="true" />
+          <Warning size={18} weight="bold" aria-hidden="true" />
           <span>{text.saved.limitReached(limit)}</span>
         </p>
       )}

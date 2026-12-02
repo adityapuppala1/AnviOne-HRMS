@@ -326,7 +326,7 @@ export default function MyProfile() {
               <article className="profile-card">
                 <header className="profile-card-header">
                   <span className="profile-card-icon" aria-hidden="true">
-                    <IdentificationCard size={20} weight="duotone" />
+                    <IdentificationCard size={22} weight="bold" />
                   </span>
                   <div className="profile-card-header-text">
                     <h3 className="profile-card-title">Employment &amp; Identification</h3>
@@ -390,7 +390,7 @@ export default function MyProfile() {
               <article className="profile-card">
                 <header className="profile-card-header">
                   <span className="profile-card-icon" aria-hidden="true">
-                    <Briefcase size={20} weight="duotone" />
+                    <Briefcase size={22} weight="bold" />
                   </span>
                   <div className="profile-card-header-text">
                     <h3 className="profile-card-title">Position &amp; Department</h3>
@@ -462,7 +462,7 @@ export default function MyProfile() {
             <article className="profile-manager-card">
               <header className="profile-card-header">
                 <span className="profile-card-icon" aria-hidden="true">
-                  <TreeStructure size={20} weight="duotone" />
+                  <TreeStructure size={22} weight="bold" />
                 </span>
                 <div className="profile-card-header-text">
                   <h3 className="profile-card-title">Reporting Hierarchy</h3>
@@ -597,7 +597,7 @@ export default function MyProfile() {
               <section style={{ marginBottom: "28px" }}>
                 <article className="panel details-card">
                   <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <GraduationCap size={18} weight="duotone" />
+                    <GraduationCap size={20} weight="bold" style={{ color: "var(--brand-ink)" }} />
                     Educational Qualifications
                   </h3>
                   <dl className="details-list">
@@ -675,7 +675,7 @@ export default function MyProfile() {
               {intake?.experience && (
                 <article className="panel details-card">
                   <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <Briefcase size={18} weight="duotone" />
+                    <Briefcase size={20} weight="bold" style={{ color: "var(--brand-ink)" }} />
                     Previous Employment
                   </h3>
                   <dl className="details-list">
@@ -710,7 +710,7 @@ export default function MyProfile() {
               {intake?.skills && (
                 <article className="panel details-card">
                   <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <IdentificationCard size={18} weight="duotone" />
+                    <IdentificationCard size={20} weight="bold" style={{ color: "var(--brand-ink)" }} />
                     Skills &amp; Interests
                   </h3>
                   <dl className="details-list">
@@ -780,7 +780,7 @@ export default function MyProfile() {
                       fontSize: "14px",
                     }}
                   >
-                    <ShieldCheck size={18} weight="duotone" />
+                    <ShieldCheck size={20} weight="bold" style={{ color: "var(--brand-ink)" }} />
                     Statutory Identification
                   </h3>
                   <dl className="details-list" style={{ margin: 0 }}>
@@ -834,7 +834,7 @@ export default function MyProfile() {
                       fontSize: "14px",
                     }}
                   >
-                    <Bank size={18} weight="duotone" />
+                    <Bank size={20} weight="bold" style={{ color: "var(--brand-ink)" }} />
                     Salary Bank Account
                   </h3>
                   <dl className="details-list" style={{ margin: 0 }}>
@@ -906,9 +906,9 @@ export default function MyProfile() {
                       <div className="profile-doc-card-top">
                         <div className="profile-doc-icon-wrap" aria-hidden="true">
                           {isPdf ? (
-                            <FilePdf size={24} weight="duotone" />
+                            <FilePdf size={22} weight="bold" />
                           ) : (
-                            <FileImage size={24} weight="duotone" />
+                            <FileImage size={22} weight="bold" />
                           )}
                         </div>
                         <div className="profile-doc-badges">
@@ -952,7 +952,7 @@ export default function MyProfile() {
                   <article key={spec.id} className="profile-doc-card doc-empty">
                     <div className="profile-doc-card-top">
                       <div className="profile-doc-icon-wrap empty" aria-hidden="true">
-                        <IdentificationCard size={24} weight="duotone" />
+                        <IdentificationCard size={22} weight="bold" />
                       </div>
                       <span className="profile-doc-missing-pill">Not uploaded</span>
                     </div>
@@ -1008,9 +1008,9 @@ export default function MyProfile() {
                           <div className="profile-doc-card-top">
                             <div className="profile-doc-icon-wrap" aria-hidden="true">
                               {isPdf ? (
-                                <FilePdf size={24} weight="duotone" />
+                                <FilePdf size={22} weight="bold" />
                               ) : (
-                                <FileImage size={24} weight="duotone" />
+                                <FileImage size={22} weight="bold" />
                               )}
                             </div>
                             <span className="profile-doc-locked-pill">

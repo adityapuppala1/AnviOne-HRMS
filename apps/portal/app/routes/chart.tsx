@@ -162,7 +162,7 @@ function ChartView() {
               )}
               {data?.truncated && (
                 <p className="chart-note chart-note-warn" role="status">
-                  <Warning size={18} weight="duotone" aria-hidden="true" />
+                  <Warning size={18} weight="bold" aria-hidden="true" />
                   <span>
                     {text.truncated(data.reports.length, data.reportCount)}
                   </span>
@@ -222,7 +222,7 @@ function ChartView() {
         </UTabs>
       </section>
       <p className="chart-note chart-visibility">
-        <Info size={18} weight="duotone" aria-hidden="true" />
+        <Info size={18} weight="bold" aria-hidden="true" />
         <span>{text.visibility}</span>
       </p>
       <p className="sr-only" role="status" aria-live="polite">

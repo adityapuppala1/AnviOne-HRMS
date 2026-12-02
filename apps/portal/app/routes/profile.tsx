@@ -167,7 +167,7 @@ export default function Profile() {
                 ].map(({ label, value, icon: Icon }) => (
                   <div key={label}>
                     <dt>
-                      <Icon size={21} weight="duotone" />
+                      <Icon size={20} weight="bold" style={{ color: "var(--brand-ink)" }} />
                       {label}
                     </dt>
                     <dd>{value}</dd>
@@ -228,7 +228,7 @@ export default function Profile() {
                 ].map(({ label, value, icon: Icon }) => (
                   <div key={label}>
                     <dt>
-                      <Icon size={21} weight="duotone" />
+                      <Icon size={20} weight="bold" style={{ color: "var(--brand-ink)" }} />
                       {label}
                     </dt>
                     <dd>{value}</dd>
@@ -268,7 +268,7 @@ export default function Profile() {
                 <dl className="profile-details">
                   <div>
                     <dt>
-                      <Fingerprint size={21} weight="duotone" />
+                      <Fingerprint size={20} weight="bold" style={{ color: "var(--brand-ink)" }} />
                       Candidate Ref
                     </dt>
                     <dd style={{ fontFamily: "monospace", fontWeight: 700, color: "var(--brand-ink, #0e7090)" }}>
@@ -277,14 +277,14 @@ export default function Profile() {
                   </div>
                   <div>
                     <dt>
-                      <UserCircle size={21} weight="duotone" />
+                      <UserCircle size={20} weight="bold" style={{ color: "var(--brand-ink)" }} />
                       Preferred Name
                     </dt>
                     <dd>{data.intake.preferredName || "Not specified"}</dd>
                   </div>
                   <div>
                     <dt>
-                      <CalendarBlank size={21} weight="duotone" />
+                      <CalendarBlank size={20} weight="bold" style={{ color: "var(--brand-ink)" }} />
                       Activated On
                     </dt>
                     <dd>
@@ -298,7 +298,7 @@ export default function Profile() {
                   </div>
                   <div>
                     <dt>
-                      <Check size={21} weight="duotone" />
+                      <Check size={20} weight="bold" style={{ color: "var(--brand-ink)" }} />
                       Intake Status
                     </dt>
                     <dd>
@@ -387,9 +387,9 @@ export default function Profile() {
                           }}
                         >
                           {isPdf ? (
-                            <FilePdf size={24} weight="duotone" />
+                            <FilePdf size={22} weight="bold" />
                           ) : (
-                            <FileImage size={24} weight="duotone" />
+                            <FileImage size={22} weight="bold" />
                           )}
                         </span>
                         <div>
@@ -444,7 +444,7 @@ export default function Profile() {
         <aside className="profile-aside">
           <section className="panel">
             <span className="aside-icon">
-              <Buildings size={26} weight="duotone" />
+              <Buildings size={22} weight="bold" />
             </span>
             <p className="eyebrow">{text.aside.eyebrow}</p>
             <h2>{data.department}</h2>
@@ -453,11 +453,11 @@ export default function Profile() {
               className="text-link"
               to={`/people?department=${encodeURIComponent(data.department)}`}
             >
-              {text.aside.viewDepartment} <ArrowUpRight size={17} />
+              {text.aside.viewDepartment} <ArrowUpRight size={17} weight="bold" />
             </Link>
           </section>
           <section className="profile-joining">
-            <CalendarBlank size={23} weight="duotone" />
+            <CalendarBlank size={22} weight="bold" style={{ color: "var(--brand-ink)" }} />
             <span>
               {text.aside.since}
               <strong>{joined}</strong>

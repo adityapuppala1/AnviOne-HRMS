@@ -116,7 +116,7 @@ export function EventsCard({
       <div className="panel-heading events-header">
         <div className="events-heading-group">
           <span className="events-heading-icon" aria-hidden="true">
-            <Sparkle size={17} weight="fill" />
+            <Sparkle size={22} weight="bold" />
           </span>
           <div>
             <h2 id="events-heading" className="events-title">
@@ -294,19 +294,19 @@ function EventRow({
       <div className="event-icon-box">
         {isBday ? (
           <span className="event-kind-icon icon-birthday" aria-hidden="true">
-            <Cake size={22} weight="duotone" />
+            <Cake size={22} weight="bold" />
           </span>
         ) : isAnniv ? (
           <span className="event-kind-icon icon-anniversary" aria-hidden="true">
-            <Medal size={22} weight="duotone" />
+            <Medal size={22} weight="bold" />
           </span>
         ) : isHol ? (
           <span className="event-kind-icon icon-holiday" aria-hidden="true">
-            <Sun size={22} weight="duotone" />
+            <Sun size={22} weight="bold" />
           </span>
         ) : (
           <span className="event-kind-icon icon-company-event" aria-hidden="true">
-            <Sparkle size={22} weight="duotone" />
+            <Sparkle size={22} weight="bold" />
           </span>
         )}
       </div>
@@ -346,7 +346,7 @@ function EventRow({
 
         <div className="event-footer">
           <span className="event-date-chip">
-            <CalendarBlank size={14} weight="duotone" aria-hidden="true" />
+            <CalendarBlank size={15} weight="bold" aria-hidden="true" />
             {item.dayMonth}
           </span>
           {onDelete && (

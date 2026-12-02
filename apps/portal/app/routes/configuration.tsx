@@ -158,7 +158,7 @@ export default function Configuration() {
 function Note({ children }: { children: string }) {
   return (
     <p className="config-note">
-      <Info size={18} weight="duotone" aria-hidden="true" />
+      <Info size={18} weight="bold" aria-hidden="true" />
       <span>{children}</span>
     </p>
   );

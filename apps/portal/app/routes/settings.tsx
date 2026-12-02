@@ -233,7 +233,7 @@ export default function Settings() {
                   {form.employeeName}.
                 </h3>
                 <div className="preview-block">
-                  <Users size={22} weight="duotone" />
+                  <Users size={22} weight="bold" />
                   <strong>{text.preview.connected}</strong>
                 </div>
                 <div className="preview-block short">

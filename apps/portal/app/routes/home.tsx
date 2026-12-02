@@ -112,7 +112,7 @@ function PeopleHome() {
         <div className="loom-stats">
           <Link to="/people" className="loom-stat loom-stat-featured" data-spot>
             <span className="loom-stat-label">
-              <Users size={19} weight="duotone" />
+              <Users size={20} weight="bold" />
               {me.role === "employee"
                 ? text.stats.yourProfile
                 : text.stats.peopleInWorkspace}
@@ -148,7 +148,7 @@ function PeopleHome() {
           ].map(({ label, value, icon: Icon, to, note }) => (
             <Link className="loom-stat" key={label} to={to} data-spot>
               <span className="loom-stat-label">
-                <Icon size={19} weight="duotone" />
+                <Icon size={20} weight="bold" />
                 {label}
               </span>
               <NumberTicker
@@ -212,13 +212,13 @@ function PeopleHome() {
                 key={location.name}
               >
                 <span className="location-icon">
-                  <Buildings size={24} weight="duotone" />
+                  <Buildings size={22} weight="bold" />
                 </span>
                 <span>
                   <strong>{location.name}</strong>
                   <small>{text.locations.count(location.count)}</small>
                 </span>
-                <ArrowUpRight size={17} />
+                <ArrowUpRight size={17} weight="bold" />
               </Link>
             ))}
           </div>
@@ -226,8 +226,10 @@ function PeopleHome() {
         <Assist suggestions={nextSteps(permissions, waiting)} />
         <Link to={`/people/${me.employeeId}`} className="profile-shortcut">
           <div className="shortcut-top">
-            <Fingerprint size={25} weight="duotone" />
-            <ArrowUpRight size={20} />
+            <span className="shortcut-icon" aria-hidden="true">
+              <Fingerprint size={22} weight="bold" />
+            </span>
+            <ArrowUpRight size={20} weight="bold" />
           </div>
           <div>
             <span className="eyebrow">{text.shortcut.eyebrow}</span>
@@ -266,9 +268,9 @@ function AdminHome({ me }: { me: Me }) {
       <section className="admin-welcome">
         <div className="admin-welcome-icon">
           {auditor ? (
-            <ClockCounterClockwise size={44} weight="duotone" />
+            <ClockCounterClockwise size={40} weight="bold" />
           ) : (
-            <SlidersHorizontal size={44} weight="duotone" />
+            <SlidersHorizontal size={40} weight="bold" />
           )}
         </div>
         <div>

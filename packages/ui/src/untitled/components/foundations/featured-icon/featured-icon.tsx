@@ -5,7 +5,7 @@ import { isReactComponent } from "../../../utils/is-react-component";
 
 const iconsSizes = {
   sm: "*:data-icon:size-4 *:data-icon:stroke-[2.25px]",
-  md: "*:data-icon:size-5",
+  md: "*:data-icon:size-[22px]",
   lg: "*:data-icon:size-6",
   xl: "*:data-icon:size-7",
 };
@@ -15,12 +15,12 @@ const styles = sortCx({
     base: "rounded-full",
     sizes: {
       sm: "size-8",
-      md: "size-10",
+      md: "size-9",
       lg: "size-12",
       xl: "size-14",
     },
     colors: {
-      brand: "bg-brand-secondary text-featured-icon-light-fg-brand",
+      brand: "bg-[var(--brand-soft)] text-[var(--brand-ink)]",
       gray: "bg-tertiary text-featured-icon-light-fg-gray",
       error: "bg-error-secondary text-featured-icon-light-fg-error",
       warning: "bg-warning-secondary text-featured-icon-light-fg-warning",
@@ -166,7 +166,9 @@ export const FeaturedIcon = (props: FeaturedIconProps) => {
         props.className,
       )}
     >
-      {isReactComponent(Icon) && <Icon data-icon className="z-1" />}
+      {isReactComponent(Icon) && (
+        <Icon data-icon className="z-1" {...({ weight: "bold" } as Record<string, string>)} />
+      )}
       {isValidElement(Icon) && <div className="z-1">{Icon}</div>}
 
       {props.children}

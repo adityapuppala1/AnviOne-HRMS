@@ -648,3 +648,183 @@ textarea:hover {
   background: var(--indigo-deep);
   color: var(--marigold);
 }
+
+/* Overview lower sections: match typography, pills & buttons to Today/Events */
+.home-page .panel,
+.home-page .profile-shortcut {
+  border: 1px solid color-mix(in srgb, var(--brand) 12%, var(--line));
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow);
+}
+.home-page .panel-heading h2 {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.home-page .panel-heading p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 4px;
+}
+.home-page .panel-heading .text-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand-ink);
+  padding: 6px 14px;
+  min-height: 36px;
+  border-radius: 9999px;
+  background: var(--brand-soft);
+  transition: background-color 0.15s ease;
+}
+.home-page .panel-heading .text-link:hover {
+  background: color-mix(in srgb, var(--brand) 18%, transparent);
+  text-decoration: none;
+}
+
+/* New faces (Recent people) */
+.home-page .people-table-labels {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.home-page .person-info strong {
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.3;
+}
+.home-page .person-info > span {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.4;
+}
+.home-page .person-department {
+  width: auto;
+  min-width: 108px;
+  text-align: right;
+}
+.home-page .person-department .badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+}
+.home-page .panel-footnote {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* Shared places (Locations) */
+.home-page .location-cards {
+  gap: 12px;
+}
+.home-page .location-cards > a {
+  padding: 15px 16px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--brand) 14%, var(--line));
+  background:
+    radial-gradient(
+      115% 110% at 100% 100%,
+      color-mix(in srgb, var(--brand) 7%, transparent),
+      transparent 62%
+    ),
+    var(--surface);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+.home-page .location-cards > a:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--brand) 28%, var(--line));
+  background:
+    radial-gradient(
+      115% 110% at 100% 100%,
+      color-mix(in srgb, var(--brand) 12%, transparent),
+      transparent 62%
+    ),
+    var(--surface);
+  box-shadow: 0 6px 18px -6px rgba(29, 28, 85, 0.12);
+}
+.home-page .location-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+.home-page .location-cards strong {
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.3;
+}
+.home-page .location-cards small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+@media (max-width: 520px) {
+  .home-page .location-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Work profile shortcut */
+.home-page .profile-shortcut {
+  padding: 22px;
+  background:
+    radial-gradient(
+      95% 115% at 100% 100%,
+      color-mix(in srgb, var(--brand) 9%, transparent),
+      transparent 62%
+    ),
+    var(--surface);
+}
+.home-page .profile-shortcut:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--brand) 26%, var(--line));
+  background:
+    radial-gradient(
+      95% 115% at 100% 100%,
+      color-mix(in srgb, var(--brand) 14%, transparent),
+      transparent 62%
+    ),
+    var(--surface);
+}
+.home-page .profile-shortcut .eyebrow {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.home-page .profile-shortcut h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+  line-height: 1.28;
+}
+.home-page .profile-shortcut p {
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 6px;
+}
+.home-page .shortcut-identity strong {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.home-page .shortcut-identity .badge {
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 12px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}

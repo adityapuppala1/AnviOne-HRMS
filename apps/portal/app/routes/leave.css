@@ -35,11 +35,17 @@
   align-items: start;
 }
 .leave-threads,
-.leave-list,
 .leave-cards {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+.leave-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
 }
 .leave-threads {
   padding: 0 24px 24px;
@@ -121,11 +127,10 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 16px;
   align-items: start;
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-}
-.leave-item:first-child {
-  border-top: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
 }
 .leave-date {
   width: 54px;
@@ -258,7 +263,7 @@
   flex-wrap: wrap;
 }
 .leave-decided .leave-list {
-  padding: 0 24px 12px;
+  padding: 0 24px 18px;
 }
 .leave-modal.modal {
   width: min(560px, calc(100vw - 32px));
@@ -341,6 +346,8 @@
 [data-collection] .leave-item {
   grid-template-columns: auto minmax(0, 1fr);
   border: 0;
+  border-radius: 0;
+  background: transparent;
   padding: 0;
 }
 [data-collection] .leave-item > .button {

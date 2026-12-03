@@ -34,6 +34,8 @@
   padding: 0;
 }
 .policies-list {
+  display: grid;
+  gap: 10px;
   padding: 0 24px;
 }
 .policies-row {
@@ -41,8 +43,10 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 0;
-  border-top: 1px solid var(--line);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
   min-width: 0;
 }
 .policies-main,
@@ -272,15 +276,19 @@
   color: var(--ink);
 }
 .policies-mine {
-  padding: 0 24px 12px;
+  display: grid;
+  gap: 10px;
+  padding: 0 24px 18px;
 }
 .policies-mine li {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
   min-width: 0;
 }
 
@@ -320,6 +328,8 @@
 [data-collection] .policies-row {
   flex-direction: column;
   align-items: stretch;
-  border-top: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   padding: 0;
 }

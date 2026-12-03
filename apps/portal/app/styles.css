@@ -638,22 +638,35 @@ kbd {
   color: var(--muted);
 }
 .people-list {
-  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 24px 18px;
 }
 .person-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 80px;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--line);
-  transition: transform 0.2s;
+  min-height: 76px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  transition:
+    background-color 0.18s,
+    border-color 0.18s,
+    transform 0.18s;
 }
 .person-row:hover {
   background: var(--surface-subtle);
+  border-color: color-mix(in srgb, var(--brand) 28%, var(--line));
 }
-.person-row:last-child {
+.data-card .person-row {
   border: 0;
+  border-radius: 0;
+  padding: 8px 4px;
+  min-height: 0;
+  background: transparent;
 }
 .person-info {
   min-width: 0;
@@ -1376,6 +1389,10 @@ kbd {
   font-size: 11px;
   margin-top: 30px;
 }
+.profile-documents-list {
+  display: grid;
+  gap: 10px;
+}
 .profile-aside .panel {
   padding: 24px;
 }
@@ -1857,17 +1874,19 @@ kbd {
   font-size: 11px;
 }
 .activity-list {
-  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 24px 18px;
 }
 .activity-event {
   display: flex;
   align-items: center;
   gap: 15px;
-  border-bottom: 1px solid var(--line);
-  padding: 22px 0;
-}
-.activity-event:last-child {
-  border-bottom: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 16px 18px;
 }
 .activity-icon {
   display: grid;
@@ -2453,13 +2472,13 @@ kbd {
 }
 [data-density="compact"] .person-row {
   min-height: 62px;
-  padding: 9px 0;
+  padding: 10px 14px;
 }
 [data-density="compact"] .people-grid {
   gap: 12px;
 }
 [data-density="compact"] .activity-event {
-  padding: 13px 0;
+  padding: 12px 14px;
 }
 [data-density="compact"] .sample-rows > div {
   padding: 9px 0;
@@ -2532,7 +2551,7 @@ kbd {
   }
   .people-list,
   .activity-list {
-    padding: 0 20px;
+    padding: 12px 20px 16px;
   }
   .person-row {
     gap: 10px;
@@ -2942,7 +2961,7 @@ kbd {
     font-size: 10px;
   }
   .people-list {
-    padding: 0 18px;
+    padding: 12px 18px 16px;
   }
   .people-table-labels {
     padding: 10px 18px;
@@ -2954,6 +2973,7 @@ kbd {
   .person-row {
     gap: 11px;
     min-height: 76px;
+    padding: 12px 14px;
   }
   .person-department {
     display: none;
@@ -3303,7 +3323,7 @@ kbd {
     padding: 16px 18px;
   }
   .activity-list {
-    padding: 0 18px;
+    padding: 12px 18px 16px;
   }
   .activity-event h2 {
     font-size: 15px;

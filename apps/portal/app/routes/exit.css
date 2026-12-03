@@ -364,14 +364,18 @@
 }
 .exit-list {
   padding: 0 24px;
+  display: grid;
+  gap: 10px;
 }
 .exit-row {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 0;
-  border-top: 1px solid var(--line);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
   min-width: 0;
 }
 .exit-main {
@@ -603,6 +607,8 @@
 [data-collection] .exit-row {
   flex-direction: column;
   align-items: stretch;
-  border-top: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   padding: 0;
 }

@@ -371,8 +371,10 @@ export default function Profile() {
                           gridTemplateColumns: "auto minmax(0, 1fr) auto",
                           gap: "16px",
                           alignItems: "center",
-                          padding: "14px 0",
-                          borderTop: "1px solid var(--line)",
+                          padding: "14px 16px",
+                          border: "1px solid var(--line)",
+                          borderRadius: "14px",
+                          background: "var(--surface)",
                         }}
                       >
                         <span

@@ -301,11 +301,15 @@ textarea:hover {
   font-weight: 550;
 }
 .person-row {
-  border-radius: 16px;
-  transition: background-color 0.18s;
+  border-radius: 14px;
+  border-color: color-mix(in srgb, var(--brand) 12%, var(--line));
+  transition:
+    background-color 0.18s,
+    border-color 0.18s;
 }
 .person-row:hover {
   background: var(--surface-subtle);
+  border-color: color-mix(in srgb, var(--brand) 28%, var(--line));
 }
 
 /* Home: the loom band ------------------------------------------------- */

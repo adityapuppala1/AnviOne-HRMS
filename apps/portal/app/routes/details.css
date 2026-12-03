@@ -306,12 +306,14 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 0;
-  border-top: 1px solid var(--line);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
   min-width: 0;
 }
 .details-list-rows {
-  gap: 0;
+  gap: 10px;
 }
 .details-title {
   display: flex;

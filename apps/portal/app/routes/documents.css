@@ -12,18 +12,19 @@
 .documents {
   list-style: none;
   margin: 0;
-  padding: 0 24px 14px;
+  padding: 0 24px 18px;
+  display: grid;
+  gap: 10px;
 }
 .document-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 16px;
   align-items: center;
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-}
-.document-row:first-child {
-  border-top: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
 }
 .document-icon {
   width: 52px;
@@ -66,12 +67,11 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
   font-size: 13px;
-}
-.document-recent:first-child {
-  border-top: 0;
 }
 .documents-error {
   margin: 0 24px 12px;
@@ -112,7 +112,9 @@
 /* Inside a CollectionView card the row stacks: icon and text, then actions. */
 [data-collection] .document-row {
   grid-template-columns: auto minmax(0, 1fr);
-  border-top: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   padding: 0;
 }
 [data-collection] .document-row .document-actions {

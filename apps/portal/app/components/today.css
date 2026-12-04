@@ -2,15 +2,18 @@
 .today {
   margin: 0 0 24px;
 }
-.today > h2 {
+
+.today>h2 {
   margin: 0 0 12px;
-  font-size: 18px;
+  font-size: 20px;
 }
+
 .today-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 16px;
 }
+
 .today-card {
   position: relative;
   overflow: hidden;
@@ -23,16 +26,12 @@
   border-radius: var(--radius-panel);
   border: 1px solid color-mix(in srgb, var(--brand) 12%, var(--line));
   background:
-    radial-gradient(
-      95% 115% at 100% 100%,
+    radial-gradient(95% 115% at 100% 100%,
       color-mix(in srgb, var(--brand) 9%, transparent),
-      transparent 62%
-    ),
-    radial-gradient(
-      70% 80% at 95% 0%,
+      transparent 62%),
+    radial-gradient(70% 80% at 95% 0%,
       color-mix(in srgb, var(--brand) 5%, transparent),
-      transparent 55%
-    ),
+      transparent 55%),
     var(--surface);
   box-shadow: var(--shadow);
   transition:
@@ -40,14 +39,27 @@
     box-shadow 0.18s ease,
     border-color 0.18s ease;
 }
-.today-card > :not(.today-card-art) {
+
+.today-card> :not(.today-card-art):not(.today-card-backdrop) {
   position: relative;
   z-index: 1;
 }
+
 .today-card:hover {
   transform: translateY(-1px);
   border-color: color-mix(in srgb, var(--brand) 26%, var(--line));
 }
+
+.today-card-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--brand);
+  pointer-events: none;
+  z-index: 0;
+}
+
 .today-card-art {
   position: absolute;
   right: 14px;
@@ -59,31 +71,35 @@
   pointer-events: none;
   z-index: 0;
 }
+
 .today-card p {
   margin: 0;
   color: var(--muted);
   font-size: 13.5px;
   line-height: 1.5;
 }
+
 .today-label {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--brand-ink);
+  font-size: 14px;
   font-weight: 600;
   margin-bottom: 2px;
 }
+
 .today-label-icon {
   display: inline-grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border-radius: 9999px;
   background: var(--brand-soft);
   color: var(--brand-ink);
   flex-shrink: 0;
 }
+
 .today-headline {
   color: var(--ink);
   font:
@@ -91,16 +107,19 @@
     sans-serif;
   letter-spacing: -0.015em;
 }
+
 .today-figure {
   display: flex;
   align-items: baseline;
   gap: 8px;
 }
+
 .today-figure-unit {
   color: var(--ink);
   font-size: 14px;
   font-weight: 500;
 }
+
 .today-number {
   color: var(--ink);
   font:
@@ -108,6 +127,7 @@
     sans-serif;
   letter-spacing: -0.025em;
 }
+
 .today-bars {
   display: grid;
   gap: 10px;
@@ -115,6 +135,7 @@
   padding: 0;
   list-style: none;
 }
+
 .today-bars li {
   position: relative;
   display: flex;
@@ -125,6 +146,7 @@
   color: var(--ink);
   font-weight: 550;
 }
+
 .today-bars li::after {
   content: "";
   position: absolute;
@@ -135,6 +157,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--brand) 14%, var(--line));
 }
+
 .today-bars li i {
   position: absolute;
   left: 0;
@@ -144,13 +167,16 @@
   border-radius: 999px;
   background: linear-gradient(90deg, var(--brand), var(--marigold));
 }
+
 .today-bars small {
   color: var(--muted);
   font-weight: 500;
 }
+
 .today-note {
   color: var(--warning);
 }
+
 .today-actions {
   display: flex;
   flex-wrap: wrap;
@@ -159,6 +185,7 @@
   margin-top: auto;
   padding-top: 10px;
 }
+
 .today-primary-btn {
   display: inline-flex;
   align-items: center;
@@ -173,13 +200,16 @@
   color: #ffffff;
   box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--brand) 55%, transparent);
 }
+
 .today-primary-btn:hover {
   background: var(--brand-hover);
 }
+
 [data-mode="dark"] .today-primary-btn {
   background: var(--brand);
   color: var(--indigo-deep);
 }
+
 .today-pill-link {
   display: inline-flex;
   align-items: center;
@@ -195,38 +225,38 @@
     background-color 0.15s ease,
     transform 0.15s ease;
 }
+
 .today-pill-link:hover {
   background: color-mix(in srgb, var(--brand) 18%, transparent);
   text-decoration: none;
 }
+
 .today-actions .text-link {
   font-size: 13px;
   font-weight: 600;
 }
-.today-attendance {
+
+.today-attendance,
+.today-holiday,
+.today-policies {
   background:
-    radial-gradient(
-      95% 115% at 100% 100%,
-      color-mix(in srgb, var(--brand) 12%, transparent),
-      transparent 62%
-    ),
-    radial-gradient(
-      85% 95% at 100% 0%,
-      color-mix(in srgb, var(--brand) 8%, transparent),
-      transparent 58%
-    ),
-    var(--surface);
+    linear-gradient(125deg,
+      var(--surface) 38%,
+      color-mix(in srgb, var(--brand) 8%, var(--surface)) 100%);
 }
+
 .today-urgent {
   box-shadow:
     var(--shadow),
     inset 0 0 0 2px var(--marigold);
 }
+
 .today-skeleton {
   min-height: 150px;
   background: var(--surface-subtle);
   box-shadow: none;
 }
+
 @media (max-width: 480px) {
   .today-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -239,6 +269,7 @@
     display: flex;
     flex-direction: column;
   }
+
   .home-page .today {
     order: -1;
   }

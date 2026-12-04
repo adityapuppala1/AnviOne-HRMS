@@ -32,7 +32,7 @@ const duration = (total: number) =>
 const daysBetween = (from: string, to: string) =>
   Math.round(
     (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
-      86400000,
+    86400000,
   );
 
 // What a person needs first thing: record the day, see leave left, know the
@@ -114,10 +114,11 @@ function AttendanceCard({ me }: { me: Me }) {
   const finished = Boolean(record?.checkOut);
   return (
     <div className="today-card today-attendance" data-spot>
+      <TodayCardBackdrop variant="attendance" />
       <AttendanceArt />
       <span className="today-label">
         <span className="today-label-icon" aria-hidden="true">
-          <CalendarCheck size={16} weight="duotone" />
+          <CalendarCheck size={22} weight="bold" />
         </span>
         {text.attendance.label}
       </span>
@@ -164,7 +165,7 @@ function LeaveCard() {
     <div className="today-card today-leave" data-spot>
       <span className="today-label">
         <span className="today-label-icon" aria-hidden="true">
-          <Airplane size={16} weight="duotone" />
+          <Airplane size={22} weight="bold" />
         </span>
         {text.leave.label}
       </span>
@@ -213,10 +214,11 @@ function HolidayCard() {
   if (!data) return <div className="today-card today-skeleton" aria-hidden />;
   return (
     <div className="today-card today-holiday" data-spot>
+      <TodayCardBackdrop variant="holiday" />
       <HolidayArt />
       <span className="today-label">
         <span className="today-label-icon" aria-hidden="true">
-          <Gift size={16} weight="duotone" />
+          <Gift size={22} weight="bold" />
         </span>
         {text.holiday.label}
       </span>
@@ -251,7 +253,7 @@ function EquipmentCard() {
     <div className="today-card today-urgent" data-spot>
       <span className="today-label">
         <span className="today-label-icon" aria-hidden="true">
-          <Laptop size={16} weight="duotone" />
+          <Laptop size={22} weight="bold" />
         </span>
         {text.equipment.label}
       </span>
@@ -276,10 +278,11 @@ function PolicyCard() {
       className={`today-card today-policies ${data.outstanding ? "today-urgent" : ""}`}
       data-spot
     >
+      <TodayCardBackdrop variant="policies" />
       <PoliciesArt />
       <span className="today-label">
         <span className="today-label-icon" aria-hidden="true">
-          <ShieldCheck size={16} weight="duotone" />
+          <ShieldCheck size={22} weight="bold" />
         </span>
         {text.policies.label}
       </span>
@@ -307,7 +310,7 @@ function DecisionsCard({ waiting }: { waiting: number }) {
     <div className={`today-card ${waiting ? "today-urgent" : ""}`} data-spot>
       <span className="today-label">
         <span className="today-label-icon" aria-hidden="true">
-          <SealCheck size={16} weight="duotone" />
+          <SealCheck size={22} weight="bold" />
         </span>
         {text.decisions.label}
       </span>
@@ -327,6 +330,70 @@ function DecisionsCard({ waiting }: { waiting: number }) {
         </Link>
       </div>
     </div>
+  );
+}
+
+function TodayCardBackdrop({
+  variant,
+}: {
+  variant: "attendance" | "holiday" | "policies";
+}) {
+  const gradPrimary = `today-wave-a-${variant}`;
+  const gradSecondary = `today-wave-b-${variant}`;
+  return (
+    <svg
+      className="today-card-backdrop"
+      viewBox="0 0 320 220"
+      preserveAspectRatio="none"
+      fill="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={gradPrimary} x1="40" y1="20" x2="320" y2="210" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0" />
+          <stop offset="55%" stopColor="currentColor" stopOpacity="0.06" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0.16" />
+        </linearGradient>
+        <linearGradient id={gradSecondary} x1="120" y1="0" x2="320" y2="220" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0.11" />
+        </linearGradient>
+      </defs>
+      {variant === "attendance" ? (
+        <>
+          <path
+            d="M170 -10 C225 45, 195 145, 330 190 L330 -10 Z"
+            fill={`url(#${gradPrimary})`}
+          />
+          <path
+            d="M210 225 C220 135, 275 85, 330 40 L330 225 Z"
+            fill={`url(#${gradSecondary})`}
+          />
+        </>
+      ) : variant === "holiday" ? (
+        <>
+          <path
+            d="M190 -10 C215 70, 255 120, 330 165 L330 -10 Z"
+            fill={`url(#${gradPrimary})`}
+          />
+          <path
+            d="M155 225 C215 170, 260 95, 330 70 L330 225 Z"
+            fill={`url(#${gradSecondary})`}
+          />
+        </>
+      ) : (
+        <>
+          <path
+            d="M145 -10 C215 35, 225 130, 330 140 L330 -10 Z"
+            fill={`url(#${gradPrimary})`}
+          />
+          <path
+            d="M175 225 C200 135, 255 60, 330 25 L330 225 Z"
+            fill={`url(#${gradSecondary})`}
+          />
+        </>
+      )}
+    </svg>
   );
 }
 

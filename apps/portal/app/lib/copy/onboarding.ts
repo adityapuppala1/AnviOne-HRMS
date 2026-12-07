@@ -8,6 +8,7 @@ export const candidatesCopy = {
     changes_requested: "Changes requested",
     approved: "Form approved",
     cancelled: "Cancelled",
+    rejected: "Rejected",
   },
   stats: {
     total: "In your intake",
@@ -97,6 +98,68 @@ export const candidatesCopy = {
   },
 };
 
+export const candidateDocumentsCopy = {
+  sectionTitle: "Candidate verification documents",
+  sectionSubtitle:
+    "Verification documents uploaded by the candidate for identity, address, and qualifications.",
+  badgeStatus: {
+    missing: "Not uploaded",
+    pending: "Pending review",
+    verified: "Verified",
+    rejected: "Changes requested",
+  },
+  categories: {
+    government_id: {
+      label: "Government ID",
+      description: "Passport, national identity card or driving license.",
+      required: true,
+    },
+    proof_of_address: {
+      label: "Proof of Address",
+      description: "Utility bill or bank statement dated within 3 months.",
+      required: true,
+    },
+    education_certificate: {
+      label: "Highest Education Certificate",
+      description: "Degree certificate, diploma or qualification award.",
+      required: true,
+    },
+    previous_employment: {
+      label: "Previous Employment Records",
+      description:
+        "Relieving letter, experience certificate or recent payslips.",
+      required: false,
+    },
+    bank_document: {
+      label: "Bank Account Proof (Bank Copy)",
+      description:
+        "Cancelled cheque or bank passbook front copy showing account number and IFSC.",
+      required: false,
+    },
+  },
+  download: "Download document",
+  reviewButton: "Review document",
+  verifiedHint: "This document has been verified by HR and is locked.",
+  dialog: {
+    title: "Review candidate document",
+    intro:
+      "Inspect the candidate-provided document before recording an approval or rejection.",
+    decisionLabel: "Review decision",
+    verifyOption: "Verify document",
+    rejectOption: "Request changes (Reject)",
+    reasonLabel: "Review note / reason",
+    reasonRequiredHelp:
+      "Provide specific feedback on why the document is rejected (minimum 10 characters).",
+    reasonOptionalHelp: "Optional note for verification audit log.",
+    cancel: "Cancel",
+    confirm: "Save review",
+    saving: "Saving review…",
+  },
+  errorMinReason:
+    "Rejection requires an explanation of at least 10 characters.",
+  reviewFailed: "Could not submit document review.",
+};
+
 export const assignedTasksCopy = {
   statuses: {
     pending: "To do",
@@ -146,4 +209,45 @@ export const assignedTasksCopy = {
   cancel: "Cancel",
   saving: "Saving…",
   save: "Save task status",
+};
+
+export const activationCopy = {
+  badge: "Employee Activation",
+  readyTitle: "Eligible for Employee Activation",
+  readyDescription:
+    "Intake form, required checklist tasks, mandatory documents, and local readiness maker-checker are complete. You can now convert this candidate into an active employee.",
+  blockedTitle: "Activation Blocked",
+  blockedDescription:
+    "Complete all prerequisites before employee activation can be initiated.",
+  activatedTitle: "Employee Activated",
+  activatedDescription: (code: string) =>
+    `This candidate has been activated as an employee with issued code ${code}.`,
+  viewDirectory: "View in Directory",
+  activateCTA: "Activate Employee",
+  dialog: {
+    title: "Activate Candidate as Employee",
+    intro:
+      "This action converts the approved intake into an official employee record, allocates a permanent employee code, transfers verified documents to personnel files, and initializes Day-1 baselines.",
+    candidateName: "Candidate Name",
+    officialEmail: "Official Corporate Email (@anvi.co)",
+    emailPlaceholder: "firstname.lastname@anvi.co",
+    joiningDate: "Official Date of Joining",
+    shiftTemplate: "Day-1 Shift Template (Optional)",
+    noShift: "No default shift (schedule later)",
+    auditReason: "Activation Reason / Authorization Reference",
+    auditReasonPlaceholder:
+      "Record the activation approval and authorization reference (min 10 characters)…",
+    cancel: "Cancel",
+    confirm: "Confirm & Activate",
+    activating: "Activating…",
+    successTitle: "Employee Activation Complete",
+    issuedCode: "Issued Employee Code",
+    transferredDocs: "Transferred Personnel Documents",
+    done: "Done",
+  },
+  errors: {
+    minReason: "Please enter an activation reason of at least 10 characters.",
+    invalidDomain: "Official employee email must end with @anvi.co.",
+    failed: "Failed to activate candidate as employee.",
+  },
 };

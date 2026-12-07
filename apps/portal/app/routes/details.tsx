@@ -228,11 +228,11 @@ function NoteField({
 
 /* Employee view ---------------------------------------------------------- */
 
-function MineView() {
+export function MineView({ showHeader = true }: { showHeader?: boolean }) {
   const query = useMyProfile(true);
   const [asking, setAsking] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
-  const header = (
+  const header = showHeader ? (
     <PageHeader
       title={text.mine.title}
       description={text.mine.subtitle}
@@ -242,7 +242,7 @@ function MineView() {
         )
       }
     />
-  );
+  ) : null;
   if (query.error)
     return (
       <div className="page-enter details-page">
@@ -277,12 +277,17 @@ function MineView() {
       )}
       <section aria-labelledby="details-now" className="details-section">
         <div className="details-section-head">
-          <h2 id="details-now">{text.mine.currentHeading}</h2>
-          <p className="details-muted">
-            {profile.updatedAt
-              ? text.mine.updated(day(profile.updatedAt), profile.updatedBy)
-              : text.mine.neverUpdated}
-          </p>
+          <div>
+            <h2 id="details-now">{text.mine.currentHeading}</h2>
+            <p className="details-muted">
+              {profile.updatedAt
+                ? text.mine.updated(day(profile.updatedAt), profile.updatedBy)
+                : text.mine.neverUpdated}
+            </p>
+          </div>
+          {!showHeader && (
+            <Button onPress={() => setAsking(true)}>{text.mine.request}</Button>
+          )}
         </div>
         <div className="details-grid">
           {text.groups.map((group) => (

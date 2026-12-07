@@ -223,6 +223,49 @@ export const loginCopy = {
     previewAnswer:
       "The demo opens a synthetic HR workspace. Use your avatar to try other assigned roles.",
   },
+  employeeLogin: {
+    title: "Employee Sign In",
+    emailLabel: "Company Email",
+    emailPlaceholder: "name@anvi.co",
+    passwordLabel: "Password",
+    passwordPlaceholder: "Enter your password",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+    signInSubmit: "Sign In",
+    signingIn: "Signing in…",
+    signInNote:
+      "First-time sign-in? Enter the temporary password provided by HR — you will be asked to choose a new password.",
+    forgotPasswordLink: "Forgot password?",
+    setPasswordTitle: "Set your new password",
+    setPasswordSubtitle: (name: string) =>
+      `Welcome, ${name}. Replace the temporary password from HR with a personal password to finish setup.`,
+    newPasswordLabel: "New Password",
+    newPasswordPlaceholder: "At least 10 characters",
+    confirmPasswordLabel: "Confirm New Password",
+    confirmPasswordPlaceholder: "Re-enter your new password",
+    passwordPolicyHint:
+      "Minimum 10 characters with uppercase, lowercase, a number, and a special character.",
+    passwordMismatch: "New password and confirm password must match.",
+    setPasswordSubmit: "Save Password & Sign In",
+    savingPassword: "Saving password…",
+    backToSignIn: "Back to sign in",
+    forgotTitle: "Reset your password",
+    forgotSubtitle:
+      "Enter your registered company Outlook email. We will generate a single-use reset link valid for 15 minutes.",
+    forgotSubmit: "Send Reset Link",
+    sendingReset: "Sending reset link…",
+    resetPageTitle: "Choose a new password",
+    resetPageSubtitle: (email: string) =>
+      `Create a new password for ${email}. Your previous password will be replaced immediately.`,
+    resetSubmit: "Update Password",
+    updatingPassword: "Updating password…",
+    resetExpiredTitle: "Reset link unavailable",
+    requestNewReset: "Request a new reset link",
+    passwordUpdatedTitle: "Password updated",
+    passwordUpdatedBody:
+      "Your password has been replaced. Sign in using your company email and new password.",
+    goToSignIn: "Go to Sign In",
+  },
 };
 
 export const notFoundCopy = {

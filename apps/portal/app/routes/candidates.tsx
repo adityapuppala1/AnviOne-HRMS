@@ -43,6 +43,8 @@ import {
   SubmissionComparison,
 } from "../components/onboarding-checklist";
 import { LocalReadinessReview } from "../components/local-readiness-review";
+import { CandidateDocumentReview } from "../components/candidate-documents";
+import { EmployeeActivation } from "../components/employee-activation";
 import { candidatesCopy as text } from "../lib/copy/onboarding";
 const labels: Record<Candidate["state"], string> = text.states;
 const stateColor = (state: Candidate["state"]) =>
@@ -52,7 +54,7 @@ const stateColor = (state: Candidate["state"]) =>
       ? "brand"
       : state === "changes_requested"
         ? "warning"
-        : state === "cancelled"
+        : state === "cancelled" || state === "rejected"
           ? "error"
           : "gray";
 export default function Candidates() {
@@ -221,7 +223,13 @@ function Intake() {
                   </span>
                   <span>
                     <strong>{c.name}</strong>
-                    <small>{c.title}</small>
+                    <small>
+                      <span className="font-mono font-semibold text-brand-600">{c.code}</span>
+                      {" · "}
+                      {c.title}
+                      {" · "}
+                      {c.mobile}
+                    </small>
                     <span className="intake-row-state">{labels[c.state]}</span>
                   </span>
                   <ArrowUpRight size={18} />
@@ -325,6 +333,14 @@ function CreateIntake({
           hideRequiredIndicator
           minLength={2}
           maxLength={120}
+        />
+        <Input
+          label="Mobile number"
+          name="mobile"
+          type="tel"
+          isRequired
+          hideRequiredIndicator
+          placeholder="+91 98765 43210"
         />
         <Input
           label={text.create.email}
@@ -471,7 +487,12 @@ function CaseReview({
     <>
       <div className="intake-detail-header">
         <p className="eyebrow">{text.review.eyebrow}</p>
-        <h2>{c.name}</h2>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <h2>{c.name}</h2>
+          <span style={{ fontFamily: "monospace", fontSize: "12px", fontWeight: "700", color: "#0e7090", background: "#ecfeff", border: "1px solid #a5f3fc", borderRadius: "9999px", padding: "2px 8px" }}>
+            {c.code}
+          </span>
+        </div>
         <p>{c.title}</p>
         <StatusBadge color={stateColor(c.state)} size="sm" type="pill-color">
           {labels[c.state]}
@@ -479,8 +500,16 @@ function CaseReview({
       </div>
       <dl className="intake-facts">
         <div>
+          <dt>Candidate Ref</dt>
+          <dd style={{ fontFamily: "monospace", fontWeight: "700", color: "#0e7090" }}>{c.code}</dd>
+        </div>
+        <div>
           <dt>{text.review.nominatedAddress}</dt>
           <dd>{c.email}</dd>
+        </div>
+        <div>
+          <dt>Mobile Number</dt>
+          <dd>{c.mobile}</dd>
         </div>
         <div>
           <dt>{text.review.assignment}</dt>
@@ -498,18 +527,116 @@ function CaseReview({
         </div>
       </dl>
       <div className="intake-submission">
-        <h3>
-          {["submitted", "approved"].includes(c.state)
-            ? text.review.submittedForm
-            : text.review.savedDraft}
-        </h3>
-        <p>
-          <strong>{text.review.preferredName}</strong>{" "}
-          {c.draft.preferredName || text.review.notSupplied}
-        </p>
-        <p className="intake-introduction">
-          {c.draft.introduction || text.review.noIntroduction}
-        </p>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+          <h3 style={{ margin: 0 }}>
+            {["submitted", "approved"].includes(c.state)
+              ? text.review.submittedForm
+              : text.review.savedDraft}
+          </h3>
+          <span style={{ fontSize: "12px", color: "var(--muted)" }}>
+            Version {c.version}
+          </span>
+        </div>
+
+        {/* Section 1: Personal & ID */}
+        <details open style={{ marginBottom: "12px", border: "1px solid var(--line)", borderRadius: "8px", padding: "10px 14px", background: "var(--surface)" }}>
+          <summary style={{ fontWeight: 600, cursor: "pointer", color: "var(--ink)" }}>1. Personal & Documentation Details</summary>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "10px", marginTop: "10px", fontSize: "13px" }}>
+            <div><strong>Preferred Name:</strong> {c.draft.preferredName || "Not supplied"}</div>
+            <div><strong>Aadhaar Full Name:</strong> {c.draft.fullNameAsPerAadhaar || "Not supplied"}</div>
+            <div><strong>DOB (SSC):</strong> {c.draft.dobAsPerSsc || "Not supplied"}</div>
+            <div><strong>DOB (If Different):</strong> {c.draft.dobIfDifferent || "N/A"}</div>
+            <div><strong>Gender:</strong> {c.draft.gender ? c.draft.gender.toUpperCase() : "Not supplied"}</div>
+            <div><strong>Blood Group:</strong> {c.draft.bloodGroup || "Not supplied"}</div>
+          </div>
+          <div style={{ marginTop: "10px", fontSize: "13px" }}>
+            <strong>Introduction:</strong>
+            <p className="intake-introduction" style={{ marginTop: "4px" }}>
+              {c.draft.introduction || text.review.noIntroduction}
+            </p>
+          </div>
+        </details>
+
+        {/* Section 2: Contact & Emergency */}
+        <details style={{ marginBottom: "12px", border: "1px solid var(--line)", borderRadius: "8px", padding: "10px 14px", background: "var(--surface)" }}>
+          <summary style={{ fontWeight: 600, cursor: "pointer", color: "var(--ink)" }}>2. Contact, Family & Emergency</summary>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "10px", marginTop: "10px", fontSize: "13px" }}>
+            <div><strong>Mobile:</strong> {c.draft.mobile || c.mobile}</div>
+            <div><strong>Personal Email:</strong> {c.draft.emailId || c.email}</div>
+            <div><strong>Home Phone:</strong> {c.draft.homeNumber || "N/A"}</div>
+            <div><strong>Work Phone:</strong> {c.draft.workNumber || "N/A"}</div>
+            <div><strong>Present Address:</strong> {c.draft.addressPresent || "Not supplied"}</div>
+            <div><strong>Permanent Address:</strong> {c.draft.addressPermanent || "Not supplied"}</div>
+            <div><strong>Father:</strong> {c.draft.fatherName ? `${c.draft.fatherName} (${c.draft.fatherProfession || "N/A"})` : "Not supplied"}</div>
+            <div><strong>Mother:</strong> {c.draft.motherName ? `${c.draft.motherName} (${c.draft.motherProfession || "N/A"})` : "Not supplied"}</div>
+            <div><strong>Marital Status:</strong> {c.draft.maritalStatus || "Not supplied"}</div>
+            <div><strong>Anniversary (DOA):</strong> {c.draft.dateOfAnniversary || "N/A"}</div>
+            {c.draft.spouseName && <div><strong>Spouse:</strong> {c.draft.spouseName} ({c.draft.spouseProfession || "N/A"}, DOB: {c.draft.spouseDob || "N/A"})</div>}
+            {c.draft.firstChildName && <div><strong>1st Child:</strong> {c.draft.firstChildName} (DOB: {c.draft.firstChildDob || "N/A"})</div>}
+            {c.draft.secondChildName && <div><strong>2nd Child:</strong> {c.draft.secondChildName} (DOB: {c.draft.secondChildDob || "N/A"})</div>}
+          </div>
+        </details>
+
+        {/* Section 3: Educational Details */}
+        <details style={{ marginBottom: "12px", border: "1px solid var(--line)", borderRadius: "8px", padding: "10px 14px", background: "var(--surface)" }}>
+          <summary style={{ fontWeight: 600, cursor: "pointer", color: "var(--ink)" }}>3. Educational Qualifications</summary>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "10px", marginTop: "10px", fontSize: "13px" }}>
+            <div><strong>Matric / 10th:</strong> {c.draft.matric10th ? `${c.draft.matric10th} (${c.draft.matricYearOfPassing || "Year N/A"})` : "Not supplied"}</div>
+            <div><strong>Intermediate / 12th:</strong> {c.draft.intermediate12th ? `${c.draft.intermediate12th} (${c.draft.intermediateYearOfPassing || "Year N/A"})` : "Not supplied"}</div>
+            <div><strong>Diploma:</strong> {c.draft.diploma ? `${c.draft.diploma} (${c.draft.diplomaYearOfPassing || "Year N/A"})` : "N/A"}</div>
+            <div><strong>Graduation:</strong> {c.draft.graduation ? `${c.draft.graduation} (${c.draft.graduationYearOfPassing || "Year N/A"})` : "Not supplied"}</div>
+            <div><strong>Post Graduation:</strong> {c.draft.postGraduation ? `${c.draft.postGraduation} (${c.draft.postGraduationYearOfPassing || "Year N/A"})` : "N/A"}</div>
+          </div>
+        </details>
+
+        {/* Section 4: Previous Employment */}
+        <details style={{ marginBottom: "12px", border: "1px solid var(--line)", borderRadius: "8px", padding: "10px 14px", background: "var(--surface)" }}>
+          <summary style={{ fontWeight: 600, cursor: "pointer", color: "var(--ink)" }}>4. Previous Employment History</summary>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "10px", marginTop: "10px", fontSize: "13px" }}>
+            <div><strong>Total Experience:</strong> {c.draft.totalExp || "Not supplied"}</div>
+            <div><strong>Previous Org:</strong> {c.draft.previousOrganisationName || "Not supplied"}</div>
+            <div><strong>Period:</strong> {c.draft.employmentPeriod || "Not supplied"}</div>
+            <div><strong>Current Role:</strong> {c.draft.designationCurrent || "Not supplied"}</div>
+            <div><strong>Initial Role:</strong> {c.draft.initialDesignation || "Not supplied"}</div>
+            <div><strong>Last Role:</strong> {c.draft.lastDesignation || "Not supplied"}</div>
+            <div><strong>Previous Role:</strong> {c.draft.designationPrevious || "N/A"}</div>
+            <div><strong>Earlier Role:</strong> {c.draft.designationBeforePrevious || "N/A"}</div>
+          </div>
+        </details>
+
+        {/* Section 5: Banking & Statutory */}
+        <details style={{ marginBottom: "12px", border: "1px solid var(--line)", borderRadius: "8px", padding: "10px 14px", background: "var(--surface)" }}>
+          <summary style={{ fontWeight: 600, cursor: "pointer", color: "var(--ink)" }}>5. Banking & Statutory Compliance</summary>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "10px", marginTop: "10px", fontSize: "13px" }}>
+            <div><strong>Bank Name:</strong> {c.draft.bankName || "Not supplied"}</div>
+            <div><strong>Account #:</strong> {c.draft.bankAccountNumber || "Not supplied"}</div>
+            <div><strong>IFSC Code:</strong> {c.draft.bankIfscCode || "Not supplied"}</div>
+            <div><strong>Branch:</strong> {c.draft.bankBranch || "Not supplied"}</div>
+            <div><strong>Account Type:</strong> {c.draft.bankAccountType ? c.draft.bankAccountType.toUpperCase() : "Not supplied"}</div>
+            <div><strong>Aadhaar #:</strong> {c.draft.aadharNumber ? `••••••••${c.draft.aadharNumber.slice(-4)}` : "Not supplied"}</div>
+            <div><strong>PAN #:</strong> {c.draft.panNumber || "Not supplied"}</div>
+            <div><strong>ESIC #:</strong> {c.draft.esicNumber || "N/A"}</div>
+            <div><strong>UAN #:</strong> {c.draft.uanNumber || "N/A"}</div>
+            <div><strong>Passport #:</strong> {c.draft.passportNumber || "N/A"}</div>
+          </div>
+        </details>
+
+        {/* Section 6: Talent & Company Terms */}
+        <details style={{ marginBottom: "12px", border: "1px solid var(--line)", borderRadius: "8px", padding: "10px 14px", background: "var(--surface)" }}>
+          <summary style={{ fontWeight: 600, cursor: "pointer", color: "var(--ink)" }}>6. Talent & Company Records</summary>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "10px", marginTop: "10px", fontSize: "13px" }}>
+            <div><strong>Skills:</strong> {c.draft.skills || "Not supplied"}</div>
+            <div><strong>Hobbies / Interests:</strong> {c.draft.hobbies || "N/A"} / {c.draft.interests || "N/A"}</div>
+            <div><strong>Sports:</strong> {c.draft.sports || "N/A"}</div>
+            <div><strong>Achievements:</strong> {c.draft.achievements || "N/A"}</div>
+            <div><strong>Probation Period:</strong> {c.draft.probationPeriod || "Standard (3-6 Months)"}</div>
+            <div><strong>Confirmation Date:</strong> {c.draft.dateOfConfirmation || "Scheduled post-probation"}</div>
+            <div><strong>NDA Status:</strong> {c.draft.ndaStatus || "Pending"}</div>
+            <div><strong>Client Name:</strong> {c.draft.clientName || "Internal HRMS"}</div>
+            <div><strong>Category:</strong> {c.draft.employmentCategory || "Full-Time"}</div>
+          </div>
+        </details>
+
         {c.reviewNote && (
           <p className="intake-feedback">
             {text.review.latestReview(c.reviewNote)}
@@ -517,6 +644,11 @@ function CaseReview({
         )}
       </div>
       <SubmissionComparison value={value} />
+      <CandidateDocumentReview
+        value={value}
+        csrf={me.csrfToken}
+        onSaved={onSaved}
+      />
       <ActivationReadiness value={value} />
       <LocalReadinessReview
         value={value}
@@ -524,6 +656,7 @@ function CaseReview({
         csrf={me.csrfToken}
         onSaved={onSaved}
       />
+      <EmployeeActivation candidate={c} csrf={me.csrfToken} onSaved={onSaved} />
       <OnboardingChecklist
         value={value}
         csrf={me.csrfToken}

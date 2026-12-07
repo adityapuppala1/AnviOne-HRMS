@@ -1,8 +1,9 @@
-import { randomUUID, randomInt } from "node:crypto";
+import { randomUUID, randomInt, createHash } from "node:crypto";
 import {
   ConflictException,
   UnauthorizedException,
   BadRequestException,
+  NotFoundException,
 } from "@nestjs/common";
 import { makePool, transaction, type PoolClient } from "@anvi/database";
 import {
@@ -10,6 +11,9 @@ import {
   candidateDraftSchema,
   type CandidateDraft,
   candidateOwnTaskSchema,
+  candidateDocumentSchema,
+  type CandidateDocument,
+  type CandidateDocumentCategory,
   type candidateTaskUpdateSchema,
 } from "@anvi/contracts";
 import type { z } from "zod";
@@ -17,19 +21,38 @@ import { readTasks, changeTask } from "./checklist";
 import { hash, opaque } from "./platform.store";
 import { otpHash, seal, previewKey } from "./onboarding.crypto";
 import type { Config } from "./config";
+import { MailService } from "./mail.service";
+import { buildCandidateVerificationCodeEmail } from "./mail.templates";
+import {
+  MAX_DOCUMENT_BYTES,
+  detectType,
+  hasActivePdfContent,
+  sanitizeFileName,
+} from "./document.validation";
+import type { UploadedFile } from "./document.store";
+
 export type CandidateActor = {
   id: string;
   csrfToken: string;
   tokenHash: string;
 };
+
+const docColumns = `d.id, d.candidate_id AS "candidateId", d.category, d.title, d.file_name AS "fileName",
+  d.content_type AS "contentType", d.size_bytes AS "sizeBytes", d.sha256, d.status, d.version,
+  d.review_note AS "reviewNote", d.reviewer_label AS "reviewedBy",
+  to_char(d.reviewed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "reviewedAt",
+  to_char(d.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "createdAt",
+  to_char(d.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "updatedAt"`;
 export class CandidateStore {
   readonly pool;
   private readonly key;
-  constructor(config: Config) {
+  private readonly mail: MailService;
+  constructor(config: Config, mail?: MailService) {
     this.key = previewKey(config);
     if (!config.CANDIDATE_DATABASE_URL)
       throw new Error("A dedicated candidate database connection is required");
     this.pool = makePool(config.CANDIDATE_DATABASE_URL);
+    this.mail = mail ?? new MailService(config);
     this.pool.on("error", () =>
       console.error(
         JSON.stringify({ event: "candidate.database_unavailable" }),
@@ -46,12 +69,30 @@ export class CandidateStore {
   async challenge(token: string) {
     const challengeId = randomUUID(),
       code = String(randomInt(100000, 1000000));
-    await this.pool.query("SELECT candidate_begin($1,$2,$3,$4)", [
+    const { rows } = await this.pool.query<{
+      result: { ok: boolean; name?: string; email?: string } | null;
+    }>("SELECT candidate_begin_with_recipient($1,$2,$3,$4) AS result", [
       hash(token),
       challengeId,
       otpHash(this.key, challengeId, code),
       seal(this.key, { code }),
     ]);
+
+    const res = rows[0]?.result;
+    if (res?.ok && res.email && this.mail.mode === "graph") {
+      const rendered = buildCandidateVerificationCodeEmail({
+        candidateName: res.name ?? "Candidate",
+        code,
+        expiresMinutes: 10,
+      });
+      await this.mail.sendMail({
+        to: res.email,
+        ...rendered,
+        category: "candidate_verification_code",
+        correlationId: challengeId,
+      });
+    }
+
     // Unknown, expired and throttled invitations have the same public response.
     return { challengeId };
   }
@@ -106,19 +147,33 @@ export class CandidateStore {
       return work(client);
     });
   }
+  async readDocuments(
+    client: PoolClient,
+    candidateId: string,
+  ): Promise<CandidateDocument[]> {
+    const { rows } = await client.query(
+      `SELECT ${docColumns} FROM candidate_document d
+       WHERE d.candidate_id = $1 AND d.status <> 'withdrawn'
+       ORDER BY d.created_at DESC, d.id`,
+      [candidateId],
+    );
+    return rows.map((r) => candidateDocumentSchema.parse(r));
+  }
   private async record(client: PoolClient, actor: CandidateActor) {
     const { rows } = await client.query(
-      `SELECT id,name,title,joined_on::text AS "joinedOn",state,version,review_note AS "reviewNote",draft FROM candidate_case WHERE id=$1`,
+      `SELECT id,code,name,mobile,email,title,joined_on::text AS "joinedOn",state,version,review_note AS "reviewNote",draft FROM candidate_case WHERE id=$1`,
       [actor.id],
     );
     if (!rows[0])
       throw new UnauthorizedException("Your candidate record is unavailable.");
+    const documents = await this.readDocuments(client, actor.id);
     return candidatePortalSchema.parse({
       tasks: (await readTasks(client, actor.id, true)).map((t) =>
         candidateOwnTaskSchema.parse(t),
       ),
       candidate: rows[0],
       csrfToken: actor.csrfToken,
+      documents,
     });
   }
   async me(actor: CandidateActor) {
@@ -235,6 +290,193 @@ export class CandidateStore {
         [randomUUID(), c.tenant_id, c.entity_id, actor.id, c.version],
       );
       return this.record(client, actor);
+    });
+  }
+
+  async documents(actor: CandidateActor): Promise<CandidateDocument[]> {
+    return this.scoped(actor, (client) => this.readDocuments(client, actor.id));
+  }
+
+  async uploadDocument(
+    actor: CandidateActor,
+    input: { category: CandidateDocumentCategory; title: string },
+    file: UploadedFile | undefined,
+    requestId: string,
+  ): Promise<CandidateDocument> {
+    if (!file || !file.buffer || !file.buffer.length) {
+      throw new BadRequestException("A document file is required.");
+    }
+    if (
+      file.size > MAX_DOCUMENT_BYTES ||
+      file.buffer.length > MAX_DOCUMENT_BYTES
+    ) {
+      throw new BadRequestException("Files must be 5 MB or smaller.");
+    }
+
+    const detected = detectType(file.buffer);
+    if (!detected) {
+      throw new BadRequestException("Upload a PDF, PNG or JPEG file.");
+    }
+    if (detected === "application/pdf" && hasActivePdfContent(file.buffer)) {
+      throw new BadRequestException(
+        "This PDF contains active content (scripts, launch actions or embedded files) and cannot be accepted.",
+      );
+    }
+
+    const sha256 = createHash("sha256").update(file.buffer).digest("hex");
+    const fileName = sanitizeFileName(
+      file.originalname || "document",
+      detected,
+    );
+
+    return this.scoped(actor, async (client) => {
+      await client.query(
+        "SELECT set_config('candidate.operation', 'document', true)",
+      );
+      const { rows: caseRows } = await client.query(
+        "SELECT id, tenant_id, entity_id, state, version FROM candidate_case WHERE id=$1 FOR UPDATE",
+        [actor.id],
+      );
+      const c = caseRows[0];
+      if (!c)
+        throw new NotFoundException("Your candidate record is unavailable.");
+      if (c.state === "cancelled" || c.state === "rejected") {
+        throw new ConflictException(
+          "Cancelled or rejected intake cannot accept documents.",
+        );
+      }
+      if (c.state === "approved") {
+        throw new ConflictException("Approved intake cannot accept documents.");
+      }
+
+      const { rows: existingRows } = await client.query(
+        "SELECT id, status, version FROM candidate_document WHERE candidate_id=$1 AND category=$2 AND status IN ('pending', 'verified', 'rejected') ORDER BY created_at DESC",
+        [actor.id, input.category],
+      );
+      const verified = existingRows.find((r) => r.status === "verified");
+      const pending = existingRows.find((r) => r.status === "pending");
+      const rejected = existingRows.find((r) => r.status === "rejected");
+
+      if (verified) {
+        throw new ConflictException(
+          "This document category is already verified and locked.",
+        );
+      }
+
+      let previousDocId: string | null = null;
+      let nextVersion = 1;
+
+      if (c.state === "submitted") {
+        // After final submission, candidate can ONLY re-upload documents that HR rejected
+        if (!rejected) {
+          if (pending) {
+            throw new ConflictException(
+              "Documents under review cannot be modified after final submission.",
+            );
+          }
+          throw new ConflictException(
+            "After final submission, you can only re-upload documents that HR has requested changes for.",
+          );
+        }
+        previousDocId = rejected.id;
+        nextVersion = (rejected.version || 1) + 1;
+      } else {
+        // Before final submission, candidate can replace/re-upload pending or rejected documents freely
+        if (pending) {
+          previousDocId = pending.id;
+          nextVersion = (pending.version || 1) + 1;
+        } else if (rejected) {
+          previousDocId = rejected.id;
+          nextVersion = (rejected.version || 1) + 1;
+        }
+      }
+
+      // If replacing an existing document, withdraw the previous one
+      if (previousDocId) {
+        await client.query(
+          "UPDATE candidate_document SET status='withdrawn', updated_at=now() WHERE id=$1",
+          [previousDocId],
+        );
+      }
+
+      const docId = randomUUID();
+      await client.query(
+        `INSERT INTO candidate_document(
+          id, candidate_id, category, title, file_name, content_type, size_bytes, sha256, status, version
+        ) VALUES($1, $2, $3, $4, $5, $6, $7, $8, 'pending', $9)`,
+        [
+          docId,
+          actor.id,
+          input.category,
+          input.title.trim(),
+          fileName,
+          detected,
+          file.buffer.length,
+          sha256,
+          nextVersion,
+        ],
+      );
+
+      await client.query(
+        "INSERT INTO candidate_document_content(document_id, candidate_id, bytes) VALUES($1, $2, $3)",
+        [docId, actor.id, file.buffer],
+      );
+
+      await client.query(
+        "SELECT set_config('candidate.operation', 'document', true)",
+      );
+      await client.query(
+        "UPDATE candidate_case SET version=version+1 WHERE id=$1",
+        [actor.id],
+      );
+
+      await client.query(
+        `INSERT INTO audit_event(id, tenant_id, entity_id, actor_id, actor_label, role, action, target, request_id, details)
+         VALUES($1, $2, $3, $4, 'Candidate', 'candidate', 'candidate.document_uploaded', $5, $6, $7)`,
+        [
+          randomUUID(),
+          c.tenant_id,
+          c.entity_id,
+          actor.id,
+          docId,
+          requestId,
+          JSON.stringify({ category: input.category, docId }),
+        ],
+      );
+
+      await client.query(
+        `INSERT INTO outbox_event(id, tenant_id, entity_id, event_type, aggregate_id, aggregate_version)
+         VALUES($1, $2, $3, 'candidate.document_uploaded.v1', $4, $5)`,
+        [randomUUID(), c.tenant_id, c.entity_id, actor.id, c.version + 1],
+      );
+
+      const { rows: newDocRows } = await client.query(
+        `SELECT ${docColumns} FROM candidate_document d WHERE d.id=$1`,
+        [docId],
+      );
+      return candidateDocumentSchema.parse(newDocRows[0]);
+    });
+  }
+
+  async documentContent(
+    actor: CandidateActor,
+    documentId: string,
+  ): Promise<{ fileName: string; contentType: string; bytes: Buffer }> {
+    return this.scoped(actor, async (client) => {
+      const { rows } = await client.query(
+        `SELECT d.file_name AS "fileName", d.content_type AS "contentType", c.bytes
+         FROM candidate_document d
+         JOIN candidate_document_content c ON c.document_id = d.id
+         WHERE d.id = $1 AND d.candidate_id = $2`,
+        [documentId, actor.id],
+      );
+      if (!rows[0])
+        throw new NotFoundException("This document is unavailable.");
+      return {
+        fileName: rows[0].fileName,
+        contentType: rows[0].contentType,
+        bytes: rows[0].bytes,
+      };
     });
   }
 }

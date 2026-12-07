@@ -80,8 +80,9 @@ export const useWorkspace = () => useOutletContext<Context>();
 // Destinations promoted to the phone's bottom bar, in priority order.
 const QUICK = [
   "/",
-  "/leave",
+  "/my-profile",
   "/attendance",
+  "/leave",
   "/approvals",
   "/people",
   "/documents",
@@ -182,6 +183,12 @@ function Shell({ me }: { me: Me }) {
       visible: me.permissions.includes("finance.enter"),
     },
     { to: "/", label: copy.nav.overview, icon: SquaresFour, visible: true },
+    {
+      to: "/my-profile",
+      label: "My Profile",
+      icon: IdentificationCard,
+      visible: Boolean(me.employeeId),
+    },
     {
       to: "/people",
       label: copy.nav.people,
@@ -391,7 +398,7 @@ function Shell({ me }: { me: Me }) {
     },
   ];
   const groupOf: [string, string[]][] = [
-    [copy.nav.groups.home, ["/"]],
+    [copy.nav.groups.home, ["/", "/my-profile"]],
     [
       copy.nav.groups.people,
       [

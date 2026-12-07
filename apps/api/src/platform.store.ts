@@ -23,6 +23,8 @@ import {
   brandingSchema,
   employeeSchema,
   employeeDetailSchema,
+  employeeIntakeProfileSchema,
+  type ReportingManagerSummary,
   type Role,
   type Branding,
   type BrandingUpdate,
@@ -292,12 +294,127 @@ export class PlatformStore {
       const classification = await readClassification(client, id);
       const restricted =
         actor.employeeId !== id && !scopeFor(actor, "organization.read");
+
+      // Resolve reporting manager safely via SECURITY DEFINER function
+      const mgrRes = await client.query<{
+        manager: ReportingManagerSummary | null;
+      }>("SELECT resolve_employee_manager($1) AS manager", [id]);
+      const manager = mgrRes.rows[0]?.manager ?? null;
+
+      // Intake details from candidate onboarding if converted
+      let intake: z.infer<typeof employeeIntakeProfileSchema> | null = null;
+      const canViewIntakeDetails =
+        actor.employeeId === id ||
+        Boolean(scopeFor(actor, "onboarding.manage")) ||
+        Boolean(scopeFor(actor, "profile.review"));
+
+      const intakeRes = await client.query<{
+        code: string;
+        draft: Record<string, string>;
+        activatedAt: Date | null;
+      }>(
+        `SELECT c.code,
+                c.draft,
+                c.activated_at AS "activatedAt"
+         FROM candidate_case c
+         WHERE c.tenant_id = $1 AND c.entity_id = $2 AND c.employee_id = $3
+         LIMIT 1`,
+        [actor.tenantId, actor.entityId, id],
+      );
+
+      if (intakeRes.rows[0]) {
+        const r = intakeRes.rows[0];
+        const draft =
+          r.draft && typeof r.draft === "object" ? r.draft : {};
+        intake = {
+          candidateReferenceNumber: r.code,
+          preferredName: draft.preferredName || null,
+          introduction: draft.introduction || null,
+          activatedAt: r.activatedAt?.toISOString() ?? null,
+        };
+
+        if (canViewIntakeDetails) {
+          intake.personal = {
+            fullNameAsPerAadhaar: draft.fullNameAsPerAadhaar || undefined,
+            dobAsPerSsc: draft.dobAsPerSsc || undefined,
+            gender: draft.gender || undefined,
+            bloodGroup: draft.bloodGroup || undefined,
+            maritalStatus: draft.maritalStatus || undefined,
+            fatherName: draft.fatherName || undefined,
+            motherName: draft.motherName || undefined,
+            spouseName: draft.spouseName || undefined,
+          };
+          intake.education = {
+            matric10th: draft.matric10th || undefined,
+            matricYearOfPassing: draft.matricYearOfPassing || undefined,
+            intermediate12th: draft.intermediate12th || undefined,
+            intermediateYearOfPassing:
+              draft.intermediateYearOfPassing || undefined,
+            diploma: draft.diploma || undefined,
+            diplomaYearOfPassing: draft.diplomaYearOfPassing || undefined,
+            graduation: draft.graduation || undefined,
+            graduationYearOfPassing:
+              draft.graduationYearOfPassing || undefined,
+            postGraduation: draft.postGraduation || undefined,
+            postGraduationYearOfPassing:
+              draft.postGraduationYearOfPassing || undefined,
+          };
+          intake.experience = {
+            totalExp: draft.totalExp || undefined,
+            previousOrganisationName:
+              draft.previousOrganisationName || undefined,
+            initialDesignation: draft.initialDesignation || undefined,
+            lastDesignation: draft.lastDesignation || undefined,
+            designationCurrent: draft.designationCurrent || undefined,
+          };
+          intake.skills = {
+            skills: draft.skills || undefined,
+            hobbies: draft.hobbies || undefined,
+            interests: draft.interests || undefined,
+            achievements: draft.achievements || undefined,
+          };
+
+          // Mask statutory identifiers to prevent raw PII leakage
+          const mask = (val?: string, keepLast = 4) => {
+            if (!val || val.length <= keepLast) return val;
+            const unmasked = val.slice(-keepLast);
+            return "X".repeat(Math.max(val.length - keepLast, 4)) + unmasked;
+          };
+
+          intake.statutoryMasked = {
+            aadharNumberMasked: draft.aadharNumber
+              ? mask(draft.aadharNumber.replace(/\s+/g, ""), 4)
+              : undefined,
+            panNumberMasked: draft.panNumber
+              ? mask(draft.panNumber.trim(), 4)
+              : undefined,
+            uanNumberMasked: draft.uanNumber
+              ? mask(draft.uanNumber.trim(), 4)
+              : undefined,
+            esicNumberMasked: draft.esicNumber
+              ? mask(draft.esicNumber.trim(), 4)
+              : undefined,
+            passportNumberMasked: draft.passportNumber
+              ? mask(draft.passportNumber.trim(), 3)
+              : undefined,
+            bankName: draft.bankName || undefined,
+            bankAccountNumberMasked: draft.bankAccountNumber
+              ? mask(draft.bankAccountNumber.trim(), 4)
+              : undefined,
+            bankIfscCode: draft.bankIfscCode || undefined,
+            bankBranch: draft.bankBranch || undefined,
+          };
+        }
+      }
+
       return employeeDetailSchema.parse({
         ...employeeSchema.parse(result.rows[0]),
         ...classification,
+        manager,
         grade: restricted ? null : classification.grade,
         costCenter: restricted ? null : classification.costCenter,
         classificationRestricted: restricted,
+        intake,
       });
     });
   }

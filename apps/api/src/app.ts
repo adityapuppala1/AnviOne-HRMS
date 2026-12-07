@@ -14,6 +14,8 @@ import cookieParser from "cookie-parser";
 import { rateLimit } from "express-rate-limit";
 import { randomUUID } from "node:crypto";
 import { PlatformStore } from "./platform.store";
+import { EmployeeAuthStore } from "./employee-auth.store";
+import { MailService } from "./mail.service";
 import { SessionGuard, type AppRequest } from "./auth";
 import { SessionController } from "./session.controller";
 import { PeopleController } from "./people.controller";
@@ -68,10 +70,15 @@ class ProblemFilter implements ExceptionFilter {
       });
   }
 }
-export async function createApp(config: Config) {
+export async function createApp(
+  config: Config,
+  options?: { mail?: MailService },
+) {
   const limits = await RateLimits.connect(config.RATE_LIMIT_URL);
   const store = new PlatformStore(config);
   await store.verifyRuntimeRole();
+  const mail = options?.mail ?? new MailService(config);
+  const employeeAuth = new EmployeeAuthStore(store, mail);
   @Module({
     controllers: [
       SessionController,
@@ -102,6 +109,8 @@ export async function createApp(config: Config) {
     ],
     providers: [
       { provide: PlatformStore, useValue: store },
+      { provide: MailService, useValue: mail },
+      { provide: EmployeeAuthStore, useValue: employeeAuth },
       { provide: RateLimits, useValue: limits },
     ],
   })

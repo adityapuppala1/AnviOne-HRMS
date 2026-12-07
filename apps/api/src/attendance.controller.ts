@@ -6,6 +6,7 @@ import {
   Body,
   Param,
   Req,
+  Query,
 } from "@nestjs/common";
 import { z } from "zod";
 import {
@@ -27,11 +28,17 @@ export class AttendanceController {
   constructor(@Inject(PlatformStore) store: PlatformStore) {
     this.attendance = new AttendanceStore(store);
   }
-  @Get("api/v1/attendance") attendanceOverview(@Req() req: AppRequest) {
-    return this.attendance.overview(req.actor);
+  @Get("api/v1/attendance") attendanceOverview(
+    @Req() req: AppRequest,
+    @Query("month") month?: string,
+  ) {
+    return this.attendance.overview(req.actor, month);
   }
-  @Get("api/v1/attendance/team") attendanceTeam(@Req() req: AppRequest) {
-    return this.attendance.team(req.actor);
+  @Get("api/v1/attendance/team") attendanceTeam(
+    @Req() req: AppRequest,
+    @Query("date") date?: string,
+  ) {
+    return this.attendance.team(req.actor, date);
   }
   @Post("api/v1/attendance/check-in") checkIn(
     @Req() req: AppRequest,

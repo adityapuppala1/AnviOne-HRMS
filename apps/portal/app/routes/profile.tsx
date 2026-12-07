@@ -13,15 +13,22 @@ import { Check } from "@phosphor-icons/react/dist/csr/Check";
 import { UserCircle } from "@phosphor-icons/react/dist/csr/UserCircle";
 import { Briefcase } from "@phosphor-icons/react/dist/csr/Briefcase";
 import { ClockCounterClockwise } from "@phosphor-icons/react/dist/csr/ClockCounterClockwise";
+import { Files } from "@phosphor-icons/react/dist/csr/Files";
+import { IdentificationCard } from "@phosphor-icons/react/dist/csr/IdentificationCard";
+import { FilePdf } from "@phosphor-icons/react/dist/csr/FilePdf";
+import { FileImage } from "@phosphor-icons/react/dist/csr/FileImage";
+import { DownloadSimple } from "@phosphor-icons/react/dist/csr/DownloadSimple";
+import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
 import {
   Avatar,
   Button,
+  EmptyBlock,
   ErrorState,
   LoadingState,
   StatusBadge,
   UTabs,
 } from "@anvi/ui";
-import { useEmployee } from "../lib/api";
+import { useEmployee, useEmployeeDocuments } from "../lib/api";
 import { useWorkspace } from "./workspace";
 import { ClassificationDialog } from "../components/classification-dialog";
 import { classificationCopy } from "../lib/copy/classification";
@@ -31,6 +38,7 @@ export default function Profile() {
   const { id = "" } = useParams();
   const { data, error, refetch } = useEmployee(id);
   const { me } = useWorkspace();
+  const docsQuery = useEmployeeDocuments(id || data?.id || "", Boolean(data));
   const [copyState, setCopyState] = useState("");
   const [editing, setEditing] = useState(false);
   const [savedNote, setSavedNote] = useState("");
@@ -119,6 +127,16 @@ export default function Profile() {
               <UTabs.Item id="employment">
                 <Briefcase size={18} />
                 {text.tabs.employment}
+              </UTabs.Item>
+              {data.intake && (
+                <UTabs.Item id="intake">
+                  <IdentificationCard size={18} />
+                  Candidate Intake
+                </UTabs.Item>
+              )}
+              <UTabs.Item id="documents">
+                <Files size={18} />
+                Documents
               </UTabs.Item>
             </UTabs.List>
             <UTabs.Panel id="about" className="tab-panel">
@@ -240,6 +258,182 @@ export default function Profile() {
                 </div>
                 <span className="milestone-dot" />
               </div>
+            </UTabs.Panel>
+            {data.intake && (
+              <UTabs.Panel id="intake" className="tab-panel">
+                <h2>Candidate Intake Record</h2>
+                <p className="section-description">
+                  Verified candidate details captured during pre-boarding and preserved upon employee activation.
+                </p>
+                <dl className="profile-details">
+                  <div>
+                    <dt>
+                      <Fingerprint size={21} weight="duotone" />
+                      Candidate Ref
+                    </dt>
+                    <dd style={{ fontFamily: "monospace", fontWeight: 700, color: "var(--brand-ink, #0e7090)" }}>
+                      {data.intake.candidateReferenceNumber}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <UserCircle size={21} weight="duotone" />
+                      Preferred Name
+                    </dt>
+                    <dd>{data.intake.preferredName || "Not specified"}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <CalendarBlank size={21} weight="duotone" />
+                      Activated On
+                    </dt>
+                    <dd>
+                      {data.intake.activatedAt
+                        ? new Intl.DateTimeFormat("en-IN", {
+                            dateStyle: "long",
+                            timeZone: "UTC",
+                          }).format(new Date(data.intake.activatedAt))
+                        : joined}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <Check size={21} weight="duotone" />
+                      Intake Status
+                    </dt>
+                    <dd>
+                      <StatusBadge color="success" size="sm" type="pill-color">
+                        Verified & Activated
+                      </StatusBadge>
+                    </dd>
+                  </div>
+                </dl>
+                {data.intake.introduction && (
+                  <div style={{ marginTop: "24px", padding: "16px", borderRadius: "10px", background: "var(--surface-subtle)", border: "1px solid var(--line)" }}>
+                    <strong style={{ display: "block", marginBottom: "8px", fontSize: "13px" }}>Candidate Introduction</strong>
+                    <p style={{ margin: 0, fontSize: "13px", lineHeight: "1.6", whiteSpace: "pre-wrap" }}>
+                      {data.intake.introduction}
+                    </p>
+                  </div>
+                )}
+              </UTabs.Panel>
+            )}
+            <UTabs.Panel id="documents" className="tab-panel">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                <h2>Employee Documents</h2>
+                <Link to="/documents" className="text-link" style={{ fontSize: "13px", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                  Open Documents Vault <ArrowUpRight size={14} />
+                </Link>
+              </div>
+              <p className="section-description">
+                Verified personnel records and compliance documents. Deletion is restricted for audit and statutory preservation.
+              </p>
+
+              {docsQuery.isLoading ? (
+                <LoadingState />
+              ) : docsQuery.isError ? (
+                <ErrorState message={docsQuery.error.message} />
+              ) : !docsQuery.data?.items.length ? (
+                <div style={{ padding: "32px 0" }}>
+                  <EmptyBlock
+                    icon={Files}
+                    title="No documents on file"
+                    description="No verified documents have been transferred or uploaded for this employee yet."
+                  />
+                </div>
+              ) : (
+                <div className="profile-documents-list" style={{ marginTop: "16px" }}>
+                  {docsQuery.data.items.map((doc) => {
+                    const isPdf = doc.contentType === "application/pdf";
+                    const formattedSize =
+                      doc.sizeBytes < 1024 * 1024
+                        ? `${Math.max(1, Math.round(doc.sizeBytes / 1024))} KB`
+                        : `${(doc.sizeBytes / 1024 / 1024).toFixed(1)} MB`;
+                    const uploadDate = new Intl.DateTimeFormat("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    }).format(new Date(doc.uploadedAt));
+                    const statusColor =
+                      doc.status === "verified"
+                        ? "success"
+                        : doc.status === "pending"
+                          ? "warning"
+                          : doc.status === "rejected"
+                            ? "error"
+                            : "gray";
+
+                    return (
+                      <div
+                        key={doc.id}
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "auto minmax(0, 1fr) auto",
+                          gap: "16px",
+                          alignItems: "center",
+                          padding: "14px 0",
+                          borderTop: "1px solid var(--line)",
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: "48px",
+                            height: "52px",
+                            display: "grid",
+                            placeItems: "center",
+                            borderRadius: "10px",
+                            background: "var(--brand-soft)",
+                            color: "var(--brand-ink)",
+                          }}
+                        >
+                          {isPdf ? (
+                            <FilePdf size={24} weight="duotone" />
+                          ) : (
+                            <FileImage size={24} weight="duotone" />
+                          )}
+                        </span>
+                        <div>
+                          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                            <strong>{doc.title}</strong>
+                            <StatusBadge color={statusColor} size="sm" type="pill-color">
+                              {doc.status}
+                            </StatusBadge>
+                          </div>
+                          <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--muted)" }}>
+                            {doc.category.toUpperCase()} · {doc.fileName} · {formattedSize} · Uploaded {uploadDate}
+                          </p>
+                          {doc.reviewNote && (
+                            <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--brand-ink)" }}>
+                              HR Note: {doc.reviewNote}
+                            </p>
+                          )}
+                        </div>
+                        <div style={{ display: "flex", gap: "8px" }}>
+                          <a
+                            href={`/api/v1/documents/${doc.id}/content`}
+                            download={doc.fileName}
+                            className="button button-secondary"
+                            style={{ padding: "6px 12px", fontSize: "12px" }}
+                          >
+                            <DownloadSimple size={15} />
+                            Download
+                          </a>
+                          <a
+                            href={`/api/v1/documents/${doc.id}/content`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="button button-secondary"
+                            style={{ padding: "6px 12px", fontSize: "12px" }}
+                          >
+                            <Eye size={15} />
+                            View
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </UTabs.Panel>
           </UTabs>
           <div className="profile-privacy">

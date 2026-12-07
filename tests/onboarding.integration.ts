@@ -122,6 +122,7 @@ await test("Isolated candidate onboarding", async (t) => {
         const input = {
           name: "QA Candidate",
           email: `qa-${randomUUID()}@anvi.example`,
+          mobile: "+91 98765 43213",
           title: "Synthetic designer",
           joinedOn: "2027-01-01",
           departmentId: options.departments[0].id,
@@ -959,6 +960,7 @@ await test("Isolated candidate onboarding", async (t) => {
         const foreign = await hr("/candidates", {
           name: "Other synthetic candidate",
           email: `other-${randomUUID()}@anvi.example`,
+          mobile: "+91 98765 43214",
           title: "Synthetic colleague",
           joinedOn: "2027-01-01",
           departmentId: options.departments[0].id,
@@ -1429,6 +1431,8 @@ await test("Isolated candidate onboarding", async (t) => {
         [cleanupId],
       );
       for (const table of [
+        "candidate_document_content",
+        "candidate_document",
         "candidate_local_review",
         "candidate_task",
         "candidate_delivery_preview",

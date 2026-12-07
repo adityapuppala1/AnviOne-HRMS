@@ -19,6 +19,7 @@ import {
   documentDecisionSchema,
 } from "@anvi/contracts";
 import { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
 import { DocumentStore, type UploadedFile as Upload } from "./document.store";
 import { MAX_DOCUMENT_BYTES } from "./document.validation";
 import { parse } from "./http";
@@ -35,11 +36,20 @@ const encodeRfc5987 = (value: string) =>
 @Controller()
 export class DocumentController {
   private readonly documents;
-  constructor(@Inject(PlatformStore) store: PlatformStore) {
-    this.documents = new DocumentStore(store);
+  constructor(
+    @Inject(PlatformStore) store: PlatformStore,
+    @Inject(MailService) mail: MailService,
+  ) {
+    this.documents = new DocumentStore(store, mail);
   }
   @Get("api/v1/documents") mine(@Req() req: AppRequest) {
     return this.documents.mine(req.actor);
+  }
+  @Get("api/v1/employees/:id/documents") forEmployee(
+    @Req() req: AppRequest,
+    @Param("id") id: string,
+  ) {
+    return this.documents.forEmployee(req.actor, parse(z.uuid(), id));
   }
   @Get("api/v1/documents/review") review(@Req() req: AppRequest) {
     return this.documents.review(req.actor);

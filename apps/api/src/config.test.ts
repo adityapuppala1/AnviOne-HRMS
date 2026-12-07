@@ -139,4 +139,59 @@ describe("deployment boundaries", () => {
       readConfig({ ...local, APP_ORIGIN: "private-secret-value" }),
     ).toThrow("Invalid configuration: APP_ORIGIN");
   });
+  it("defaults EMAIL_MODE to preview and requires Microsoft Graph fields only in graph mode", () => {
+    const dev = readConfig(local);
+    expect(dev.EMAIL_MODE).toBe("preview");
+    expect(dev.EMAIL_TIMEOUT_MS).toBe(10000);
+    expect(dev.MS_GRAPH_SAVE_TO_SENT_ITEMS).toBe(false);
+
+    expect(() => readConfig({ ...local, EMAIL_MODE: "graph" })).toThrow(
+      "Microsoft Graph email configuration is incomplete. Missing: MS_GRAPH_TENANT_ID, MS_GRAPH_CLIENT_ID, MS_GRAPH_CLIENT_SECRET, MS_GRAPH_SENDER_EMAIL",
+    );
+
+    const graph = readConfig({
+      ...local,
+      EMAIL_MODE: "graph",
+      MS_GRAPH_TENANT_ID: "11111111-2222-3333-4444-555555555555",
+      MS_GRAPH_CLIENT_ID: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+      MS_GRAPH_CLIENT_SECRET: "placeholder-secret-value",
+      MS_GRAPH_SENDER_EMAIL: "info@anvi.co",
+      EMAIL_FROM_NAME: "Anvi HRMS",
+      EMAIL_TIMEOUT_MS: "12000",
+      MS_GRAPH_SAVE_TO_SENT_ITEMS: "true",
+    });
+    expect(graph.EMAIL_MODE).toBe("graph");
+    expect(graph.MS_GRAPH_SENDER_EMAIL).toBe("info@anvi.co");
+    expect(graph.EMAIL_TIMEOUT_MS).toBe(12000);
+    expect(graph.MS_GRAPH_SAVE_TO_SENT_ITEMS).toBe(true);
+
+    expect(() =>
+      readConfig({
+        ...local,
+        EMAIL_MODE: "graph",
+        MS_GRAPH_TENANT_ID: "common",
+        MS_GRAPH_CLIENT_ID: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        MS_GRAPH_CLIENT_SECRET: "placeholder-secret-value",
+        MS_GRAPH_SENDER_EMAIL: "info@anvi.co",
+      }),
+    ).toThrow("MS_GRAPH_TENANT_ID");
+
+    expect(() =>
+      readConfig({
+        ...local,
+        EMAIL_MODE: "graph",
+        MS_GRAPH_TENANT_ID: "11111111-2222-3333-4444-555555555555",
+        MS_GRAPH_CLIENT_ID: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        MS_GRAPH_CLIENT_SECRET: "placeholder-secret-value",
+        MS_GRAPH_SENDER_EMAIL: "not-an-email",
+      }),
+    ).toThrow("MS_GRAPH_SENDER_EMAIL");
+
+    expect(() =>
+      readConfig({
+        ...local,
+        EMAIL_TIMEOUT_MS: "100",
+      }),
+    ).toThrow("EMAIL_TIMEOUT_MS");
+  });
 });

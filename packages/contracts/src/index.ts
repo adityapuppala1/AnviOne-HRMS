@@ -83,6 +83,82 @@ export const employeeSchema = z.object({
   initials: z.string(),
 });
 export type Employee = z.infer<typeof employeeSchema>;
+export const reportingManagerSummarySchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  name: z.string(),
+  title: z.string(),
+  email: z.string(),
+  initials: z.string(),
+});
+export type ReportingManagerSummary = z.infer<
+  typeof reportingManagerSummarySchema
+>;
+
+export const employeeIntakeProfileSchema = z.object({
+  candidateReferenceNumber: z.string(),
+  preferredName: z.string().nullable().optional(),
+  introduction: z.string().nullable().optional(),
+  activatedAt: z.string().nullable().optional(),
+  personal: z
+    .object({
+      fullNameAsPerAadhaar: z.string().optional(),
+      dobAsPerSsc: z.string().optional(),
+      gender: z.string().optional(),
+      bloodGroup: z.string().optional(),
+      maritalStatus: z.string().optional(),
+      fatherName: z.string().optional(),
+      motherName: z.string().optional(),
+      spouseName: z.string().optional(),
+    })
+    .optional(),
+  education: z
+    .object({
+      matric10th: z.string().optional(),
+      matricYearOfPassing: z.string().optional(),
+      intermediate12th: z.string().optional(),
+      intermediateYearOfPassing: z.string().optional(),
+      diploma: z.string().optional(),
+      diplomaYearOfPassing: z.string().optional(),
+      graduation: z.string().optional(),
+      graduationYearOfPassing: z.string().optional(),
+      postGraduation: z.string().optional(),
+      postGraduationYearOfPassing: z.string().optional(),
+    })
+    .optional(),
+  experience: z
+    .object({
+      totalExp: z.string().optional(),
+      previousOrganisationName: z.string().optional(),
+      initialDesignation: z.string().optional(),
+      lastDesignation: z.string().optional(),
+      designationCurrent: z.string().optional(),
+    })
+    .optional(),
+  skills: z
+    .object({
+      skills: z.string().optional(),
+      hobbies: z.string().optional(),
+      interests: z.string().optional(),
+      achievements: z.string().optional(),
+    })
+    .optional(),
+  statutoryMasked: z
+    .object({
+      aadharNumberMasked: z.string().optional(),
+      panNumberMasked: z.string().optional(),
+      uanNumberMasked: z.string().optional(),
+      esicNumberMasked: z.string().optional(),
+      passportNumberMasked: z.string().optional(),
+      bankName: z.string().optional(),
+      bankAccountNumberMasked: z.string().optional(),
+      bankIfscCode: z.string().optional(),
+      bankBranch: z.string().optional(),
+    })
+    .optional(),
+});
+export type EmployeeIntakeProfile = z.infer<typeof employeeIntakeProfileSchema>;
+
 // The single work profile adds designation, grade and cost centre (never in lists).
 export const employeeDetailSchema = employeeSchema.extend({
   designation: z
@@ -94,11 +170,13 @@ export const employeeDetailSchema = employeeSchema.extend({
   costCenter: z
     .object({ id: z.uuid(), code: z.string(), name: z.string() })
     .nullable(),
+  manager: reportingManagerSummarySchema.nullable().optional(),
   // Expected by PUT /people/:id/classification as `version`.
   version: z.number().int().nonnegative(),
   // True when grade and cost centre are withheld (viewer is neither HR nor self);
   // both are then null regardless of the stored value.
   classificationRestricted: z.boolean(),
+  intake: employeeIntakeProfileSchema.nullable().optional(),
 });
 export type EmployeeDetail = z.infer<typeof employeeDetailSchema>;
 export const directoryQuerySchema = z.object({
@@ -252,6 +330,149 @@ export const authConfigSchema = z.object({
   mode: z.enum(["demo", "oidc"]),
   demo: z.boolean(),
 });
+
+export const EMPLOYEE_EMAIL_DOMAIN = "anvi.co";
+
+export const employeeCompanyEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .email("Enter a valid @anvi.co company email address.")
+  .refine(
+    (email) => email.endsWith(`@${EMPLOYEE_EMAIL_DOMAIN}`),
+    `Official employee email must use the @${EMPLOYEE_EMAIL_DOMAIN} domain.`,
+  );
+
+export const emailDeliveryStatusSchema = z.object({
+  status: z.enum(["sent", "preview", "failed", "skipped_duplicate"]),
+  mode: z.enum(["graph", "preview"]),
+  errorCode: z.string().optional(),
+  errorMessage: z.string().optional(),
+});
+export type EmailDeliveryStatus = z.infer<typeof emailDeliveryStatusSchema>;
+
+export const employeeCredentialRotateResultSchema = z.object({
+  rotated: z.literal(true),
+  expiresAt: z.string(),
+  emailDelivery: emailDeliveryStatusSchema,
+});
+export type EmployeeCredentialRotateResult = z.infer<
+  typeof employeeCredentialRotateResultSchema
+>;
+
+export const employeePasswordPolicySchema = z
+  .string()
+  .min(10, "Password must be at least 10 characters.")
+  .max(100, "Password must be at most 100 characters.")
+  .refine((v) => /[A-Z]/.test(v), "Password must include an uppercase letter.")
+  .refine((v) => /[a-z]/.test(v), "Password must include a lowercase letter.")
+  .refine((v) => /[0-9]/.test(v), "Password must include a number.")
+  .refine(
+    (v) => /[^A-Za-z0-9]/.test(v),
+    "Password must include a special character.",
+  );
+
+export const employeePasswordLoginSchema = z.object({
+  email: z.string().trim().email(),
+  password: z.string().min(1).max(100),
+});
+export type EmployeePasswordLogin = z.infer<typeof employeePasswordLoginSchema>;
+
+export const employeePasswordLoginResultSchema = z.discriminatedUnion(
+  "status",
+  [
+    z.object({
+      status: z.literal("signed_in"),
+      signedIn: z.literal(true),
+      employeeCode: z.string(),
+      name: z.string(),
+    }),
+    z.object({
+      status: z.literal("password_change_required"),
+      setupToken: z.string(),
+      expiresAt: z.string(),
+      employeeCode: z.string(),
+      name: z.string(),
+      email: z.string().email(),
+    }),
+  ],
+);
+export type EmployeePasswordLoginResult = z.infer<
+  typeof employeePasswordLoginResultSchema
+>;
+
+export const employeeSetInitialPasswordSchema = z
+  .object({
+    setupToken: z.string().min(16).max(200),
+    newPassword: employeePasswordPolicySchema,
+    confirmPassword: z.string().min(1).max(100),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "New password and confirm password must match.",
+    path: ["confirmPassword"],
+  });
+export type EmployeeSetInitialPassword = z.infer<
+  typeof employeeSetInitialPasswordSchema
+>;
+
+export const employeeForgotPasswordSchema = z.object({
+  email: z.string().trim().email(),
+});
+export type EmployeeForgotPassword = z.infer<
+  typeof employeeForgotPasswordSchema
+>;
+
+export const employeeResetTokenValidateSchema = z.object({
+  valid: z.boolean(),
+  email: z.string().email().optional(),
+  expiresAt: z.string().optional(),
+  reason: z.string().optional(),
+});
+export type EmployeeResetTokenValidate = z.infer<
+  typeof employeeResetTokenValidateSchema
+>;
+
+export const employeeResetPasswordSchema = z
+  .object({
+    token: z.string().min(16).max(200),
+    newPassword: employeePasswordPolicySchema,
+    confirmPassword: z.string().min(1).max(100),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "New password and confirm password must match.",
+    path: ["confirmPassword"],
+  });
+export type EmployeeResetPassword = z.infer<typeof employeeResetPasswordSchema>;
+
+export const employeeAuthStatusSchema = z.object({
+  mode: z.enum(["first_login", "password", "unknown"]),
+  email: z.string().email(),
+});
+export type EmployeeAuthStatus = z.infer<typeof employeeAuthStatusSchema>;
+
+export const employeeDeliveryMessageSchema = z.object({
+  kind: z.string(),
+  expiresAt: z.string(),
+  employeeName: z.string().optional(),
+  employeeCode: z.string().optional(),
+  officialEmail: z.string().optional(),
+  temporaryPassword: z.string().optional(),
+  loginUrl: z.string().optional(),
+  resetUrl: z.string().optional(),
+  securityNotice: z.string().optional(),
+});
+export type EmployeeDeliveryMessage = z.infer<
+  typeof employeeDeliveryMessageSchema
+>;
+
+export const employeeDeliveryPreviewSchema = z.object({
+  previewOnly: z.literal(true),
+  employeeId: z.string().uuid().optional(),
+  messages: z.array(employeeDeliveryMessageSchema).default([]),
+});
+export type EmployeeDeliveryPreview = z.infer<
+  typeof employeeDeliveryPreviewSchema
+>;
 
 export const organizationKindSchema = z.enum([
   "department",
@@ -469,25 +690,114 @@ export const candidateStateSchema = z.enum([
   "changes_requested",
   "approved",
   "cancelled",
+  "rejected",
 ]);
 export const candidateDraftSchema = z
   .object({
-    preferredName: z.string().trim().max(120),
-    introduction: z.string().trim().max(2000),
-    acknowledged: z.boolean(),
+    preferredName: z.string().trim().max(120).default(""),
+    introduction: z.string().trim().max(2000).default(""),
+    acknowledged: z.boolean().default(false),
+
+    // Documentation / Personal Purpose
+    fullNameAsPerAadhaar: z.string().trim().max(120).optional().default(""),
+    dobAsPerSsc: z.string().trim().max(30).optional().default(""),
+    dobIfDifferent: z.string().trim().max(30).optional().default(""),
+    gender: z.string().trim().max(20).optional().default(""),
+    bloodGroup: z.string().trim().max(10).optional().default(""),
+
+    // Previous Employments Details
+    designationCurrent: z.string().trim().max(100).optional().default(""),
+    designationPrevious: z.string().trim().max(100).optional().default(""),
+    designationBeforePrevious: z
+      .string()
+      .trim()
+      .max(100)
+      .optional()
+      .default(""),
+    totalExp: z.string().trim().max(50).optional().default(""),
+    previousOrganisationName: z.string().trim().max(150).optional().default(""),
+    employmentPeriod: z.string().trim().max(100).optional().default(""),
+    initialDesignation: z.string().trim().max(100).optional().default(""),
+    lastDesignation: z.string().trim().max(100).optional().default(""),
+
+    // Organisational & Emergency Purpose
+    addressPresent: z.string().trim().max(300).optional().default(""),
+    addressPermanent: z.string().trim().max(300).optional().default(""),
+    homeNumber: z.string().trim().max(30).optional().default(""),
+    workNumber: z.string().trim().max(30).optional().default(""),
+    mobile: z.string().trim().max(30).optional().default(""),
+    emailId: z.string().trim().max(254).optional().default(""),
+    fatherName: z.string().trim().max(120).optional().default(""),
+    fatherProfession: z.string().trim().max(100).optional().default(""),
+    motherName: z.string().trim().max(120).optional().default(""),
+    motherProfession: z.string().trim().max(100).optional().default(""),
+    maritalStatus: z.string().trim().max(20).optional().default(""),
+    dateOfAnniversary: z.string().trim().max(30).optional().default(""),
+    spouseName: z.string().trim().max(120).optional().default(""),
+    spouseProfession: z.string().trim().max(100).optional().default(""),
+    spouseDob: z.string().trim().max(30).optional().default(""),
+    firstChildName: z.string().trim().max(120).optional().default(""),
+    firstChildDob: z.string().trim().max(30).optional().default(""),
+    secondChildName: z.string().trim().max(120).optional().default(""),
+    secondChildDob: z.string().trim().max(30).optional().default(""),
+
+    // Educational Details
+    matric10th: z.string().trim().max(150).optional().default(""),
+    matricYearOfPassing: z.string().trim().max(10).optional().default(""),
+    intermediate12th: z.string().trim().max(150).optional().default(""),
+    intermediateYearOfPassing: z.string().trim().max(10).optional().default(""),
+    diploma: z.string().trim().max(150).optional().default(""),
+    diplomaYearOfPassing: z.string().trim().max(10).optional().default(""),
+    graduation: z.string().trim().max(150).optional().default(""),
+    graduationYearOfPassing: z.string().trim().max(10).optional().default(""),
+    postGraduation: z.string().trim().max(150).optional().default(""),
+    postGraduationYearOfPassing: z
+      .string()
+      .trim()
+      .max(10)
+      .optional()
+      .default(""),
+
+    // Transactional Purpose
+    bankName: z.string().trim().max(100).optional().default(""),
+    bankAccountNumber: z.string().trim().max(40).optional().default(""),
+    bankIfscCode: z.string().trim().max(20).optional().default(""),
+    bankBranch: z.string().trim().max(100).optional().default(""),
+    bankAccountType: z.string().trim().max(30).optional().default(""),
+
+    // Insurance & Medical / Statutory Purpose
+    aadharNumber: z.string().trim().max(30).optional().default(""),
+    panNumber: z.string().trim().max(30).optional().default(""),
+    esicNumber: z.string().trim().max(30).optional().default(""),
+    uanNumber: z.string().trim().max(30).optional().default(""),
+    passportNumber: z.string().trim().max(30).optional().default(""),
+
+    // Column (Skills, Hobbies, etc.)
+    skills: z.string().trim().max(500).optional().default(""),
+    hobbies: z.string().trim().max(300).optional().default(""),
+    interests: z.string().trim().max(300).optional().default(""),
+    sports: z.string().trim().max(300).optional().default(""),
+    achievements: z.string().trim().max(500).optional().default(""),
+
+    // Company Records (Optional / HR filled or displayed)
+    probationPeriod: z.string().trim().max(30).optional().default(""),
+    dateOfConfirmation: z.string().trim().max(30).optional().default(""),
+    ndaStatus: z.string().trim().max(30).optional().default(""),
+    clientName: z.string().trim().max(100).optional().default(""),
+    employmentCategory: z.string().trim().max(50).optional().default(""),
   })
   .strict();
 export type CandidateDraft = z.infer<typeof candidateDraftSchema>;
 export const candidateCreateSchema = z
   .object({
     name: z.string().trim().min(2).max(120),
-    email: z
-      .email()
-      .max(254)
-      .refine(
-        (value) => value.endsWith("@anvi.example"),
-        "Use a synthetic @anvi.example address",
-      ),
+    mobile: z
+      .string()
+      .trim()
+      .min(7)
+      .max(20)
+      .regex(/^\+?[0-9\s-]{7,20}$/, "Provide a valid mobile number"),
+    email: z.string().trim().email().max(254),
     title: z.string().trim().min(2).max(80),
     departmentId: z.uuid(),
     locationId: z.uuid(),
@@ -502,11 +812,14 @@ export const candidateActionSchema = z
   })
   .strict();
 export const candidateReviewSchema = candidateActionSchema
-  .extend({ decision: z.enum(["changes_requested", "approved"]) })
+  .extend({ decision: z.enum(["changes_requested", "approved", "rejected"]) })
   .strict();
 export const candidateSchema = z.object({
   id: z.uuid(),
+  code: z.string(),
+  candidateCode: z.string().optional(),
   name: z.string(),
+  mobile: z.string(),
   email: z.email(),
   title: z.string(),
   joinedOn: z.string(),
@@ -518,6 +831,9 @@ export const candidateSchema = z.object({
   department: z.string(),
   location: z.string(),
   manager: z.string(),
+  employeeId: z.uuid().nullable().optional(),
+  employeeCode: z.string().nullable().optional(),
+  activatedAt: z.string().nullable().optional(),
 });
 export type Candidate = z.infer<typeof candidateSchema>;
 export const candidateListSchema = z.object({
@@ -672,6 +988,88 @@ export const activationControlSchema = z.strictObject({
   source: z.enum(["preview", "external"]),
   detail: z.string(),
 });
+export const candidateDocumentCategorySchema = z.enum([
+  "government_id",
+  "proof_of_address",
+  "education_certificate",
+  "previous_employment",
+  "bank_document",
+]);
+export type CandidateDocumentCategory = z.infer<
+  typeof candidateDocumentCategorySchema
+>;
+
+export const candidateDocumentStatusSchema = z.enum([
+  "pending",
+  "verified",
+  "rejected",
+  "withdrawn",
+]);
+export type CandidateDocumentStatus = z.infer<
+  typeof candidateDocumentStatusSchema
+>;
+
+export const candidateDocumentSchema = z.object({
+  id: z.uuid(),
+  candidateId: z.uuid(),
+  category: candidateDocumentCategorySchema,
+  title: z.string(),
+  fileName: z.string(),
+  contentType: z.enum(["application/pdf", "image/png", "image/jpeg"]),
+  sizeBytes: z.number().int().positive(),
+  sha256: z.string(),
+  status: candidateDocumentStatusSchema,
+  version: z.number().int().positive(),
+  reviewNote: z.string().nullable(),
+  reviewedBy: z.string().nullable(),
+  reviewedAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type CandidateDocument = z.infer<typeof candidateDocumentSchema>;
+
+export const candidateDocumentUploadSchema = z.object({
+  category: candidateDocumentCategorySchema,
+  title: z.string().trim().min(2).max(80),
+});
+
+export const candidateDocumentReplaceSchema = z.object({
+  category: candidateDocumentCategorySchema,
+  title: z.string().trim().min(2).max(80),
+  reason: z.string().trim().min(10).max(300),
+});
+
+export const candidateDocumentReviewSchema = z
+  .object({
+    decision: z.enum(["verified", "rejected"]),
+    reason: z.string().trim().max(300).optional(),
+    version: z.number().int().positive(),
+  })
+  .refine(
+    (val) =>
+      val.decision !== "rejected" ||
+      (val.reason && val.reason.trim().length >= 10),
+    {
+      message:
+        "A reason of at least 10 characters is required when rejecting a document.",
+      path: ["reason"],
+    },
+  );
+export type CandidateDocumentReview = z.infer<
+  typeof candidateDocumentReviewSchema
+>;
+
+export const MANDATORY_CANDIDATE_DOCUMENT_CATEGORIES: CandidateDocumentCategory[] =
+  ["government_id", "proof_of_address", "education_certificate"];
+
+export const ALL_CANDIDATE_DOCUMENT_CATEGORIES: CandidateDocumentCategory[] = [
+  "government_id",
+  "proof_of_address",
+  "education_certificate",
+  "previous_employment",
+  "bank_document",
+];
+
 export const activationReadinessSchema = z.strictObject({
   activationReady: z.boolean(),
   controls: z.array(activationControlSchema).length(6),
@@ -682,12 +1080,77 @@ export const candidateDetailSchema = z.object({
   tasks: z.array(candidateTaskSchema),
   readiness: activationReadinessSchema,
   localReviews: z.array(localReviewSchema),
+  documents: z.array(candidateDocumentSchema).default([]),
 });
+export const candidateActivationDossierSchema = z.object({
+  candidateId: z.uuid(),
+  eligible: z.boolean(),
+  blockers: z.array(z.string()),
+  preview: z.object({
+    code: z.string(),
+    name: z.string(),
+    title: z.string(),
+    suggestedEmail: z.string(),
+    joinedOn: z.string(),
+    department: z.object({ id: z.uuid(), name: z.string() }),
+    location: z.object({ id: z.uuid(), name: z.string() }),
+    manager: z.object({ id: z.uuid(), name: z.string() }),
+    verifiedDocuments: z.array(
+      z.object({
+        id: z.uuid(),
+        category: candidateDocumentCategorySchema,
+        title: z.string(),
+        fileName: z.string(),
+        sizeBytes: z.number().int().positive(),
+      }),
+    ),
+    shiftTemplates: z.array(
+      z.object({
+        id: z.uuid(),
+        code: z.string(),
+        name: z.string(),
+      }),
+    ),
+  }),
+});
+export type CandidateActivationDossier = z.infer<
+  typeof candidateActivationDossierSchema
+>;
+export const candidateActivateSchema = z
+  .object({
+    caseVersion: z.number().int().positive(),
+    officialEmail: employeeCompanyEmailSchema,
+    joinedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    departmentId: z.uuid().optional(),
+    locationId: z.uuid().optional(),
+    managerId: z.uuid().optional(),
+    shiftTemplateId: z.uuid().optional(),
+    reason: z.string().trim().min(10).max(300),
+  })
+  .strict();
+export type CandidateActivate = z.infer<typeof candidateActivateSchema>;
+export const candidateActivationResultSchema = z.object({
+  candidateId: z.uuid(),
+  employeeId: z.uuid(),
+  employeeCode: z.string(),
+  transferredDocumentsCount: z.number().int().nonnegative(),
+  shiftAssigned: z.boolean(),
+  identityBound: z.boolean(),
+  status: z.literal("activated"),
+  activatedAt: z.string(),
+  emailDelivery: emailDeliveryStatusSchema.optional(),
+});
+export type CandidateActivationResult = z.infer<
+  typeof candidateActivationResultSchema
+>;
 export const candidatePortalSchema = z.object({
   tasks: z.array(candidateOwnTaskSchema),
   candidate: candidateSchema.pick({
     id: true,
+    code: true,
     name: true,
+    mobile: true,
+    email: true,
     title: true,
     joinedOn: true,
     state: true,
@@ -696,7 +1159,9 @@ export const candidatePortalSchema = z.object({
     draft: true,
   }),
   csrfToken: z.string(),
+  documents: z.array(candidateDocumentSchema).default([]),
 });
+export type CandidatePortal = z.infer<typeof candidatePortalSchema>;
 export const candidateSaveSchema = z
   .object({ version: z.number().int().positive(), draft: candidateDraftSchema })
   .strict();
@@ -820,6 +1285,8 @@ export const leaveDecisionSchema = z
 const clockSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 export const attendanceDayStatusSchema = z.enum([
   "present",
+  "half_day",
+  "absent",
   "in_progress",
   "incomplete",
   "leave",
@@ -839,6 +1306,19 @@ export const attendanceDaySchema = z.strictObject({
   leaveType: z.string().nullable(),
   holiday: z.string().nullable(),
   correctionPending: z.boolean(),
+  isLate: z.boolean().optional(),
+  lateMinutes: z.number().int().nonnegative().nullable().optional(),
+  sessionsCount: z.number().int().positive().optional(),
+  shift: z
+    .object({
+      code: z.string(),
+      name: z.string(),
+      startTime: clockSchema,
+      endTime: clockSchema,
+      breakMinutes: z.number().int().nonnegative(),
+    })
+    .nullable()
+    .optional(),
 });
 export type AttendanceDay = z.infer<typeof attendanceDaySchema>;
 export const attendanceCorrectionSchema = z.strictObject({
@@ -870,6 +1350,22 @@ export const attendanceRecordSchema = z.strictObject({
   version: z.number().int().positive(),
 });
 export type AttendanceRecord = z.infer<typeof attendanceRecordSchema>;
+
+export const attendanceSummarySchema = z.strictObject({
+  totalWorkedMinutes: z.number().int().nonnegative(),
+  averageDailyMinutes: z.number().int().nonnegative(),
+  presentDays: z.number().int().nonnegative(),
+  halfDays: z.number().int().nonnegative(),
+  absentDays: z.number().int().nonnegative(),
+  missingDays: z.number().int().nonnegative(),
+  leaveDays: z.number().int().nonnegative(),
+  holidayDays: z.number().int().nonnegative(),
+  weekendDays: z.number().int().nonnegative(),
+  lateDays: z.number().int().nonnegative(),
+  lateDeductionDays: z.number().nonnegative(),
+});
+export type AttendanceSummary = z.infer<typeof attendanceSummarySchema>;
+
 export const attendanceOverviewSchema = z.strictObject({
   today: z.iso.date(),
   now: clockSchema,
@@ -877,6 +1373,8 @@ export const attendanceOverviewSchema = z.strictObject({
   days: z.array(attendanceDaySchema),
   corrections: z.array(attendanceCorrectionSchema),
   correctionsTotal: z.number().int().nonnegative(),
+  summary: attendanceSummarySchema.optional(),
+  selectedMonth: z.string().optional(),
 });
 export type AttendanceOverview = z.infer<typeof attendanceOverviewSchema>;
 export const attendanceTeamMemberSchema = z.strictObject({
@@ -884,12 +1382,25 @@ export const attendanceTeamMemberSchema = z.strictObject({
   name: z.string(),
   initials: z.string(),
   department: z.string(),
-  status: z.enum(["in", "done", "leave", "not_in", "weekend", "holiday"]),
+  status: z.enum([
+    "in",
+    "done",
+    "half_day",
+    "absent",
+    "leave",
+    "not_in",
+    "weekend",
+    "holiday",
+  ]),
   checkIn: clockSchema.nullable(),
   checkOut: clockSchema.nullable(),
+  minutes: z.number().int().nonnegative().nullable().optional(),
+  isLate: z.boolean().optional(),
+  shiftName: z.string().nullable().optional(),
 });
 export const attendanceTeamSchema = z.strictObject({
   date: z.iso.date(),
+  today: z.iso.date().optional(),
   people: z.array(attendanceTeamMemberSchema),
   pending: z.array(attendanceCorrectionSchema),
   decided: z.array(attendanceCorrectionSchema),
@@ -2923,16 +3434,7 @@ export const recruitOfferDeclineSchema = z.strictObject({
 export const recruitOfferAcceptSchema = z.strictObject({
   version: recruitVersion,
   respondedOn: z.iso.date(),
-  // The pre-boarding preview accepts only synthetic @anvi.example addresses.
-  preboardingEmail: z
-    .string()
-    .trim()
-    .max(254)
-    .pipe(z.email())
-    .refine((v) => v.toLowerCase().endsWith("@anvi.example"), {
-      message:
-        "Use a synthetic @anvi.example address for the pre-boarding preview",
-    }),
+  preboardingEmail: z.string().trim().max(254).pipe(z.email()),
 });
 export const recruitApplicationDetailSchema = z.strictObject({
   application: recruitApplicationSchema,

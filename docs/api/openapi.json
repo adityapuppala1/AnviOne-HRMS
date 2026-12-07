@@ -10615,6 +10615,32 @@
                     },
                     "classificationRestricted": {
                       "type": "boolean"
+                    },
+                    "intake": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "candidateReferenceNumber": {
+                              "type": "string"
+                            },
+                            "preferredName": {
+                              "type": ["string", "null"]
+                            },
+                            "introduction": {
+                              "type": ["string", "null"]
+                            },
+                            "activatedAt": {
+                              "type": ["string", "null"]
+                            }
+                          },
+                          "required": ["candidateReferenceNumber"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -25864,7 +25890,16 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "code": {
+                            "type": "string"
+                          },
+                          "candidateCode": {
+                            "type": "string"
+                          },
                           "name": {
+                            "type": "string"
+                          },
+                          "mobile": {
                             "type": "string"
                           },
                           "email": {
@@ -25887,7 +25922,8 @@
                               "submitted",
                               "changes_requested",
                               "approved",
-                              "cancelled"
+                              "cancelled",
+                              "rejected"
                             ]
                           },
                           "version": {
@@ -25931,11 +25967,31 @@
                           },
                           "manager": {
                             "type": "string"
+                          },
+                          "employeeId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "employeeCode": {
+                            "type": ["string", "null"]
+                          },
+                          "activatedAt": {
+                            "type": ["string", "null"]
                           }
                         },
                         "required": [
                           "id",
+                          "code",
                           "name",
+                          "mobile",
                           "email",
                           "title",
                           "joinedOn",
@@ -26164,6 +26220,12 @@
                     "minLength": 2,
                     "maxLength": 120
                   },
+                  "mobile": {
+                    "type": "string",
+                    "minLength": 7,
+                    "maxLength": 20,
+                    "pattern": "^\\+?[0-9\\s-]{7,20}$"
+                  },
                   "email": {
                     "type": "string",
                     "maxLength": 254,
@@ -26198,6 +26260,7 @@
                 },
                 "required": [
                   "name",
+                  "mobile",
                   "email",
                   "title",
                   "departmentId",
@@ -26224,7 +26287,16 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "code": {
+                      "type": "string"
+                    },
+                    "candidateCode": {
+                      "type": "string"
+                    },
                     "name": {
+                      "type": "string"
+                    },
+                    "mobile": {
                       "type": "string"
                     },
                     "email": {
@@ -26247,7 +26319,8 @@
                         "submitted",
                         "changes_requested",
                         "approved",
-                        "cancelled"
+                        "cancelled",
+                        "rejected"
                       ]
                     },
                     "version": {
@@ -26291,11 +26364,31 @@
                     },
                     "manager": {
                       "type": "string"
+                    },
+                    "employeeId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "employeeCode": {
+                      "type": ["string", "null"]
+                    },
+                    "activatedAt": {
+                      "type": ["string", "null"]
                     }
                   },
                   "required": [
                     "id",
+                    "code",
                     "name",
+                    "mobile",
                     "email",
                     "title",
                     "joinedOn",
@@ -26923,7 +27016,16 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "code": {
+                          "type": "string"
+                        },
+                        "candidateCode": {
+                          "type": "string"
+                        },
                         "name": {
+                          "type": "string"
+                        },
+                        "mobile": {
                           "type": "string"
                         },
                         "email": {
@@ -26946,7 +27048,8 @@
                             "submitted",
                             "changes_requested",
                             "approved",
-                            "cancelled"
+                            "cancelled",
+                            "rejected"
                           ]
                         },
                         "version": {
@@ -26990,11 +27093,31 @@
                         },
                         "manager": {
                           "type": "string"
+                        },
+                        "employeeId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "employeeCode": {
+                          "type": ["string", "null"]
+                        },
+                        "activatedAt": {
+                          "type": ["string", "null"]
                         }
                       },
                       "required": [
                         "id",
+                        "code",
                         "name",
+                        "mobile",
                         "email",
                         "title",
                         "joinedOn",
@@ -27299,6 +27422,103 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "documents": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "candidateId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "government_id",
+                              "proof_of_address",
+                              "education_certificate",
+                              "previous_employment"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "fileName": {
+                            "type": "string"
+                          },
+                          "contentType": {
+                            "type": "string",
+                            "enum": [
+                              "application/pdf",
+                              "image/png",
+                              "image/jpeg"
+                            ]
+                          },
+                          "sizeBytes": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "sha256": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "verified",
+                              "rejected",
+                              "withdrawn"
+                            ]
+                          },
+                          "version": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "reviewNote": {
+                            "type": ["string", "null"]
+                          },
+                          "reviewedBy": {
+                            "type": ["string", "null"]
+                          },
+                          "reviewedAt": {
+                            "type": ["string", "null"]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "candidateId",
+                          "category",
+                          "title",
+                          "fileName",
+                          "contentType",
+                          "sizeBytes",
+                          "sha256",
+                          "status",
+                          "version",
+                          "reviewNote",
+                          "reviewedBy",
+                          "reviewedAt",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
@@ -27306,7 +27526,8 @@
                     "submissions",
                     "tasks",
                     "readiness",
-                    "localReviews"
+                    "localReviews",
+                    "documents"
                   ],
                   "additionalProperties": false
                 }
@@ -27757,7 +27978,16 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "code": {
+                      "type": "string"
+                    },
+                    "candidateCode": {
+                      "type": "string"
+                    },
                     "name": {
+                      "type": "string"
+                    },
+                    "mobile": {
                       "type": "string"
                     },
                     "email": {
@@ -27780,7 +28010,8 @@
                         "submitted",
                         "changes_requested",
                         "approved",
-                        "cancelled"
+                        "cancelled",
+                        "rejected"
                       ]
                     },
                     "version": {
@@ -27824,11 +28055,31 @@
                     },
                     "manager": {
                       "type": "string"
+                    },
+                    "employeeId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "employeeCode": {
+                      "type": ["string", "null"]
+                    },
+                    "activatedAt": {
+                      "type": ["string", "null"]
                     }
                   },
                   "required": [
                     "id",
+                    "code",
                     "name",
+                    "mobile",
                     "email",
                     "title",
                     "joinedOn",
@@ -28076,7 +28327,16 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "code": {
+                      "type": "string"
+                    },
+                    "candidateCode": {
+                      "type": "string"
+                    },
                     "name": {
+                      "type": "string"
+                    },
+                    "mobile": {
                       "type": "string"
                     },
                     "email": {
@@ -28099,7 +28359,8 @@
                         "submitted",
                         "changes_requested",
                         "approved",
-                        "cancelled"
+                        "cancelled",
+                        "rejected"
                       ]
                     },
                     "version": {
@@ -28143,11 +28404,31 @@
                     },
                     "manager": {
                       "type": "string"
+                    },
+                    "employeeId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "employeeCode": {
+                      "type": ["string", "null"]
+                    },
+                    "activatedAt": {
+                      "type": ["string", "null"]
                     }
                   },
                   "required": [
                     "id",
+                    "code",
                     "name",
+                    "mobile",
                     "email",
                     "title",
                     "joinedOn",
@@ -28376,7 +28657,7 @@
                   },
                   "decision": {
                     "type": "string",
-                    "enum": ["changes_requested", "approved"]
+                    "enum": ["changes_requested", "approved", "rejected"]
                   }
                 },
                 "required": ["version", "reason", "decision"],
@@ -28399,7 +28680,16 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "code": {
+                      "type": "string"
+                    },
+                    "candidateCode": {
+                      "type": "string"
+                    },
                     "name": {
+                      "type": "string"
+                    },
+                    "mobile": {
                       "type": "string"
                     },
                     "email": {
@@ -28422,7 +28712,8 @@
                         "submitted",
                         "changes_requested",
                         "approved",
-                        "cancelled"
+                        "cancelled",
+                        "rejected"
                       ]
                     },
                     "version": {
@@ -28466,11 +28757,31 @@
                     },
                     "manager": {
                       "type": "string"
+                    },
+                    "employeeId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "employeeCode": {
+                      "type": ["string", "null"]
+                    },
+                    "activatedAt": {
+                      "type": ["string", "null"]
                     }
                   },
                   "required": [
                     "id",
+                    "code",
                     "name",
+                    "mobile",
                     "email",
                     "title",
                     "joinedOn",

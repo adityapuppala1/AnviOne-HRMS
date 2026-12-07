@@ -610,7 +610,7 @@ export function SubmissionComparison({ value }: { value: Detail }) {
   const latest = value.submissions[0]!,
     previous = value.submissions[1]!,
     changes = submissionChanges(previous.payload, latest.payload);
-  const display = (v: string | boolean) =>
+  const display = (v: string | boolean | undefined) =>
     typeof v === "boolean"
       ? v
         ? "Acknowledged"

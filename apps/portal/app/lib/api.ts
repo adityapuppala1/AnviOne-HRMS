@@ -10,6 +10,14 @@ import {
   employeeDetailSchema,
   auditSchema,
   authConfigSchema,
+  employeeAuthStatusSchema,
+  employeePasswordLoginResultSchema,
+  employeeResetTokenValidateSchema,
+  employeeCredentialRotateResultSchema,
+  type EmployeePasswordLogin,
+  type EmployeeSetInitialPassword,
+  type EmployeeForgotPassword,
+  type EmployeeResetPassword,
   organizationDirectorySchema,
   type OrganizationUnit,
   assignedTaskListSchema,
@@ -228,21 +236,31 @@ export const useLeaveApprovals = (enabled: boolean) =>
     queryFn: ({ signal }) =>
       api("/leave/approvals", leaveApprovalsSchema, { signal }),
   });
-export const useAttendance = (enabled: boolean) =>
+export const useAttendance = (enabled: boolean, month?: string) =>
   useQuery({
-    queryKey: ["attendance", "mine"],
+    queryKey: ["attendance", "mine", month ?? "current"],
     enabled,
-    refetchInterval: 60000,
+    refetchInterval: month ? false : 60000,
     queryFn: ({ signal }) =>
-      api("/attendance", attendanceOverviewSchema, { signal }),
+      api(
+        month
+          ? `/attendance?month=${encodeURIComponent(month)}`
+          : "/attendance",
+        attendanceOverviewSchema,
+        { signal },
+      ),
   });
-export const useAttendanceTeam = (enabled: boolean) =>
+export const useAttendanceTeam = (enabled: boolean, date?: string) =>
   useQuery({
-    queryKey: ["attendance", "team"],
+    queryKey: ["attendance", "team", date ?? "today"],
     enabled,
     refetchInterval: 60000,
     queryFn: ({ signal }) =>
-      api("/attendance/team", attendanceTeamSchema, { signal }),
+      api(
+        `/attendance/team${date ? `?date=${encodeURIComponent(date)}` : ""}`,
+        attendanceTeamSchema,
+        { signal },
+      ),
   });
 export const useCalendar = (year: number | null) =>
   useQuery({
@@ -317,6 +335,13 @@ export const useDocuments = (enabled: boolean) =>
     queryKey: ["documents", "mine"],
     enabled,
     queryFn: ({ signal }) => api("/documents", documentListSchema, { signal }),
+  });
+export const useEmployeeDocuments = (employeeId: string, enabled = true) =>
+  useQuery({
+    queryKey: ["employee-documents", employeeId],
+    enabled: Boolean(employeeId) && enabled,
+    queryFn: ({ signal }) =>
+      api(`/employees/${employeeId}/documents`, documentListSchema, { signal }),
   });
 export const useDocumentReview = (enabled: boolean) =>
   useQuery({
@@ -899,3 +924,68 @@ export const usePeopleSearch = (term: string) =>
         { signal },
       ),
   });
+
+export async function employeePasswordLogin(input: EmployeePasswordLogin) {
+  return await api("/auth/employee/login", employeePasswordLoginResultSchema, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function employeeSetInitialPassword(
+  input: EmployeeSetInitialPassword,
+) {
+  return await api(
+    "/auth/employee/set-initial-password",
+    z.object({
+      signedIn: z.literal(true),
+      employeeCode: z.string(),
+      name: z.string(),
+    }),
+    { method: "POST", body: JSON.stringify(input) },
+  );
+}
+
+export async function employeeForgotPassword(input: EmployeeForgotPassword) {
+  return await api(
+    "/auth/employee/forgot-password",
+    z.object({ success: z.literal(true), message: z.string() }),
+    { method: "POST", body: JSON.stringify(input) },
+  );
+}
+
+export async function employeeValidateResetToken(token: string) {
+  return await api(
+    `/auth/employee/reset-password/validate?token=${encodeURIComponent(token)}`,
+    employeeResetTokenValidateSchema,
+  );
+}
+
+export async function employeeResetPassword(input: EmployeeResetPassword) {
+  return await api(
+    "/auth/employee/reset-password",
+    z.object({ reset: z.literal(true), message: z.string() }),
+    { method: "POST", body: JSON.stringify(input) },
+  );
+}
+
+export async function employeeAuthStatus(email: string) {
+  return await api(
+    `/auth/employee/status?email=${encodeURIComponent(email)}`,
+    employeeAuthStatusSchema,
+  );
+}
+
+export async function rotateEmployeeCredential(
+  employeeId: string,
+  csrfToken: string,
+) {
+  return await api(
+    `/employees/${employeeId}/rotate-credential`,
+    employeeCredentialRotateResultSchema,
+    {
+      method: "POST",
+      headers: { "X-CSRF-Token": csrfToken },
+    },
+  );
+}

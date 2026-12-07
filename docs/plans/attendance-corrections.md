@@ -26,7 +26,17 @@ Employees and managers check in and out for the current business day using serve
 
 ## Boundaries
 
-No geofencing, devices or biometric sources, shifts, holidays, overtime, regularisation policies, bulk corrections, notifications, payroll effect or attendance export.
+No geofencing, devices or biometric sources, overtime, bulk corrections, or payroll deductions.
+
+## Enhancements (Migration 112, originally 088)
+
+- **Multiple Sessions per Day:** Employees can clock out (e.g. for lunch or breaks) and clock back in later on the same day. Durations across all closed sessions on the same work date are summed. Concurrent open sessions remain strictly prevented by unique partial index.
+- **Half-Day and Full-Day Thresholds:**
+  - Full Day: minimum 480 working minutes (8 hours) -> status `present`.
+  - Half Day: minimum 240 working minutes (4 hours) or under 480 minutes -> status `half_day`.
+- **Absent-Day Calculation:** Any past unrecorded working day (not leave, not holiday, not weekend) derives status `absent` and is counted in monthly attendance summaries.
+- **Late-Coming & Grace Periods:** 30 minutes grace permitted past assigned shift start time before marking `isLate = true`. Every 3 late arrivals trigger a 0.5-day deduction in attendance summaries (`lateDeductionDays`).
+- **HR Historical Attendance Console:** HR and Managers can select any past date, filter by department or employee search, and audit presence, working hours, scheduled shift, and late arrivals.
 
 ## Verification
 

@@ -44,6 +44,10 @@ function shift(iso: string, days: number) {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+function clockToMinutes(clock: string): number {
+  const [h, m] = clock.split(":").map(Number);
+  return (h ?? 0) * 60 + (m ?? 0);
+}
 
 // Database guards own punch stamping, correction routing and application.
 // This store derives day status on read and commits audit and outbox records.
@@ -59,12 +63,29 @@ const ruleErrors: Record<string, (message: string) => Error> = {
 export class AttendanceStore {
   constructor(private readonly platform: PlatformStore) {}
 
-  async overview(actor: Principal): Promise<AttendanceOverview> {
+  async overview(
+    actor: Principal,
+    month?: string,
+  ): Promise<AttendanceOverview> {
     this.platform.require(actor, "attendance.self");
     return scoped(this.platform.pool, actor, async (client) => {
       const { today, now } = await this.clock(client);
       const record = await this.todayRecord(client, actor, today);
-      const calendar = await personalCalendar(client, shift(today, -29), today);
+
+      let startDate: string;
+      let endDate: string;
+      const monthPattern = /^\d{4}-(?:0[1-9]|1[0-2])$/;
+      if (month && monthPattern.test(month)) {
+        startDate = `${month}-01`;
+        const [y, m] = month.split("-").map(Number);
+        const lastDay = new Date(Date.UTC(y!, m!, 0)).getUTCDate();
+        endDate = `${month}-${String(lastDay).padStart(2, "0")}`;
+      } else {
+        startDate = shift(today, -29);
+        endDate = today;
+      }
+
+      const calendar = await personalCalendar(client, startDate, endDate);
       const holidays = new Map(calendar.holidays.map((h) => [h.date, h.name]));
       const days = await client.query<{
         date: string;
@@ -72,25 +93,54 @@ export class AttendanceStore {
         checkIn: string | null;
         checkOut: string | null;
         minutes: number | null;
+        hasOpen: boolean;
+        sessionsCount: number | null;
         source: "web" | "correction" | null;
         leaveType: string | null;
         correctionPending: boolean;
+        shiftCode: string | null;
+        shiftName: string | null;
+        shiftStart: string | null;
+        shiftEnd: string | null;
+        shiftBreak: number | null;
       }>(
         `WITH days AS (
-           SELECT d::date AS day FROM generate_series($2::date-29,$2::date,interval '1 day') d)
+           SELECT d::date AS day FROM generate_series($2::date,$3::date,interval '1 day') d),
+         day_records AS (
+           SELECT
+             r.work_date,
+             to_char(min(r.check_in), 'HH24:MI') AS first_check_in,
+             to_char(CASE WHEN bool_or(r.check_out IS NULL) THEN NULL ELSE max(r.check_out) END, 'HH24:MI') AS last_check_out,
+             sum(CASE WHEN r.check_out IS NOT NULL THEN (extract(epoch FROM r.check_out - r.check_in)/60)::int ELSE 0 END)::int AS total_minutes,
+             bool_or(r.check_out IS NULL) AS has_open,
+             count(*)::int AS sessions_count,
+             CASE WHEN bool_or(r.source = 'correction') THEN 'correction' ELSE max(r.source) END AS source
+           FROM attendance_record r
+           WHERE r.employee_id = $1 AND r.work_date BETWEEN $2::date AND $3::date
+           GROUP BY r.work_date
+         )
          SELECT to_char(days.day,'YYYY-MM-DD') AS date, extract(isodow FROM days.day)::int AS dow,
-           to_char(r.check_in,'HH24:MI') AS "checkIn", to_char(r.check_out,'HH24:MI') AS "checkOut",
-           CASE WHEN r.check_out IS NOT NULL
-             THEN (extract(epoch FROM r.check_out-r.check_in)/60)::int END AS minutes,
-           r.source,
+           dr.first_check_in AS "checkIn", dr.last_check_out AS "checkOut",
+           dr.total_minutes AS minutes,
+           coalesce(dr.has_open, false) AS "hasOpen",
+           dr.sessions_count AS "sessionsCount",
+           dr.source,
            (SELECT t.name FROM leave_request l JOIN leave_type t ON t.id=l.leave_type_id
              WHERE l.employee_id=$1 AND l.state='approved'
                AND days.day BETWEEN l.start_date AND l.end_date LIMIT 1) AS "leaveType",
            EXISTS(SELECT 1 FROM attendance_correction c WHERE c.employee_id=$1
-             AND c.work_date=days.day AND c.state='pending') AS "correctionPending"
-         FROM days LEFT JOIN attendance_record r ON r.employee_id=$1 AND r.work_date=days.day
+             AND c.work_date=days.day AND c.state='pending') AS "correctionPending",
+           st.code AS "shiftCode",
+           st.name AS "shiftName",
+           to_char(st.start_time, 'HH24:MI') AS "shiftStart",
+           to_char(st.end_time, 'HH24:MI') AS "shiftEnd",
+           st.break_minutes AS "shiftBreak"
+         FROM days
+         LEFT JOIN day_records dr ON dr.work_date = days.day
+         LEFT JOIN shf_assignment sa ON sa.employee_id=$1 AND sa.work_date=days.day AND sa.status='active'
+         LEFT JOIN shf_template st ON st.id=sa.template_id
          ORDER BY days.day DESC`,
-        [actor.employeeId, today],
+        [actor.employeeId, startDate, endDate],
       );
       const corrections = await client.query<CorrectionRow>(
         `SELECT ${correctionColumns} ${correctionFrom}
@@ -103,25 +153,103 @@ export class AttendanceStore {
           [actor.employeeId],
         )
       ).rows[0]!.n;
+
+      let totalWorkedMinutes = 0;
+      let presentDays = 0;
+      let halfDays = 0;
+      let absentDays = 0;
+      let missingDays = 0;
+      let leaveDays = 0;
+      let holidayDays = 0;
+      let weekendDays = 0;
+      let lateDays = 0;
+
+      const calculatedDays = days.rows.map(
+        ({
+          dow,
+          shiftCode,
+          shiftName,
+          shiftStart,
+          shiftEnd,
+          shiftBreak,
+          hasOpen,
+          sessionsCount,
+          ...day
+        }) => {
+          const holiday = holidays.get(day.date) ?? null;
+          const status = this.status(
+            { ...day, hasOpen: Boolean(hasOpen) },
+            holiday,
+            !calendar.workDays.includes(dow),
+            today,
+          );
+          if (day.minutes) totalWorkedMinutes += day.minutes;
+          if (status === "present") presentDays++;
+          else if (status === "half_day") halfDays++;
+          else if (status === "absent") absentDays++;
+          else if (status === "incomplete" || status === "unaccounted")
+            missingDays++;
+          else if (status === "leave") leaveDays++;
+          else if (status === "holiday") holidayDays++;
+          else if (status === "weekend") weekendDays++;
+
+          const isLate =
+            Boolean(day.checkIn && shiftStart) &&
+            clockToMinutes(day.checkIn!) > clockToMinutes(shiftStart!) + 30;
+          const lateMinutes = isLate
+            ? clockToMinutes(day.checkIn!) - clockToMinutes(shiftStart!)
+            : 0;
+          if (isLate) lateDays++;
+
+          const shift =
+            shiftCode && shiftName && shiftStart && shiftEnd
+              ? {
+                  code: shiftCode,
+                  name: shiftName,
+                  startTime: shiftStart,
+                  endTime: shiftEnd,
+                  breakMinutes: shiftBreak ?? 0,
+                }
+              : null;
+
+          return {
+            ...day,
+            holiday,
+            status,
+            isLate,
+            lateMinutes: isLate ? lateMinutes : null,
+            sessionsCount: sessionsCount ?? undefined,
+            shift,
+          };
+        },
+      );
+
+      const lateDeductionDays = Math.floor(lateDays / 3) * 0.5;
+      const workedDays = presentDays + halfDays;
+      const averageDailyMinutes =
+        workedDays > 0 ? Math.round(totalWorkedMinutes / workedDays) : 0;
+
       return {
         today,
         now,
         record,
-        days: days.rows.map(({ dow, ...day }) => {
-          const holiday = holidays.get(day.date) ?? null;
-          return {
-            ...day,
-            holiday,
-            status: this.status(
-              day,
-              holiday,
-              !calendar.workDays.includes(dow),
-              today,
-            ),
-          };
-        }),
+        days: calculatedDays,
         corrections: corrections.rows.map((row) => this.present(actor, row)),
         correctionsTotal,
+        summary: {
+          totalWorkedMinutes,
+          averageDailyMinutes,
+          presentDays,
+          halfDays,
+          absentDays,
+          missingDays,
+          leaveDays,
+          holidayDays,
+          weekendDays,
+          lateDays,
+          lateDeductionDays,
+        },
+        selectedMonth: month && monthPattern.test(month) ? month : undefined,
       };
     });
   }
@@ -146,14 +274,19 @@ export class AttendanceStore {
     return rows;
   }
 
-  async team(actor: Principal): Promise<AttendanceTeam> {
+  async team(actor: Principal, targetDate?: string): Promise<AttendanceTeam> {
     this.platform.require(actor, "attendance.review");
     return scoped(this.platform.pool, actor, async (client) => {
       const { today } = await this.clock(client);
+      const datePattern = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
+      const queryDate =
+        targetDate && datePattern.test(targetDate) ? targetDate : today;
+      const isToday = queryDate === today;
+
       const week = await client.query<{ days: number[] }>(
         "SELECT days FROM work_week",
       );
-      const isoDay = new Date(`${today}T00:00:00Z`).getUTCDay() || 7;
+      const isoDay = new Date(`${queryDate}T00:00:00Z`).getUTCDay() || 7;
       const weekend = !(week.rows[0]?.days ?? [1, 2, 3, 4, 5]).includes(isoDay);
       const people = await client.query<{
         employeeId: string;
@@ -162,20 +295,41 @@ export class AttendanceStore {
         department: string;
         checkIn: string | null;
         checkOut: string | null;
+        minutes: number | null;
+        hasOpen: boolean;
+        shiftName: string | null;
+        shiftStart: string | null;
         onLeave: boolean;
         onHoliday: boolean;
       }>(
-        `SELECT d.id AS "employeeId", d.name, d.initials, d.department,
-           to_char(r.check_in,'HH24:MI') AS "checkIn", to_char(r.check_out,'HH24:MI') AS "checkOut",
+        `WITH day_records AS (
+           SELECT
+             r.employee_id,
+             to_char(min(r.check_in), 'HH24:MI') AS first_check_in,
+             to_char(CASE WHEN bool_or(r.check_out IS NULL) THEN NULL ELSE max(r.check_out) END, 'HH24:MI') AS last_check_out,
+             sum(CASE WHEN r.check_out IS NOT NULL THEN (extract(epoch FROM r.check_out - r.check_in)/60)::int ELSE 0 END)::int AS total_minutes,
+             bool_or(r.check_out IS NULL) AS has_open
+           FROM attendance_record r
+           WHERE r.work_date = $2
+           GROUP BY r.employee_id
+         )
+         SELECT d.id AS "employeeId", d.name, d.initials, d.department,
+           dr.first_check_in AS "checkIn", dr.last_check_out AS "checkOut",
+           dr.total_minutes AS minutes,
+           coalesce(dr.has_open, false) AS "hasOpen",
+           st.name AS "shiftName",
+           to_char(st.start_time, 'HH24:MI') AS "shiftStart",
            EXISTS(SELECT 1 FROM leave_request l WHERE l.employee_id=d.id AND l.state='approved'
              AND $2::date BETWEEN l.start_date AND l.end_date) AS "onLeave",
            EXISTS(SELECT 1 FROM holiday h WHERE h.active AND h.holiday_date=$2
              AND (h.location_id IS NULL OR h.location_id=d.location_id)) AS "onHoliday"
          FROM employee_directory d
-         LEFT JOIN attendance_record r ON r.employee_id=d.id AND r.work_date=$2
+         LEFT JOIN day_records dr ON dr.employee_id = d.id
+         LEFT JOIN shf_assignment sa ON sa.employee_id = d.id AND sa.work_date = $2 AND sa.status = 'active'
+         LEFT JOIN shf_template st ON st.id = sa.template_id
          WHERE d.id<>$1 AND d.status IN ('active','notice')
          ORDER BY d.name, d.id`,
-        [actor.employeeId, today],
+        [actor.employeeId, queryDate],
       );
       const pending = await this.pendingRows(client, actor);
       const decided = await client.query<CorrectionRow>(
@@ -193,11 +347,36 @@ export class AttendanceStore {
         )
       ).rows[0]!;
       return {
-        date: today,
-        people: people.rows.map(({ onLeave, onHoliday, ...person }) => ({
-          ...person,
-          status: this.presence(person, onLeave, onHoliday, weekend),
-        })),
+        date: queryDate,
+        today,
+        people: people.rows.map(
+          ({
+            onLeave,
+            onHoliday,
+            hasOpen,
+            shiftName,
+            shiftStart,
+            ...person
+          }) => {
+            const isLate =
+              Boolean(person.checkIn && shiftStart) &&
+              clockToMinutes(person.checkIn!) >
+                clockToMinutes(shiftStart!) + 30;
+            return {
+              ...person,
+              shiftName: shiftName ?? null,
+              isLate,
+              status: this.presence(
+                person,
+                hasOpen,
+                onLeave,
+                onHoliday,
+                weekend,
+                isToday,
+              ),
+            };
+          },
+        ),
         pending: pending.map((row) => this.present(actor, row)),
         decided: decided.rows.map((row) => this.present(actor, row)),
         pendingTotal: totals.pending,
@@ -244,13 +423,23 @@ export class AttendanceStore {
     return this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const { today } = await this.clock(client);
-        const locked = await client.query<{ id: string; version: number }>(
-          `SELECT id, version FROM attendance_record
-           WHERE employee_id=$1 AND work_date=$2 FOR UPDATE`,
+        const locked = await client.query<{
+          id: string;
+          version: number;
+          check_out: string | null;
+        }>(
+          `SELECT id, version, to_char(check_out, 'HH24:MI') AS check_out FROM attendance_record
+           WHERE employee_id=$1 AND work_date=$2
+           ORDER BY (check_out IS NULL) DESC, check_in DESC LIMIT 1 FOR UPDATE`,
           [actor.employeeId, today],
         );
         const row = locked.rows[0];
         if (!row) throw new NotFoundException("Check in before checking out.");
+        if (row.check_out !== null) {
+          throw new ConflictException(
+            "You have already checked out of this session. Clock in to begin a new session.",
+          );
+        }
         if (row.version !== version)
           throw new ConflictException(
             "Your attendance changed. Reload before trying again.",
@@ -415,31 +604,57 @@ export class AttendanceStore {
       date: string;
       checkIn: string | null;
       checkOut: string | null;
+      minutes: number | null;
+      hasOpen?: boolean;
       leaveType: string | null;
     },
     holiday: string | null,
     weekend: boolean,
     today: string,
   ): AttendanceDay["status"] {
-    if (day.checkOut) return "present";
-    if (day.checkIn) return day.date === today ? "in_progress" : "incomplete";
+    if (day.hasOpen || (day.checkIn && !day.checkOut)) {
+      return day.date === today ? "in_progress" : "incomplete";
+    }
+    if (day.checkIn && day.checkOut) {
+      const mins = day.minutes ?? 0;
+      if (mins >= 480) return "present";
+      return "half_day";
+    }
     if (day.leaveType) return "leave";
     if (holiday) return "holiday";
     if (weekend) return "weekend";
-    return day.date === today ? "not_started" : "unaccounted";
+    return day.date === today ? "not_started" : "absent";
   }
 
   private presence(
-    person: { checkIn: string | null; checkOut: string | null },
+    person: {
+      checkIn: string | null;
+      checkOut: string | null;
+      minutes: number | null;
+    },
+    hasOpen: boolean,
     onLeave: boolean,
     onHoliday: boolean,
     weekend: boolean,
+    isToday: boolean,
   ): AttendanceTeam["people"][number]["status"] {
-    if (person.checkOut) return "done";
-    if (person.checkIn) return "in";
-    if (onLeave) return "leave";
-    if (onHoliday) return "holiday";
-    return weekend ? "weekend" : "not_in";
+    if (isToday) {
+      if (hasOpen) return "in";
+      if (person.checkOut) {
+        return (person.minutes ?? 0) >= 480 ? "done" : "half_day";
+      }
+      if (onLeave) return "leave";
+      if (onHoliday) return "holiday";
+      return weekend ? "weekend" : "not_in";
+    } else {
+      if (person.checkOut) {
+        return (person.minutes ?? 0) >= 480 ? "done" : "half_day";
+      }
+      if (onLeave) return "leave";
+      if (onHoliday) return "holiday";
+      if (weekend) return "weekend";
+      return "absent";
+    }
   }
 
   private async clock(client: PoolClient) {
@@ -456,7 +671,9 @@ export class AttendanceStore {
     today: string,
   ) {
     const { rows } = await client.query(
-      `SELECT ${recordColumns} FROM attendance_record r WHERE r.employee_id=$1 AND r.work_date=$2`,
+      `SELECT ${recordColumns} FROM attendance_record r
+       WHERE r.employee_id=$1 AND r.work_date=$2
+       ORDER BY (r.check_out IS NULL) DESC, r.check_in DESC LIMIT 1`,
       [actor.employeeId, today],
     );
     return rows[0] ? attendanceRecordSchema.parse(rows[0]) : null;

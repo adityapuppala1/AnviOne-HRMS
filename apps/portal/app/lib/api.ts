@@ -167,9 +167,10 @@ export const useDirectory = (query: string) =>
     queryFn: ({ signal }) =>
       api(`/employees?${query}`, directorySchema, { signal }),
   });
-export const useEmployee = (id: string) =>
+export const useEmployee = (id: string, enabled = true) =>
   useQuery({
     queryKey: ["employee", id],
+    enabled,
     queryFn: ({ signal }) =>
       api(`/employees/${encodeURIComponent(id)}`, employeeDetailSchema, {
         signal,

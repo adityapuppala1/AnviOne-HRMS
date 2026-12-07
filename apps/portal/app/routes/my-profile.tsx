@@ -35,9 +35,9 @@ export default function MyProfile() {
   const { me } = useWorkspace();
   const employeeId = me.employeeId;
 
-  const employeeQuery = useEmployee(employeeId);
+  const employeeQuery = useEmployee(employeeId ?? "", Boolean(employeeId));
   const docsQuery = useEmployeeDocuments(
-    employeeId,
+    employeeId ?? "",
     Boolean(employeeId && employeeQuery.data),
   );
 

@@ -114,7 +114,9 @@ await test("Employee Password Login, First-Login Password Setup & 15-Minute Rese
             "DELETE FROM candidate_submission WHERE candidate_id=$1",
             [caseId],
           );
-          await client.query("DELETE FROM candidate_case WHERE id=$1", [caseId]);
+          await client.query("DELETE FROM candidate_case WHERE id=$1", [
+            caseId,
+          ]);
           await client.query(
             "DELETE FROM candidate_code_allocation WHERE candidate_id=$1",
             [caseId],
@@ -467,7 +469,8 @@ await test("Employee Password Login, First-Login Password Setup & 15-Minute Rese
       assert.equal(body.signedIn, true);
       assert.equal(body.employeeCode, activated.employeeCode);
 
-      employeeSessionCookie = res.headers.get("set-cookie")?.split(";")[0] ?? "";
+      employeeSessionCookie =
+        res.headers.get("set-cookie")?.split(";")[0] ?? "";
       assert.ok(employeeSessionCookie);
 
       const empMeRes = await fetch(`http://127.0.0.1:${PORT}/api/v1/me`, {
@@ -489,48 +492,57 @@ await test("Employee Password Login, First-Login Password Setup & 15-Minute Rese
   );
 
   // 12. Old HR temporary password no longer works
-  await t.test("Old HR temporary password is rejected after replacement", async () => {
-    const res = await fetch(
-      `http://127.0.0.1:${PORT}/api/v1/auth/employee/login`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Origin: "http://127.0.0.1:5173",
+  await t.test(
+    "Old HR temporary password is rejected after replacement",
+    async () => {
+      const res = await fetch(
+        `http://127.0.0.1:${PORT}/api/v1/auth/employee/login`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Origin: "http://127.0.0.1:5173",
+          },
+          body: JSON.stringify({
+            email: officialEmpEmail,
+            password: hrTempPassword,
+          }),
         },
-        body: JSON.stringify({
-          email: officialEmpEmail,
-          password: hrTempPassword,
-        }),
-      },
-    );
-    assert.equal(res.status, 401);
-  });
+      );
+      assert.equal(res.status, 401);
+    },
+  );
 
   // 13. Subsequent login with email + personal password succeeds
-  await t.test("Subsequent login with email and personal password works", async () => {
-    const loginRes = await fetch(
-      `http://127.0.0.1:${PORT}/api/v1/auth/employee/login`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Origin: "http://127.0.0.1:5173",
+  await t.test(
+    "Subsequent login with email and personal password works",
+    async () => {
+      const loginRes = await fetch(
+        `http://127.0.0.1:${PORT}/api/v1/auth/employee/login`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Origin: "http://127.0.0.1:5173",
+          },
+          body: JSON.stringify({
+            email: officialEmpEmail,
+            password: firstPersonalPassword,
+          }),
         },
-        body: JSON.stringify({
-          email: officialEmpEmail,
-          password: firstPersonalPassword,
-        }),
-      },
-    );
-    assert.equal(loginRes.status, 201);
-    const body = (await loginRes.json()) as { status: string; signedIn: true };
-    assert.equal(body.status, "signed_in");
-    assert.equal(body.signedIn, true);
-    employeeSessionCookie =
-      loginRes.headers.get("set-cookie")?.split(";")[0] ?? "";
-    assert.ok(employeeSessionCookie);
-  });
+      );
+      assert.equal(loginRes.status, 201);
+      const body = (await loginRes.json()) as {
+        status: string;
+        signedIn: true;
+      };
+      assert.equal(body.status, "signed_in");
+      assert.equal(body.signedIn, true);
+      employeeSessionCookie =
+        loginRes.headers.get("set-cookie")?.split(";")[0] ?? "";
+      assert.ok(employeeSessionCookie);
+    },
+  );
 
   // 14. Forgot Password generates 15-minute tokenized URL and prevents enumeration
   let resetToken = "";
@@ -719,7 +731,10 @@ await test("Employee Password Login, First-Login Password Setup & 15-Minute Rese
         },
       );
       assert.equal(newPwLogin.status, 201);
-      const body = (await newPwLogin.json()) as { status: string; signedIn: true };
+      const body = (await newPwLogin.json()) as {
+        status: string;
+        signedIn: true;
+      };
       assert.equal(body.status, "signed_in");
       assert.equal(body.signedIn, true);
     },

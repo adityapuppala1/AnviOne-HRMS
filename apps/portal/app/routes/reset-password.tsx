@@ -12,10 +12,7 @@ import { Check } from "@phosphor-icons/react/dist/csr/Check";
 import { CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { ArrowUpRight } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { Button, Badge, Input } from "@anvi/ui";
-import {
-  employeeValidateResetToken,
-  employeeResetPassword,
-} from "../lib/api";
+import { employeeValidateResetToken, employeeResetPassword } from "../lib/api";
 import { usePreferences } from "../lib/preferences";
 import { Brand } from "../components/brand";
 import { Aurora } from "../components/ambient";
@@ -337,11 +334,7 @@ export default function ResetPassword() {
                           : text.employeeLogin.showPassword
                       }
                     >
-                      {showConfirm ? (
-                        <EyeSlash size={18} />
-                      ) : (
-                        <Eye size={18} />
-                      )}
+                      {showConfirm ? <EyeSlash size={18} /> : <Eye size={18} />}
                     </button>
                   </div>
                   {confirmPassword.length > 0 && !passwordsMatch && (

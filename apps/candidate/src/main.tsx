@@ -80,7 +80,8 @@ const DOCUMENT_CATEGORIES: {
   {
     category: "bank_document",
     label: "Bank Account Proof (Bank Copy)",
-    description: "Cancelled cheque or bank passbook front copy showing account details and IFSC.",
+    description:
+      "Cancelled cheque or bank passbook front copy showing account details and IFSC.",
     required: false,
   },
 ];
@@ -500,7 +501,8 @@ function CandidateDocuments({
               )}
               {status === "missing" && isSubmitted && (
                 <p className="candidate-small candidate-locked-hint">
-                  Application submitted. Document uploads are locked unless HR requests changes.
+                  Application submitted. Document uploads are locked unless HR
+                  requests changes.
                 </p>
               )}
               {canUpload && (
@@ -879,19 +881,60 @@ function Introduction({
         </p>
         <div className="candidate-receipt">
           <div className="candidate-reference-box">
-            <span className="candidate-reference-label">Candidate Reference Number</span>
+            <span className="candidate-reference-label">
+              Candidate Reference Number
+            </span>
             <strong className="candidate-reference-code">{c.code}</strong>
-            <small>Quote this reference number in all communications with HR.</small>
+            <small>
+              Quote this reference number in all communications with HR.
+            </small>
           </div>
-          <div style={{ marginTop: "16px", display: "grid", gap: "10px", textAlign: "left", fontSize: "13px" }}>
-            <div><strong>Preferred Name:</strong> {draft.preferredName || "Not supplied"}</div>
-            <div><strong>Aadhaar Full Name:</strong> {draft.fullNameAsPerAadhaar || c.name}</div>
-            <div><strong>DOB (SSC):</strong> {draft.dobAsPerSsc || "Not supplied"}</div>
-            <div><strong>Gender / Blood Group:</strong> {draft.gender || "Not supplied"} / {draft.bloodGroup || "Not supplied"}</div>
-            <div><strong>Mobile / Email:</strong> {draft.mobile || c.mobile} / {draft.emailId || c.email}</div>
-            <div><strong>Total Experience:</strong> {draft.totalExp || "Not supplied"}</div>
-            <div><strong>Bank & Account:</strong> {draft.bankName ? `${draft.bankName} (${draft.bankAccountNumber || "N/A"})` : "Not supplied"}</div>
-            <div><strong>Aadhaar / PAN:</strong> {draft.aadharNumber ? `••••${draft.aadharNumber.slice(-4)}` : "Not supplied"} / {draft.panNumber || "Not supplied"}</div>
+          <div
+            style={{
+              marginTop: "16px",
+              display: "grid",
+              gap: "10px",
+              textAlign: "left",
+              fontSize: "13px",
+            }}
+          >
+            <div>
+              <strong>Preferred Name:</strong>{" "}
+              {draft.preferredName || "Not supplied"}
+            </div>
+            <div>
+              <strong>Aadhaar Full Name:</strong>{" "}
+              {draft.fullNameAsPerAadhaar || c.name}
+            </div>
+            <div>
+              <strong>DOB (SSC):</strong> {draft.dobAsPerSsc || "Not supplied"}
+            </div>
+            <div>
+              <strong>Gender / Blood Group:</strong>{" "}
+              {draft.gender || "Not supplied"} /{" "}
+              {draft.bloodGroup || "Not supplied"}
+            </div>
+            <div>
+              <strong>Mobile / Email:</strong> {draft.mobile || c.mobile} /{" "}
+              {draft.emailId || c.email}
+            </div>
+            <div>
+              <strong>Total Experience:</strong>{" "}
+              {draft.totalExp || "Not supplied"}
+            </div>
+            <div>
+              <strong>Bank & Account:</strong>{" "}
+              {draft.bankName
+                ? `${draft.bankName} (${draft.bankAccountNumber || "N/A"})`
+                : "Not supplied"}
+            </div>
+            <div>
+              <strong>Aadhaar / PAN:</strong>{" "}
+              {draft.aadharNumber
+                ? `••••${draft.aadharNumber.slice(-4)}`
+                : "Not supplied"}{" "}
+              / {draft.panNumber || "Not supplied"}
+            </div>
           </div>
         </div>
         {c.reviewNote && (
@@ -914,7 +957,8 @@ function Introduction({
       </div>
       <h2>Welcome, {c.name.split(" ")[0]}.</h2>
       <p>
-        Candidate Reference: <strong>{c.code}</strong> · Proposed role: {c.title} · Joining {c.joinedOn}
+        Candidate Reference: <strong>{c.code}</strong> · Proposed role:{" "}
+        {c.title} · Joining {c.joinedOn}
       </p>
       {c.reviewNote && (
         <div className="candidate-review-note">
@@ -941,10 +985,14 @@ function Introduction({
         {/* 1. PERSONAL & ID DETAILS */}
         {activeTab === "personal" && (
           <div className="candidate-form-section">
-            <h3 className="candidate-section-heading">Personal & Identification Details</h3>
+            <h3 className="candidate-section-heading">
+              Personal & Identification Details
+            </h3>
             <div className="candidate-grid-2">
               <div className="candidate-field-group">
-                <label htmlFor="preferred-name">What should we call you? *</label>
+                <label htmlFor="preferred-name">
+                  What should we call you? *
+                </label>
                 <input
                   id="preferred-name"
                   value={draft.preferredName}
@@ -952,18 +1000,24 @@ function Introduction({
                   minLength={2}
                   required
                   placeholder="Preferred First Name"
-                  onChange={(e) => setDraft({ ...draft, preferredName: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, preferredName: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
               <div className="candidate-field-group">
-                <label htmlFor="fullname-aadhaar">Name in Full (As per Aadhaar)</label>
+                <label htmlFor="fullname-aadhaar">
+                  Name in Full (As per Aadhaar)
+                </label>
                 <input
                   id="fullname-aadhaar"
                   value={draft.fullNameAsPerAadhaar}
                   maxLength={120}
                   placeholder="Full name as printed on Aadhaar card"
-                  onChange={(e) => setDraft({ ...draft, fullNameAsPerAadhaar: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, fullNameAsPerAadhaar: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -976,7 +1030,9 @@ function Introduction({
                   id="dob-ssc"
                   type="date"
                   value={draft.dobAsPerSsc}
-                  onChange={(e) => setDraft({ ...draft, dobAsPerSsc: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, dobAsPerSsc: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -986,7 +1042,9 @@ function Introduction({
                   id="dob-different"
                   type="date"
                   value={draft.dobIfDifferent}
-                  onChange={(e) => setDraft({ ...draft, dobIfDifferent: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, dobIfDifferent: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -995,7 +1053,9 @@ function Introduction({
                 <select
                   id="gender"
                   value={draft.gender}
-                  onChange={(e) => setDraft({ ...draft, gender: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, gender: e.target.value })
+                  }
                   disabled={submitting}
                 >
                   <option value="">Select Gender</option>
@@ -1012,7 +1072,9 @@ function Introduction({
                 <select
                   id="blood-group"
                   value={draft.bloodGroup}
-                  onChange={(e) => setDraft({ ...draft, bloodGroup: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, bloodGroup: e.target.value })
+                  }
                   disabled={submitting}
                 >
                   <option value="">Select Blood Group</option>
@@ -1029,7 +1091,9 @@ function Introduction({
             </div>
 
             <div className="candidate-field-group">
-              <label htmlFor="candidate-introduction">A professional introduction *</label>
+              <label htmlFor="candidate-introduction">
+                A professional introduction *
+              </label>
               <textarea
                 id="candidate-introduction"
                 rows={4}
@@ -1038,10 +1102,14 @@ function Introduction({
                 required
                 placeholder="Briefly introduce your career background and professional focus (at least 20 characters)..."
                 value={draft.introduction}
-                onChange={(e) => setDraft({ ...draft, introduction: e.target.value })}
+                onChange={(e) =>
+                  setDraft({ ...draft, introduction: e.target.value })
+                }
                 disabled={submitting}
               />
-              <small>At least 20 characters. Highlight key experiences and skills.</small>
+              <small>
+                At least 20 characters. Highlight key experiences and skills.
+              </small>
             </div>
 
             <div className="candidate-section-nav">
@@ -1060,7 +1128,9 @@ function Introduction({
         {/* 2. CONTACT & EMERGENCY PURPOSE */}
         {activeTab === "contact" && (
           <div className="candidate-form-section">
-            <h3 className="candidate-section-heading">Contact, Organisational & Emergency Details</h3>
+            <h3 className="candidate-section-heading">
+              Contact, Organisational & Emergency Details
+            </h3>
             <div className="candidate-grid-2">
               <div className="candidate-field-group">
                 <label htmlFor="mobile">Mobile Number</label>
@@ -1069,7 +1139,9 @@ function Introduction({
                   type="tel"
                   value={draft.mobile}
                   placeholder="+91 98765 43210"
-                  onChange={(e) => setDraft({ ...draft, mobile: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, mobile: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1080,7 +1152,9 @@ function Introduction({
                   type="email"
                   value={draft.emailId}
                   placeholder="personal.email@example.com"
-                  onChange={(e) => setDraft({ ...draft, emailId: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, emailId: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1094,7 +1168,9 @@ function Introduction({
                   type="tel"
                   value={draft.homeNumber}
                   placeholder="Residence / Landline #"
-                  onChange={(e) => setDraft({ ...draft, homeNumber: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, homeNumber: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1105,7 +1181,9 @@ function Introduction({
                   type="tel"
                   value={draft.workNumber}
                   placeholder="Previous Work Number"
-                  onChange={(e) => setDraft({ ...draft, workNumber: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, workNumber: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1118,18 +1196,38 @@ function Introduction({
                 rows={2}
                 value={draft.addressPresent}
                 placeholder="Current residential address with city, state, and pincode"
-                onChange={(e) => setDraft({ ...draft, addressPresent: e.target.value })}
+                onChange={(e) =>
+                  setDraft({ ...draft, addressPresent: e.target.value })
+                }
                 disabled={submitting}
               />
             </div>
 
             <div className="candidate-field-group">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
                 <label htmlFor="permanent-address">Permanent Address</label>
                 <button
                   type="button"
-                  style={{ background: "none", border: "none", color: "var(--brand)", fontSize: "11px", cursor: "pointer", textDecoration: "underline" }}
-                  onClick={() => setDraft({ ...draft, addressPermanent: draft.addressPresent })}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "var(--brand)",
+                    fontSize: "11px",
+                    cursor: "pointer",
+                    textDecoration: "underline",
+                  }}
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      addressPermanent: draft.addressPresent,
+                    })
+                  }
                 >
                   Same as Present Address
                 </button>
@@ -1139,7 +1237,9 @@ function Introduction({
                 rows={2}
                 value={draft.addressPermanent}
                 placeholder="Permanent address as per government documents"
-                onChange={(e) => setDraft({ ...draft, addressPermanent: e.target.value })}
+                onChange={(e) =>
+                  setDraft({ ...draft, addressPermanent: e.target.value })
+                }
                 disabled={submitting}
               />
             </div>
@@ -1151,7 +1251,9 @@ function Introduction({
                   id="father-name"
                   value={draft.fatherName}
                   placeholder="Father's Full Name"
-                  onChange={(e) => setDraft({ ...draft, fatherName: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, fatherName: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1161,7 +1263,9 @@ function Introduction({
                   id="father-profession"
                   value={draft.fatherProfession}
                   placeholder="Occupation / Profession"
-                  onChange={(e) => setDraft({ ...draft, fatherProfession: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, fatherProfession: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1174,7 +1278,9 @@ function Introduction({
                   id="mother-name"
                   value={draft.motherName}
                   placeholder="Mother's Full Name"
-                  onChange={(e) => setDraft({ ...draft, motherName: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, motherName: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1184,7 +1290,9 @@ function Introduction({
                   id="mother-profession"
                   value={draft.motherProfession}
                   placeholder="Occupation / Profession"
-                  onChange={(e) => setDraft({ ...draft, motherProfession: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, motherProfession: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1196,7 +1304,9 @@ function Introduction({
                 <select
                   id="marital-status"
                   value={draft.maritalStatus}
-                  onChange={(e) => setDraft({ ...draft, maritalStatus: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, maritalStatus: e.target.value })
+                  }
                   disabled={submitting}
                 >
                   <option value="">Select Status</option>
@@ -1212,7 +1322,9 @@ function Introduction({
                   id="doa"
                   type="date"
                   value={draft.dateOfAnniversary}
-                  onChange={(e) => setDraft({ ...draft, dateOfAnniversary: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, dateOfAnniversary: e.target.value })
+                  }
                   disabled={submitting || draft.maritalStatus !== "married"}
                 />
               </div>
@@ -1227,7 +1339,9 @@ function Introduction({
                       id="spouse-name"
                       value={draft.spouseName}
                       placeholder="Spouse Full Name"
-                      onChange={(e) => setDraft({ ...draft, spouseName: e.target.value })}
+                      onChange={(e) =>
+                        setDraft({ ...draft, spouseName: e.target.value })
+                      }
                       disabled={submitting}
                     />
                   </div>
@@ -1237,7 +1351,9 @@ function Introduction({
                       id="spouse-profession"
                       value={draft.spouseProfession}
                       placeholder="Occupation"
-                      onChange={(e) => setDraft({ ...draft, spouseProfession: e.target.value })}
+                      onChange={(e) =>
+                        setDraft({ ...draft, spouseProfession: e.target.value })
+                      }
                       disabled={submitting}
                     />
                   </div>
@@ -1247,7 +1363,9 @@ function Introduction({
                       id="spouse-dob"
                       type="date"
                       value={draft.spouseDob}
-                      onChange={(e) => setDraft({ ...draft, spouseDob: e.target.value })}
+                      onChange={(e) =>
+                        setDraft({ ...draft, spouseDob: e.target.value })
+                      }
                       disabled={submitting}
                     />
                   </div>
@@ -1260,7 +1378,9 @@ function Introduction({
                       id="child1-name"
                       value={draft.firstChildName}
                       placeholder="First Child Name"
-                      onChange={(e) => setDraft({ ...draft, firstChildName: e.target.value })}
+                      onChange={(e) =>
+                        setDraft({ ...draft, firstChildName: e.target.value })
+                      }
                       disabled={submitting}
                     />
                   </div>
@@ -1270,7 +1390,9 @@ function Introduction({
                       id="child1-dob"
                       type="date"
                       value={draft.firstChildDob}
-                      onChange={(e) => setDraft({ ...draft, firstChildDob: e.target.value })}
+                      onChange={(e) =>
+                        setDraft({ ...draft, firstChildDob: e.target.value })
+                      }
                       disabled={submitting}
                     />
                   </div>
@@ -1283,7 +1405,9 @@ function Introduction({
                       id="child2-name"
                       value={draft.secondChildName}
                       placeholder="Second Child Name"
-                      onChange={(e) => setDraft({ ...draft, secondChildName: e.target.value })}
+                      onChange={(e) =>
+                        setDraft({ ...draft, secondChildName: e.target.value })
+                      }
                       disabled={submitting}
                     />
                   </div>
@@ -1293,7 +1417,9 @@ function Introduction({
                       id="child2-dob"
                       type="date"
                       value={draft.secondChildDob}
-                      onChange={(e) => setDraft({ ...draft, secondChildDob: e.target.value })}
+                      onChange={(e) =>
+                        setDraft({ ...draft, secondChildDob: e.target.value })
+                      }
                       disabled={submitting}
                     />
                   </div>
@@ -1327,12 +1453,16 @@ function Introduction({
 
             <div className="candidate-grid-2">
               <div className="candidate-field-group">
-                <label htmlFor="matric">Matriculation / 10th (School/Board)</label>
+                <label htmlFor="matric">
+                  Matriculation / 10th (School/Board)
+                </label>
                 <input
                   id="matric"
                   value={draft.matric10th}
                   placeholder="e.g. CBSE / State Board / ICSE"
-                  onChange={(e) => setDraft({ ...draft, matric10th: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, matric10th: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1343,7 +1473,9 @@ function Introduction({
                   value={draft.matricYearOfPassing}
                   maxLength={4}
                   placeholder="e.g. 2014"
-                  onChange={(e) => setDraft({ ...draft, matricYearOfPassing: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, matricYearOfPassing: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1351,12 +1483,16 @@ function Introduction({
 
             <div className="candidate-grid-2">
               <div className="candidate-field-group">
-                <label htmlFor="intermediate">Intermediate / 12th (College/Board)</label>
+                <label htmlFor="intermediate">
+                  Intermediate / 12th (College/Board)
+                </label>
                 <input
                   id="intermediate"
                   value={draft.intermediate12th}
                   placeholder="e.g. Higher Secondary / Junior College"
-                  onChange={(e) => setDraft({ ...draft, intermediate12th: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, intermediate12th: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1367,7 +1503,12 @@ function Introduction({
                   value={draft.intermediateYearOfPassing}
                   maxLength={4}
                   placeholder="e.g. 2016"
-                  onChange={(e) => setDraft({ ...draft, intermediateYearOfPassing: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      intermediateYearOfPassing: e.target.value,
+                    })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1380,7 +1521,9 @@ function Introduction({
                   id="diploma"
                   value={draft.diploma}
                   placeholder="e.g. Polytechnic / Vocational"
-                  onChange={(e) => setDraft({ ...draft, diploma: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, diploma: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1391,7 +1534,9 @@ function Introduction({
                   value={draft.diplomaYearOfPassing}
                   maxLength={4}
                   placeholder="e.g. 2018"
-                  onChange={(e) => setDraft({ ...draft, diplomaYearOfPassing: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, diplomaYearOfPassing: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1399,12 +1544,16 @@ function Introduction({
 
             <div className="candidate-grid-2">
               <div className="candidate-field-group">
-                <label htmlFor="graduation">Graduation (Degree & University)</label>
+                <label htmlFor="graduation">
+                  Graduation (Degree & University)
+                </label>
                 <input
                   id="graduation"
                   value={draft.graduation}
                   placeholder="e.g. B.Tech in Computer Science, University of Delhi"
-                  onChange={(e) => setDraft({ ...draft, graduation: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, graduation: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1415,7 +1564,12 @@ function Introduction({
                   value={draft.graduationYearOfPassing}
                   maxLength={4}
                   placeholder="e.g. 2020"
-                  onChange={(e) => setDraft({ ...draft, graduationYearOfPassing: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      graduationYearOfPassing: e.target.value,
+                    })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1423,23 +1577,34 @@ function Introduction({
 
             <div className="candidate-grid-2">
               <div className="candidate-field-group">
-                <label htmlFor="post-graduation">Post Graduation (Degree & University)</label>
+                <label htmlFor="post-graduation">
+                  Post Graduation (Degree & University)
+                </label>
                 <input
                   id="post-graduation"
                   value={draft.postGraduation}
                   placeholder="e.g. M.Tech / MBA / M.Sc"
-                  onChange={(e) => setDraft({ ...draft, postGraduation: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, postGraduation: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
               <div className="candidate-field-group">
-                <label htmlFor="post-grad-year">Post Graduation Passing Year</label>
+                <label htmlFor="post-grad-year">
+                  Post Graduation Passing Year
+                </label>
                 <input
                   id="post-grad-year"
                   value={draft.postGraduationYearOfPassing}
                   maxLength={4}
                   placeholder="e.g. 2022"
-                  onChange={(e) => setDraft({ ...draft, postGraduationYearOfPassing: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      postGraduationYearOfPassing: e.target.value,
+                    })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1467,7 +1632,9 @@ function Introduction({
         {/* 4. PREVIOUS EMPLOYMENT DETAILS */}
         {activeTab === "experience" && (
           <div className="candidate-form-section">
-            <h3 className="candidate-section-heading">Previous Employments Details</h3>
+            <h3 className="candidate-section-heading">
+              Previous Employments Details
+            </h3>
 
             <div className="candidate-grid-2">
               <div className="candidate-field-group">
@@ -1476,7 +1643,9 @@ function Introduction({
                   id="total-exp"
                   value={draft.totalExp}
                   placeholder="e.g. 3 Years 6 Months"
-                  onChange={(e) => setDraft({ ...draft, totalExp: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, totalExp: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1486,7 +1655,12 @@ function Introduction({
                   id="prev-org"
                   value={draft.previousOrganisationName}
                   placeholder="e.g. Acme Corp Technologies Pvt Ltd"
-                  onChange={(e) => setDraft({ ...draft, previousOrganisationName: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      previousOrganisationName: e.target.value,
+                    })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1499,7 +1673,9 @@ function Introduction({
                   id="emp-period"
                   value={draft.employmentPeriod}
                   placeholder="e.g. Aug 2021 – Oct 2024"
-                  onChange={(e) => setDraft({ ...draft, employmentPeriod: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, employmentPeriod: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1509,7 +1685,9 @@ function Introduction({
                   id="init-desig"
                   value={draft.initialDesignation}
                   placeholder="e.g. Associate Engineer"
-                  onChange={(e) => setDraft({ ...draft, initialDesignation: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, initialDesignation: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1519,7 +1697,9 @@ function Introduction({
                   id="last-desig"
                   value={draft.lastDesignation}
                   placeholder="e.g. Senior Software Engineer"
-                  onChange={(e) => setDraft({ ...draft, lastDesignation: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, lastDesignation: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1532,7 +1712,9 @@ function Introduction({
                   id="curr-desig"
                   value={draft.designationCurrent}
                   placeholder="Current Role"
-                  onChange={(e) => setDraft({ ...draft, designationCurrent: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, designationCurrent: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1542,17 +1724,26 @@ function Introduction({
                   id="prev-desig"
                   value={draft.designationPrevious}
                   placeholder="Previous Role"
-                  onChange={(e) => setDraft({ ...draft, designationPrevious: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, designationPrevious: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
               <div className="candidate-field-group">
-                <label htmlFor="before-prev-desig">Designation Before Previous</label>
+                <label htmlFor="before-prev-desig">
+                  Designation Before Previous
+                </label>
                 <input
                   id="before-prev-desig"
                   value={draft.designationBeforePrevious}
                   placeholder="Earlier Role"
-                  onChange={(e) => setDraft({ ...draft, designationBeforePrevious: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      designationBeforePrevious: e.target.value,
+                    })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1580,7 +1771,9 @@ function Introduction({
         {/* 5. TRANSACTIONAL & STATUTORY DETAILS */}
         {activeTab === "banking" && (
           <div className="candidate-form-section">
-            <h3 className="candidate-section-heading">Banking & Statutory Compliance Details</h3>
+            <h3 className="candidate-section-heading">
+              Banking & Statutory Compliance Details
+            </h3>
 
             <div className="candidate-grid-2">
               <div className="candidate-field-group">
@@ -1589,7 +1782,9 @@ function Introduction({
                   id="bank-name"
                   value={draft.bankName}
                   placeholder="e.g. HDFC Bank, ICICI Bank, SBI"
-                  onChange={(e) => setDraft({ ...draft, bankName: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, bankName: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1599,7 +1794,9 @@ function Introduction({
                   id="bank-ac-num"
                   value={draft.bankAccountNumber}
                   placeholder="Full Account Number"
-                  onChange={(e) => setDraft({ ...draft, bankAccountNumber: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, bankAccountNumber: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1613,7 +1810,12 @@ function Introduction({
                   value={draft.bankIfscCode}
                   placeholder="e.g. HDFC0001234"
                   maxLength={11}
-                  onChange={(e) => setDraft({ ...draft, bankIfscCode: e.target.value.toUpperCase() })}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      bankIfscCode: e.target.value.toUpperCase(),
+                    })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1623,7 +1825,9 @@ function Introduction({
                   id="bank-branch"
                   value={draft.bankBranch}
                   placeholder="Branch location"
-                  onChange={(e) => setDraft({ ...draft, bankBranch: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, bankBranch: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1632,7 +1836,9 @@ function Introduction({
                 <select
                   id="bank-ac-type"
                   value={draft.bankAccountType}
-                  onChange={(e) => setDraft({ ...draft, bankAccountType: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, bankAccountType: e.target.value })
+                  }
                   disabled={submitting}
                 >
                   <option value="">Select Account Type</option>
@@ -1643,11 +1849,22 @@ function Introduction({
               </div>
             </div>
 
-            <p className="candidate-small" style={{ marginBottom: "16px", color: "var(--brand)" }}>
-              ℹ You can upload a cancelled cheque or passbook copy in the Verification Documents section below.
+            <p
+              className="candidate-small"
+              style={{ marginBottom: "16px", color: "var(--brand)" }}
+            >
+              ℹ You can upload a cancelled cheque or passbook copy in the
+              Verification Documents section below.
             </p>
 
-            <h4 style={{ margin: "20px 0 12px", fontSize: "14px", fontWeight: "600", color: "var(--ink)" }}>
+            <h4
+              style={{
+                margin: "20px 0 12px",
+                fontSize: "14px",
+                fontWeight: "600",
+                color: "var(--ink)",
+              }}
+            >
               Statutory Identifiers (For Insurance, PF & Tax Purpose)
             </h4>
 
@@ -1659,7 +1876,12 @@ function Introduction({
                   value={draft.aadharNumber}
                   maxLength={12}
                   placeholder="12-digit Aadhaar Number"
-                  onChange={(e) => setDraft({ ...draft, aadharNumber: e.target.value.replace(/\D/g, "") })}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      aadharNumber: e.target.value.replace(/\D/g, ""),
+                    })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1670,7 +1892,12 @@ function Introduction({
                   value={draft.panNumber}
                   maxLength={10}
                   placeholder="e.g. ABCDE1234F"
-                  onChange={(e) => setDraft({ ...draft, panNumber: e.target.value.toUpperCase() })}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      panNumber: e.target.value.toUpperCase(),
+                    })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1683,7 +1910,9 @@ function Introduction({
                   id="esic-num"
                   value={draft.esicNumber}
                   placeholder="17-digit ESIC # (if applicable)"
-                  onChange={(e) => setDraft({ ...draft, esicNumber: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, esicNumber: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1694,7 +1923,12 @@ function Introduction({
                   value={draft.uanNumber}
                   maxLength={12}
                   placeholder="12-digit Universal Account #"
-                  onChange={(e) => setDraft({ ...draft, uanNumber: e.target.value.replace(/\D/g, "") })}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      uanNumber: e.target.value.replace(/\D/g, ""),
+                    })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1704,7 +1938,12 @@ function Introduction({
                   id="passport-num"
                   value={draft.passportNumber}
                   placeholder="Passport Number"
-                  onChange={(e) => setDraft({ ...draft, passportNumber: e.target.value.toUpperCase() })}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      passportNumber: e.target.value.toUpperCase(),
+                    })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1732,7 +1971,9 @@ function Introduction({
         {/* 6. SKILLS, TALENTS & EXTRA */}
         {activeTab === "talent" && (
           <div className="candidate-form-section">
-            <h3 className="candidate-section-heading">Talent, Activities & Achievements</h3>
+            <h3 className="candidate-section-heading">
+              Talent, Activities & Achievements
+            </h3>
 
             <div className="candidate-field-group">
               <label htmlFor="skills">Professional Skills</label>
@@ -1752,7 +1993,9 @@ function Introduction({
                   id="hobbies"
                   value={draft.hobbies}
                   placeholder="e.g. Reading, Photography, Gardening"
-                  onChange={(e) => setDraft({ ...draft, hobbies: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, hobbies: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1762,7 +2005,9 @@ function Introduction({
                   id="interests"
                   value={draft.interests}
                   placeholder="e.g. Open Source, Cloud Architecture, AI"
-                  onChange={(e) => setDraft({ ...draft, interests: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, interests: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1775,7 +2020,9 @@ function Introduction({
                   id="sports"
                   value={draft.sports}
                   placeholder="e.g. Badminton, Cricket, Marathon Running"
-                  onChange={(e) => setDraft({ ...draft, sports: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, sports: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1786,7 +2033,9 @@ function Introduction({
                   rows={2}
                   value={draft.achievements}
                   placeholder="Notable certifications, patents, hackathons, or organizational awards..."
-                  onChange={(e) => setDraft({ ...draft, achievements: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, achievements: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1814,7 +2063,9 @@ function Introduction({
         {/* 7. COMPANY RECORDS */}
         {activeTab === "company" && (
           <div className="candidate-form-section">
-            <h3 className="candidate-section-heading">Company Records & Terms</h3>
+            <h3 className="candidate-section-heading">
+              Company Records & Terms
+            </h3>
 
             <div className="candidate-grid-2">
               <div className="candidate-field-group">
@@ -1822,7 +2073,9 @@ function Introduction({
                 <select
                   id="probation-period"
                   value={draft.probationPeriod}
-                  onChange={(e) => setDraft({ ...draft, probationPeriod: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, probationPeriod: e.target.value })
+                  }
                   disabled={submitting}
                 >
                   <option value="">Standard Period</option>
@@ -1836,7 +2089,9 @@ function Introduction({
                   id="date-confirmation"
                   type="date"
                   value={draft.dateOfConfirmation}
-                  onChange={(e) => setDraft({ ...draft, dateOfConfirmation: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, dateOfConfirmation: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1848,7 +2103,9 @@ function Introduction({
                 <select
                   id="nda-status"
                   value={draft.ndaStatus}
-                  onChange={(e) => setDraft({ ...draft, ndaStatus: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, ndaStatus: e.target.value })
+                  }
                   disabled={submitting}
                 >
                   <option value="">Select NDA Status</option>
@@ -1863,7 +2120,9 @@ function Introduction({
                   id="client-name"
                   value={draft.clientName}
                   placeholder="Client / Project Allocation"
-                  onChange={(e) => setDraft({ ...draft, clientName: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, clientName: e.target.value })
+                  }
                   disabled={submitting}
                 />
               </div>
@@ -1872,7 +2131,9 @@ function Introduction({
                 <select
                   id="emp-category"
                   value={draft.employmentCategory}
-                  onChange={(e) => setDraft({ ...draft, employmentCategory: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, employmentCategory: e.target.value })
+                  }
                   disabled={submitting}
                 >
                   <option value="">Select Category</option>
@@ -1915,7 +2176,8 @@ function Introduction({
             disabled={submitting}
           />
           <span>
-            I understand this is a synthetic preview and confirm all submitted information is accurate and fictional.
+            I understand this is a synthetic preview and confirm all submitted
+            information is accurate and fictional.
           </span>
         </label>
 
@@ -1928,7 +2190,10 @@ function Introduction({
         </p>
         <div className="candidate-submit-info">
           <p className="candidate-small">
-            <strong>Ready for review?</strong> Clicking <em>Final Submit Application</em> locks your introduction and uploaded documents for HR verification. Make sure you have uploaded all required documents in Step 03 below before final submission.
+            <strong>Ready for review?</strong> Clicking{" "}
+            <em>Final Submit Application</em> locks your introduction and
+            uploaded documents for HR verification. Make sure you have uploaded
+            all required documents in Step 03 below before final submission.
           </p>
         </div>
         {error && (

@@ -109,7 +109,15 @@ export function EmployeeActivation({
           <h3>{text.activatedTitle}</h3>
           <p>{text.activatedDescription(candidate.employeeCode || "")}</p>
         </div>
-        <div className="activation-actions" style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+        <div
+          className="activation-actions"
+          style={{
+            display: "flex",
+            gap: "8px",
+            flexWrap: "wrap",
+            alignItems: "center",
+          }}
+        >
           <Link to="/people" className="no-underline">
             <Button variant="secondary">
               {text.viewDirectory}
@@ -126,59 +134,116 @@ export function EmployeeActivation({
           </Button>
         </div>
         {rotatedMsg && (
-          <p style={{ color: "var(--forest, #2e7d32)", fontSize: "12px", marginTop: "8px" }}>
+          <p
+            style={{
+              color: "var(--forest, #2e7d32)",
+              fontSize: "12px",
+              marginTop: "8px",
+            }}
+          >
             {rotatedMsg}
           </p>
         )}
-        {deliveryPreview.data?.messages && deliveryPreview.data.messages.length > 0 && (
-          <div style={{ marginTop: "16px", padding: "12px", background: "var(--surface-subtle)", borderRadius: "8px", border: "1px solid var(--line)" }}>
-            <h4 style={{ margin: "0 0 8px", fontSize: "13px", fontWeight: 600, display: "flex", alignItems: "center", gap: "6px" }}>
-              <Key size={16} /> Onboarding Delivery Tray (Latest Credentials)
-            </h4>
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              {deliveryPreview.data.messages.map((msg: EmployeeDeliveryMessage, i: number) => (
-                <div key={i} style={{ fontSize: "12px", padding: "8px", background: "var(--surface)", borderRadius: "6px", border: "1px solid var(--line)" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
-                    <strong>
-                      {msg.kind === "first_login_credential"
-                        ? "Initial Temporary Password"
-                        : msg.kind === "password_reset"
-                          ? "Password Reset Link (15 min)"
-                          : "Credential Update"}
-                    </strong>
-                    <span style={{ color: "var(--muted)", fontSize: "11px" }}>
-                      Expires: {new Date(msg.expiresAt).toLocaleTimeString()}
-                    </span>
-                  </div>
-                  {msg.temporaryPassword && (
-                    <p style={{ margin: "2px 0" }}>
-                      Temporary Password:{" "}
-                      <code style={{ background: "var(--surface-subtle)", padding: "2px 6px", borderRadius: "4px", fontWeight: "bold" }}>
-                        {msg.temporaryPassword}
-                      </code>
-                    </p>
-                  )}
-                  {msg.resetUrl && (
-                    <p style={{ margin: "2px 0", wordBreak: "break-all" }}>
-                      Reset Link:{" "}
-                      <a
-                        href={msg.resetUrl}
-                        style={{ color: "var(--brand)", textDecoration: "underline", fontWeight: 500 }}
+        {deliveryPreview.data?.messages &&
+          deliveryPreview.data.messages.length > 0 && (
+            <div
+              style={{
+                marginTop: "16px",
+                padding: "12px",
+                background: "var(--surface-subtle)",
+                borderRadius: "8px",
+                border: "1px solid var(--line)",
+              }}
+            >
+              <h4
+                style={{
+                  margin: "0 0 8px",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <Key size={16} /> Onboarding Delivery Tray (Latest Credentials)
+              </h4>
+              <div
+                style={{ display: "flex", flexDirection: "column", gap: "8px" }}
+              >
+                {deliveryPreview.data.messages.map(
+                  (msg: EmployeeDeliveryMessage, i: number) => (
+                    <div
+                      key={i}
+                      style={{
+                        fontSize: "12px",
+                        padding: "8px",
+                        background: "var(--surface)",
+                        borderRadius: "6px",
+                        border: "1px solid var(--line)",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          marginBottom: "4px",
+                        }}
                       >
-                        {msg.resetUrl}
-                      </a>
-                    </p>
-                  )}
-                  {msg.officialEmail && (
-                    <p style={{ margin: "2px 0", color: "var(--muted)" }}>
-                      Login Email: {msg.officialEmail}
-                    </p>
-                  )}
-                </div>
-              ))}
+                        <strong>
+                          {msg.kind === "first_login_credential"
+                            ? "Initial Temporary Password"
+                            : msg.kind === "password_reset"
+                              ? "Password Reset Link (15 min)"
+                              : "Credential Update"}
+                        </strong>
+                        <span
+                          style={{ color: "var(--muted)", fontSize: "11px" }}
+                        >
+                          Expires:{" "}
+                          {new Date(msg.expiresAt).toLocaleTimeString()}
+                        </span>
+                      </div>
+                      {msg.temporaryPassword && (
+                        <p style={{ margin: "2px 0" }}>
+                          Temporary Password:{" "}
+                          <code
+                            style={{
+                              background: "var(--surface-subtle)",
+                              padding: "2px 6px",
+                              borderRadius: "4px",
+                              fontWeight: "bold",
+                            }}
+                          >
+                            {msg.temporaryPassword}
+                          </code>
+                        </p>
+                      )}
+                      {msg.resetUrl && (
+                        <p style={{ margin: "2px 0", wordBreak: "break-all" }}>
+                          Reset Link:{" "}
+                          <a
+                            href={msg.resetUrl}
+                            style={{
+                              color: "var(--brand)",
+                              textDecoration: "underline",
+                              fontWeight: 500,
+                            }}
+                          >
+                            {msg.resetUrl}
+                          </a>
+                        </p>
+                      )}
+                      {msg.officialEmail && (
+                        <p style={{ margin: "2px 0", color: "var(--muted)" }}>
+                          Login Email: {msg.officialEmail}
+                        </p>
+                      )}
+                    </div>
+                  ),
+                )}
+              </div>
             </div>
-          </div>
-        )}
+          )}
       </section>
     );
   }

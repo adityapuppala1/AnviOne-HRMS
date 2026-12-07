@@ -465,7 +465,9 @@ export default function Login() {
                         <Button
                           variant="primary"
                           type="submit"
-                          isDisabled={Boolean(busy) || !email.trim() || !password}
+                          isDisabled={
+                            Boolean(busy) || !email.trim() || !password
+                          }
                         >
                           {busy === "login"
                             ? text.employeeLogin.signingIn
@@ -524,7 +526,10 @@ export default function Login() {
                             )}
                           </button>
                         </div>
-                        <ul className="password-rules" aria-label="Password requirements">
+                        <ul
+                          className="password-rules"
+                          aria-label="Password requirements"
+                        >
                           <li className={rules.length ? "met" : ""}>
                             <Check size={12} /> 10+ characters
                           </li>

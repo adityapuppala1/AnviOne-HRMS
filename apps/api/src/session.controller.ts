@@ -107,10 +107,7 @@ export class SessionController {
   }
 
   @Post("api/v1/auth/employee/forgot-password")
-  async employeeForgotPassword(
-    @Req() req: AppRequest,
-    @Body() body: unknown,
-  ) {
+  async employeeForgotPassword(@Req() req: AppRequest, @Body() body: unknown) {
     assertOrigin(this.store, req);
     const data = parse(employeeForgotPasswordSchema, body);
     return await this.employeeAuth.forgotPassword(data.email, req.requestId);
@@ -122,10 +119,7 @@ export class SessionController {
   }
 
   @Post("api/v1/auth/employee/reset-password")
-  async employeeResetPassword(
-    @Req() req: AppRequest,
-    @Body() body: unknown,
-  ) {
+  async employeeResetPassword(@Req() req: AppRequest, @Body() body: unknown) {
     assertOrigin(this.store, req);
     const data = parse(employeeResetPasswordSchema, body);
     return await this.employeeAuth.resetPassword(
@@ -146,7 +140,8 @@ export class SessionController {
     );
   }
 
-  @Post("api/v1/employees/:id/rotate-credential") async employeeRotateCredential(
+  @Post("api/v1/employees/:id/rotate-credential")
+  async employeeRotateCredential(
     @Req() req: AppRequest,
     @Param("id") id: string,
   ) {

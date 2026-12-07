@@ -30,7 +30,9 @@ const graphEnv = {
 };
 
 function makeFakeJwt(roles: string[]): string {
-  const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT" })).toString("base64url");
+  const header = Buffer.from(
+    JSON.stringify({ alg: "RS256", typ: "JWT" }),
+  ).toString("base64url");
   const payload = Buffer.from(JSON.stringify({ roles })).toString("base64url");
   return `${header}.${payload}.signature`;
 }
@@ -61,7 +63,10 @@ describe("MailService (Microsoft Graph API)", () => {
       mode: "preview",
       messageId: null,
     });
-    expect(await mail.verifyConnection()).toEqual({ ok: true, mode: "preview" });
+    expect(await mail.verifyConnection()).toEqual({
+      ok: true,
+      mode: "preview",
+    });
   });
 
   it("acquires OAuth2 token, caches it across sends, posts Graph sendMail, and never logs secrets", async () => {
@@ -132,14 +137,16 @@ describe("MailService (Microsoft Graph API)", () => {
 
   it("handles Entra OAuth2 auth failures without leaking secrets or falling back to preview", async () => {
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const fetchMock = vi.fn(async () =>
-      new Response(
-        JSON.stringify({
-          error: "invalid_client",
-          error_description: "Invalid client secret SuperSecretGraphClientSecret!99",
-        }),
-        { status: 401, headers: { "Content-Type": "application/json" } },
-      ),
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            error: "invalid_client",
+            error_description:
+              "Invalid client secret SuperSecretGraphClientSecret!99",
+          }),
+          { status: 401, headers: { "Content-Type": "application/json" } },
+        ),
     );
 
     const mail = new MailService(
@@ -185,10 +192,11 @@ describe("MailService (Microsoft Graph API)", () => {
         }) as unknown as typeof fetch,
       );
 
-    const r403 = await makeService(async () =>
-      new Response(JSON.stringify({ error: { code: "ErrorAccessDenied" } }), {
-        status: 403,
-      }),
+    const r403 = await makeService(
+      async () =>
+        new Response(JSON.stringify({ error: { code: "ErrorAccessDenied" } }), {
+          status: 403,
+        }),
     ).sendMail({
       to: "emp@anvi.co",
       subject: "Test",
@@ -199,11 +207,12 @@ describe("MailService (Microsoft Graph API)", () => {
     expect(r403.delivered).toBe(false);
     if (!r403.delivered) expect(r403.errorCode).toBe("GRAPH_PERMISSION_DENIED");
 
-    const r404 = await makeService(async () =>
-      new Response(
-        JSON.stringify({ error: { code: "MailboxNotEnabledForRESTAPI" } }),
-        { status: 404 },
-      ),
+    const r404 = await makeService(
+      async () =>
+        new Response(
+          JSON.stringify({ error: { code: "MailboxNotEnabledForRESTAPI" } }),
+          { status: 404 },
+        ),
     ).sendMail({
       to: "emp@anvi.co",
       subject: "Test",
@@ -214,10 +223,11 @@ describe("MailService (Microsoft Graph API)", () => {
     expect(r404.delivered).toBe(false);
     if (!r404.delivered) expect(r404.errorCode).toBe("GRAPH_SENDER_NOT_FOUND");
 
-    const r429 = await makeService(async () =>
-      new Response(JSON.stringify({ error: { code: "TooManyRequests" } }), {
-        status: 429,
-      }),
+    const r429 = await makeService(
+      async () =>
+        new Response(JSON.stringify({ error: { code: "TooManyRequests" } }), {
+          status: 429,
+        }),
     ).sendMail({
       to: "emp@anvi.co",
       subject: "Test",
@@ -244,14 +254,15 @@ describe("MailService (Microsoft Graph API)", () => {
   it("verifyConnection checks both Entra token acquisition and Mail.Send role claim", async () => {
     const mailOk = new MailService(
       readConfig(graphEnv),
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            access_token: makeFakeJwt(["Mail.Send"]),
-            expires_in: 3600,
-          }),
-          { status: 200 },
-        ),
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              access_token: makeFakeJwt(["Mail.Send"]),
+              expires_in: 3600,
+            }),
+            { status: 200 },
+          ),
       ) as unknown as typeof fetch,
     );
     expect(await mailOk.verifyConnection()).toEqual({
@@ -262,14 +273,15 @@ describe("MailService (Microsoft Graph API)", () => {
 
     const mailMissingRole = new MailService(
       readConfig(graphEnv),
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            access_token: makeFakeJwt([]),
-            expires_in: 3600,
-          }),
-          { status: 200 },
-        ),
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              access_token: makeFakeJwt([]),
+              expires_in: 3600,
+            }),
+            { status: 200 },
+          ),
       ) as unknown as typeof fetch,
     );
     const missingRes = await mailMissingRole.verifyConnection();
@@ -308,7 +320,9 @@ describe("mail.templates", () => {
 
     expect(rendered.subject).toContain("15 Minutes");
     expect(rendered.html).toContain("15 minutes");
-    expect(rendered.html).toContain("https://hr.anvi.co/reset-password?token=abc123");
+    expect(rendered.html).toContain(
+      "https://hr.anvi.co/reset-password?token=abc123",
+    );
     expect(rendered.text).toContain("ignore this email");
   });
 

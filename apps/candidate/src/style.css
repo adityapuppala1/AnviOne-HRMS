@@ -245,7 +245,9 @@ body {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font: 500 12px/1.4 "Public Sans Variable", sans-serif;
+  font:
+    500 12px/1.4 "Public Sans Variable",
+    sans-serif;
   padding: 8px 14px;
   border-radius: 8px;
   cursor: pointer;
@@ -270,7 +272,9 @@ body {
 }
 .candidate-section-heading {
   margin: 0 0 16px;
-  font: 600 17px/1.3 "Bricolage Grotesque Variable", sans-serif;
+  font:
+    600 17px/1.3 "Bricolage Grotesque Variable",
+    sans-serif;
   color: var(--ink);
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
@@ -312,7 +316,9 @@ body {
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
-  font: 400 13px "Public Sans Variable", sans-serif;
+  font:
+    400 13px "Public Sans Variable",
+    sans-serif;
 }
 .candidate-field-group input:focus,
 .candidate-field-group select:focus,

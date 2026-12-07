@@ -277,7 +277,11 @@ await test("Employee Activation and Day-1 Provisioning integration", async (t) =
     managerId: options.managers[0]!.id,
   });
   assert.equal(createRes.status, 201);
-  const created = (await createRes.json()) as { id: string; version: number; code: string };
+  const created = (await createRes.json()) as {
+    id: string;
+    version: number;
+    code: string;
+  };
   caseId = created.id;
   caseVersion = created.version;
   assert.match(created.code, /^CND-\d{6}$/);
@@ -294,17 +298,29 @@ await test("Employee Activation and Day-1 Provisioning integration", async (t) =
     managerId: options.managers[0]!.id,
   });
   assert.equal(seqCandidateRes.status, 201);
-  const seqCandidate = (await seqCandidateRes.json()) as { id: string; code: string };
+  const seqCandidate = (await seqCandidateRes.json()) as {
+    id: string;
+    code: string;
+  };
   assert.match(seqCandidate.code, /^CND-\d{6}$/);
   const c1Num = parseInt(created.code.replace("CND-", ""), 10);
   const c2Num = parseInt(seqCandidate.code.replace("CND-", ""), 10);
   assert.ok(c2Num >= c1Num + 1);
 
   // Clean up sequential probe candidate immediately from candidate intake list
-  await admin.query("ALTER TABLE candidate_code_allocation DISABLE TRIGGER candidate_code_allocation_immutable");
-  await admin.query("DELETE FROM candidate_case WHERE id=$1", [seqCandidate.id]);
-  await admin.query("DELETE FROM candidate_code_allocation WHERE candidate_id=$1", [seqCandidate.id]);
-  await admin.query("ALTER TABLE candidate_code_allocation ENABLE TRIGGER candidate_code_allocation_immutable");
+  await admin.query(
+    "ALTER TABLE candidate_code_allocation DISABLE TRIGGER candidate_code_allocation_immutable",
+  );
+  await admin.query("DELETE FROM candidate_case WHERE id=$1", [
+    seqCandidate.id,
+  ]);
+  await admin.query(
+    "DELETE FROM candidate_code_allocation WHERE candidate_id=$1",
+    [seqCandidate.id],
+  );
+  await admin.query(
+    "ALTER TABLE candidate_code_allocation ENABLE TRIGGER candidate_code_allocation_immutable",
+  );
 
   // 2. Verify activation dossier is blocked at initial state
   const dossier1Res = await hrFetch(`/candidates/${caseId}/activation-dossier`);
@@ -393,7 +409,9 @@ await test("Employee Activation and Day-1 Provisioning integration", async (t) =
     "PUT",
   );
   assert.equal(draftRes.status, 200);
-  const draftData = (await draftRes.json()) as { candidate: { version: number } };
+  const draftData = (await draftRes.json()) as {
+    candidate: { version: number };
+  };
   assert.ok(draftData.candidate.version >= candidateVersion);
 
   // 4. Candidate uploads mandatory candidate documents BEFORE final submission
@@ -471,7 +489,10 @@ await test("Employee Activation and Day-1 Provisioning integration", async (t) =
     "POST",
   );
   assert.equal(replaceRes.status, 201);
-  const replacedDoc = (await replaceRes.json()) as { id: string; version: number };
+  const replacedDoc = (await replaceRes.json()) as {
+    id: string;
+    version: number;
+  };
   uploadedDocIds[0] = replacedDoc;
 
   // Refresh candidate version from session
@@ -493,9 +514,15 @@ await test("Employee Activation and Day-1 Provisioning integration", async (t) =
   // Post-submission locking: Candidate CANNOT upload any new document after final submission
   const postSubmitBoundary = `----WebKitFormBoundary${randomUUID().replace(/-/g, "")}`;
   const postSubmitBody = Buffer.concat([
-    Buffer.from(`--${postSubmitBoundary}\r\nContent-Disposition: form-data; name="category"\r\n\r\nprevious_employment\r\n`),
-    Buffer.from(`--${postSubmitBoundary}\r\nContent-Disposition: form-data; name="title"\r\n\r\nPrevious Employment Letter\r\n`),
-    Buffer.from(`--${postSubmitBoundary}\r\nContent-Disposition: form-data; name="file"; filename="employment.pdf"\r\nContent-Type: application/pdf\r\n\r\n`),
+    Buffer.from(
+      `--${postSubmitBoundary}\r\nContent-Disposition: form-data; name="category"\r\n\r\nprevious_employment\r\n`,
+    ),
+    Buffer.from(
+      `--${postSubmitBoundary}\r\nContent-Disposition: form-data; name="title"\r\n\r\nPrevious Employment Letter\r\n`,
+    ),
+    Buffer.from(
+      `--${postSubmitBoundary}\r\nContent-Disposition: form-data; name="file"; filename="employment.pdf"\r\nContent-Type: application/pdf\r\n\r\n`,
+    ),
     dummyPdf,
     Buffer.from(`\r\n--${postSubmitBoundary}--\r\n`),
   ]);
@@ -617,10 +644,7 @@ await test("Employee Activation and Day-1 Provisioning integration", async (t) =
   assert.equal(dossierEligible.eligible, true);
   assert.equal(dossierEligible.blockers.length, 0);
   assert.equal(dossierEligible.preview.name, "Devon Vance");
-  assert.equal(
-    dossierEligible.preview.suggestedEmail,
-    "devon.vance@anvi.co",
-  );
+  assert.equal(dossierEligible.preview.suggestedEmail, "devon.vance@anvi.co");
   assert.equal(dossierEligible.preview.verifiedDocuments.length, 3);
   assert.ok(dossierEligible.preview.shiftTemplates.length > 0);
 
@@ -788,7 +812,10 @@ await test("Employee Activation and Day-1 Provisioning integration", async (t) =
       activatedAt?: string | null;
     } | null;
   };
-  assert.ok(empProfile.intake, "Employee profile must include candidate intake details");
+  assert.ok(
+    empProfile.intake,
+    "Employee profile must include candidate intake details",
+  );
   assert.equal(empProfile.intake.candidateReferenceNumber, created.code);
   assert.equal(empProfile.intake.preferredName, "Dev");
   assert.equal(
@@ -798,32 +825,52 @@ await test("Employee Activation and Day-1 Provisioning integration", async (t) =
   assert.ok(empProfile.intake.activatedAt);
 
   // 12. Employee Documents API: Transferred verified documents appear for employee
-  const empDocsApiRes = await hrFetch(`/employees/${createdEmployeeId}/documents`);
+  const empDocsApiRes = await hrFetch(
+    `/employees/${createdEmployeeId}/documents`,
+  );
   assert.equal(empDocsApiRes.status, 200);
   const empDocs = (await empDocsApiRes.json()) as {
-    items: Array<{ id: string; fileName: string; status: string; category: string }>;
+    items: Array<{
+      id: string;
+      fileName: string;
+      status: string;
+      category: string;
+    }>;
     total: number;
   };
-  assert.ok(empDocs.items.length >= 1, "Must contain transferred verified documents");
+  assert.ok(
+    empDocs.items.length >= 1,
+    "Must contain transferred verified documents",
+  );
   assert.equal(empDocs.items[0]!.status, "verified");
 
   // 13. Document Download: Authorized retrieval of document content works
-  const docContentRes = await hrFetch(`/documents/${empDocs.items[0]!.id}/content`);
+  const docContentRes = await hrFetch(
+    `/documents/${empDocs.items[0]!.id}/content`,
+  );
   assert.equal(docContentRes.status, 200);
   const docBytes = await docContentRes.arrayBuffer();
-  assert.ok(docBytes.byteLength > 0, "Document download must return valid bytes");
+  assert.ok(
+    docBytes.byteLength > 0,
+    "Document download must return valid bytes",
+  );
 
   // 14. Document Deletion Protection: Deletes are rejected by database triggers
   await assert.rejects(
     async () => {
-      await admin.query("DELETE FROM employee_document WHERE id=$1", [empDocs.items[0]!.id]);
+      await admin.query("DELETE FROM employee_document WHERE id=$1", [
+        empDocs.items[0]!.id,
+      ]);
     },
     /Withdraw or reject a document instead of deleting it/,
     "Database trigger must forbid deleting employee documents",
   );
 
   // 15. Access Control: Another employee without document.review cannot access these documents
-  const aaravActor = await store.resolveIdentity("urn:anvione:local-demo", "aarav-demo");
+  const aaravActor = await store.resolveIdentity(
+    "urn:anvione:local-demo",
+    "aarav-demo",
+  );
   const aaravToken = await store.createSession(aaravActor, randomUUID());
   const aaravSession = await store.session(aaravToken);
   const aaravFetch = async (path: string) =>
@@ -835,8 +882,17 @@ await test("Employee Activation and Day-1 Provisioning integration", async (t) =
       },
     });
 
-  const unauthDocsRes = await aaravFetch(`/employees/${createdEmployeeId}/documents`);
+  const unauthDocsRes = await aaravFetch(
+    `/employees/${createdEmployeeId}/documents`,
+  );
   assert.equal(unauthDocsRes.status, 200);
-  const unauthDocs = (await unauthDocsRes.json()) as { items: unknown[]; total: number };
-  assert.equal(unauthDocs.items.length, 0, "Unauthorized viewer must receive empty document list");
+  const unauthDocs = (await unauthDocsRes.json()) as {
+    items: unknown[];
+    total: number;
+  };
+  assert.equal(
+    unauthDocs.items.length,
+    0,
+    "Unauthorized viewer must receive empty document list",
+  );
 });

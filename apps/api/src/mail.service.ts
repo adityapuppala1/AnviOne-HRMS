@@ -83,7 +83,10 @@ function decodeJwtRoles(accessToken: string): string[] {
   }
 }
 
-function classifyGraphHttpError(status: number, bodyCode?: string): {
+function classifyGraphHttpError(
+  status: number,
+  bodyCode?: string,
+): {
   errorCode: MailErrorCode;
   errorMessage: string;
 } {
@@ -372,7 +375,8 @@ export class MailService implements OnModuleDestroy {
           category: input.category,
           correlationId: input.correlationId ?? null,
           errorCode,
-          httpStatus: error instanceof GraphTokenError ? error.httpStatus : null,
+          httpStatus:
+            error instanceof GraphTokenError ? error.httpStatus : null,
         }),
       );
       return {

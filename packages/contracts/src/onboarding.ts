@@ -206,7 +206,10 @@ export function submissionChanges(
     { key: "graduation", label: "Graduation" },
     { key: "graduationYearOfPassing", label: "Graduation Year of Passing" },
     { key: "postGraduation", label: "Post Graduation" },
-    { key: "postGraduationYearOfPassing", label: "Post Graduation Year of Passing" },
+    {
+      key: "postGraduationYearOfPassing",
+      label: "Post Graduation Year of Passing",
+    },
     // Transactional Purpose
     { key: "bankName", label: "Bank Name" },
     { key: "bankAccountNumber", label: "Bank Account #" },

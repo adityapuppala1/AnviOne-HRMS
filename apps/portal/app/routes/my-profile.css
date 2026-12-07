@@ -18,7 +18,13 @@
 .profile-banner {
   position: relative;
   height: 110px;
-  background: linear-gradient(135deg, #0b1329 0%, #171c42 40%, #241442 80%, #1e1338 100%);
+  background: linear-gradient(
+    135deg,
+    #0b1329 0%,
+    #171c42 40%,
+    #241442 80%,
+    #1e1338 100%
+  );
   overflow: hidden;
 }
 

@@ -98,12 +98,13 @@ export class EmployeeAuthStore {
     return this.platform.pool;
   }
 
-  private async resolveAuth(email: string): Promise<ResolvedEmployeeAuth | null> {
+  private async resolveAuth(
+    email: string,
+  ): Promise<ResolvedEmployeeAuth | null> {
     const cleanEmail = email.trim().toLowerCase();
-    const { rows } = await this.pool.query<{ info: ResolvedEmployeeAuth | null }>(
-      "SELECT resolve_employee_auth_by_email($1) AS info",
-      [cleanEmail],
-    );
+    const { rows } = await this.pool.query<{
+      info: ResolvedEmployeeAuth | null;
+    }>("SELECT resolve_employee_auth_by_email($1) AS info", [cleanEmail]);
     return rows[0]?.info ?? null;
   }
 
@@ -112,10 +113,12 @@ export class EmployeeAuthStore {
     purpose: "initial_setup" | "password_reset",
   ): Promise<ResolvedPasswordToken | null> {
     const tokenHash = hashPasswordToken(rawToken);
-    const { rows } = await this.pool.query<{ info: ResolvedPasswordToken | null }>(
-      "SELECT resolve_employee_password_token($1, $2) AS info",
-      [tokenHash, purpose],
-    );
+    const { rows } = await this.pool.query<{
+      info: ResolvedPasswordToken | null;
+    }>("SELECT resolve_employee_password_token($1, $2) AS info", [
+      tokenHash,
+      purpose,
+    ]);
     return rows[0]?.info ?? null;
   }
 
@@ -141,7 +144,10 @@ export class EmployeeAuthStore {
     };
   }
 
-  private async recordFailedAttempt(credentialId: string, currentAttempts: number) {
+  private async recordFailedAttempt(
+    credentialId: string,
+    currentAttempts: number,
+  ) {
     const nextAttempts = currentAttempts + 1;
     const lockSql =
       nextAttempts >= 5 ? ", locked_until = now() + interval '15 minutes'" : "";
@@ -225,7 +231,10 @@ export class EmployeeAuthStore {
         record.tempPasswordHash,
       );
       if (!matches) {
-        await this.recordFailedAttempt(record.credentialId, record.failedAttempts);
+        await this.recordFailedAttempt(
+          record.credentialId,
+          record.failedAttempts,
+        );
         throw new UnauthorizedException("Invalid email or password.");
       }
 
@@ -280,7 +289,10 @@ export class EmployeeAuthStore {
       record.passwordHash,
     );
     if (!matches) {
-      await this.recordFailedAttempt(record.credentialId, record.failedAttempts);
+      await this.recordFailedAttempt(
+        record.credentialId,
+        record.failedAttempts,
+      );
       throw new UnauthorizedException("Invalid email or password.");
     }
 
@@ -355,7 +367,11 @@ export class EmployeeAuthStore {
     if (
       record.tempPasswordHash &&
       record.tempPasswordSalt &&
-      verifyPassword(newPassword, record.tempPasswordSalt, record.tempPasswordHash)
+      verifyPassword(
+        newPassword,
+        record.tempPasswordSalt,
+        record.tempPasswordHash,
+      )
     ) {
       throw new BadRequestException(
         "Your new password must be different from the temporary password provided by HR.",
@@ -506,7 +522,12 @@ export class EmployeeAuthStore {
           `INSERT INTO employee_delivery_preview(
              tenant_id, entity_id, employee_id, kind, ciphertext, expires_at
            ) VALUES ($1, $2, $3, 'password_reset', $4, now() + interval '15 minutes')`,
-          [record.tenantId, record.entityId, record.employeeId, seal(key, payload)],
+          [
+            record.tenantId,
+            record.entityId,
+            record.employeeId,
+            seal(key, payload),
+          ],
         );
       } catch {
         /* local preview optional */
@@ -770,7 +791,14 @@ export class EmployeeAuthStore {
            failed_attempts = 0,
            locked_until = NULL,
            updated_at = now()`,
-      [tenantId, entityId, employeeId, officialEmail.toLowerCase(), pwHash, pwSalt],
+      [
+        tenantId,
+        entityId,
+        employeeId,
+        officialEmail.toLowerCase(),
+        pwHash,
+        pwSalt,
+      ],
     );
 
     await client.query(

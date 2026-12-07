@@ -235,10 +235,20 @@ export function CandidateDocumentReview({
                     </div>
                   )}
 
-                  <div className="candidate-doc-actions" style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "12px" }}>
+                  <div
+                    className="candidate-doc-actions"
+                    style={{
+                      display: "flex",
+                      gap: "8px",
+                      flexWrap: "wrap",
+                      marginTop: "12px",
+                    }}
+                  >
                     <Button
                       variant="secondary"
-                      onPress={() => setPreviewDoc({ doc, catLabel: cat.label })}
+                      onPress={() =>
+                        setPreviewDoc({ doc, catLabel: cat.label })
+                      }
                     >
                       <Eye size={15} />
                       Preview
@@ -560,9 +570,7 @@ function DocumentPreviewDialog({
       .catch((err) => {
         if (!active) return;
         setError(
-          err instanceof Error
-            ? err.message
-            : "Error loading document preview",
+          err instanceof Error ? err.message : "Error loading document preview",
         );
         setLoading(false);
       });

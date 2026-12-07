@@ -8,10 +8,10 @@ This approach works natively with **Microsoft Entra ID Security Defaults enabled
 
 ## 1. Email Delivery Modes
 
-| `EMAIL_MODE` | Behaviour | Intended Environment |
-| :--- | :--- | :--- |
-| `preview` *(default)* | Makes zero outbound HTTP calls. Encrypted onboarding credentials and password reset links are written to `employee_delivery_preview` (when `ONBOARDING_PREVIEW_KEY` is configured). | Local development & automated tests |
-| `graph` | Authenticates via Microsoft Entra ID OAuth 2.0 Client Credentials, caches the bearer token in memory (refreshing 60s before expiry), and dispatches mail via Microsoft Graph API. Never falls back to `preview` on error. | Staging, live testing & production |
+| `EMAIL_MODE`          | Behaviour                                                                                                                                                                                                                 | Intended Environment                |
+| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------- |
+| `preview` _(default)_ | Makes zero outbound HTTP calls. Encrypted onboarding credentials and password reset links are written to `employee_delivery_preview` (when `ONBOARDING_PREVIEW_KEY` is configured).                                       | Local development & automated tests |
+| `graph`               | Authenticates via Microsoft Entra ID OAuth 2.0 Client Credentials, caches the bearer token in memory (refreshing 60s before expiry), and dispatches mail via Microsoft Graph API. Never falls back to `preview` on error. | Staging, live testing & production  |
 
 ---
 
@@ -31,10 +31,10 @@ Have your Microsoft 365 / Entra ID administrator perform these one-time steps:
    - Go to **Certificates & secrets → Client secrets → New client secret**.
    - Copy the secret **Value** (not the Secret ID) → `MS_GRAPH_CLIENT_SECRET`.
 4. **Grant `Mail.Send` Application Permission**:
-   - Go to **API permissions → Add a permission → Microsoft Graph → Application permissions** *(not Delegated)*.
+   - Go to **API permissions → Add a permission → Microsoft Graph → Application permissions** _(not Delegated)_.
    - Search and select **`Mail.Send`**.
    - Click **Grant admin consent for [Your Organization]** and verify the green **Granted** status.
-5. *(Recommended Production Hardening)* **Scope Mailbox Access**:
+5. _(Recommended Production Hardening)_ **Scope Mailbox Access**:
    - By default, `Mail.Send` allows sending as any mailbox in the tenant. Restrict the app strictly to `info@anvi.co` (or `noreply@anvi.co`) using Exchange Online PowerShell (`New-ApplicationAccessPolicy` or Exchange RBAC for Applications).
 
 ---
@@ -57,6 +57,7 @@ MS_GRAPH_SAVE_TO_SENT_ITEMS=false
 Restart the API server after updating `.env`.
 
 ### Validation Rules (`apps/api/src/config.ts`)
+
 - `EMAIL_MODE=graph` requires `MS_GRAPH_TENANT_ID`, `MS_GRAPH_CLIENT_ID`, `MS_GRAPH_CLIENT_SECRET`, and `MS_GRAPH_SENDER_EMAIL`.
 - `MS_GRAPH_TENANT_ID` must be a specific tenant ID or domain (`common`, `organizations`, and `consumers` are rejected).
 - `EMAIL_TIMEOUT_MS` must be `1000–60000` ms (default `10000`).
@@ -77,10 +78,10 @@ Restart the API server after updating `.env`.
 
 ## 5. Troubleshooting
 
-| Error Code | Likely Cause | Resolution |
-| :--- | :--- | :--- |
-| `GRAPH_AUTH_FAILED` | Invalid `MS_GRAPH_TENANT_ID`, `MS_GRAPH_CLIENT_ID`, or `MS_GRAPH_CLIENT_SECRET` (or secret expired / Secret ID pasted instead of Secret Value). | Copy the **Value** column from Entra ID **Certificates & secrets** and confirm Tenant & Client IDs. |
-| `GRAPH_PERMISSION_DENIED` | Missing `Mail.Send` **Application** permission, Admin Consent not granted, or blocked by Exchange Application Access Policy. | Grant **Application permission `Mail.Send`** + **Admin Consent** in Entra ID (and ensure the mailbox is in the access policy group). |
-| `GRAPH_SENDER_NOT_FOUND` | `MS_GRAPH_SENDER_EMAIL` does not exist or has no Exchange Online mailbox. | Confirm `MS_GRAPH_SENDER_EMAIL` is an active Exchange Online user or shared mailbox in your tenant. |
-| `GRAPH_THROTTLED` | Microsoft Graph rate limit (`429`) hit. | Retry shortly via HR **Rotate Login Credential** or employee **Forgot Password**. |
-| `GRAPH_NETWORK_ERROR` | Outbound HTTPS (`443`) to `login.microsoftonline.com` or `graph.microsoft.com` blocked or timed out. | Confirm outbound TCP `443` access and check `EMAIL_TIMEOUT_MS`. |
+| Error Code                | Likely Cause                                                                                                                                    | Resolution                                                                                                                           |
+| :------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `GRAPH_AUTH_FAILED`       | Invalid `MS_GRAPH_TENANT_ID`, `MS_GRAPH_CLIENT_ID`, or `MS_GRAPH_CLIENT_SECRET` (or secret expired / Secret ID pasted instead of Secret Value). | Copy the **Value** column from Entra ID **Certificates & secrets** and confirm Tenant & Client IDs.                                  |
+| `GRAPH_PERMISSION_DENIED` | Missing `Mail.Send` **Application** permission, Admin Consent not granted, or blocked by Exchange Application Access Policy.                    | Grant **Application permission `Mail.Send`** + **Admin Consent** in Entra ID (and ensure the mailbox is in the access policy group). |
+| `GRAPH_SENDER_NOT_FOUND`  | `MS_GRAPH_SENDER_EMAIL` does not exist or has no Exchange Online mailbox.                                                                       | Confirm `MS_GRAPH_SENDER_EMAIL` is an active Exchange Online user or shared mailbox in your tenant.                                  |
+| `GRAPH_THROTTLED`         | Microsoft Graph rate limit (`429`) hit.                                                                                                         | Retry shortly via HR **Rotate Login Credential** or employee **Forgot Password**.                                                    |
+| `GRAPH_NETWORK_ERROR`     | Outbound HTTPS (`443`) to `login.microsoftonline.com` or `graph.microsoft.com` blocked or timed out.                                            | Confirm outbound TCP `443` access and check `EMAIL_TIMEOUT_MS`.                                                                      |

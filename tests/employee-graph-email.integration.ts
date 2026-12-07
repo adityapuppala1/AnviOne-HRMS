@@ -71,10 +71,10 @@ await test("Microsoft Graph API Email Integration (Mocked Transport, Zero Real E
     if (nextSendFailure) {
       const fail = nextSendFailure;
       nextSendFailure = null;
-      return new Response(
-        JSON.stringify({ error: { code: fail.code } }),
-        { status: fail.status, headers: { "Content-Type": "application/json" } },
-      );
+      return new Response(JSON.stringify({ error: { code: fail.code } }), {
+        status: fail.status,
+        headers: { "Content-Type": "application/json" },
+      });
     }
 
     const body = JSON.parse(String(init?.body ?? "{}")) as {
@@ -358,9 +358,7 @@ await test("Microsoft Graph API Email Integration (Mocked Transport, Zero Real E
   }
 
   function extractTempPasswordFromHtml(html: string): string {
-    const m = html.match(
-      /Temporary Password<\/td>\s*<td[^>]*>([^<]+)<\/td>/,
-    );
+    const m = html.match(/Temporary Password<\/td>\s*<td[^>]*>([^<]+)<\/td>/);
     assert.ok(m?.[1], "Temporary password not found in Graph HTML email");
     return decodeHtmlEntities(m[1].trim());
   }
@@ -410,7 +408,8 @@ await test("Microsoft Graph API Email Integration (Mocked Transport, Zero Real E
             caseVersion: cand1.caseVersion,
             officialEmail: emp1Email,
             joinedOn: "2026-11-15",
-            reason: "Activating approved employee with Microsoft Graph welcome mail",
+            reason:
+              "Activating approved employee with Microsoft Graph welcome mail",
           }),
         },
       );
@@ -670,9 +669,10 @@ await test("Microsoft Graph API Email Integration (Mocked Transport, Zero Real E
       assert.equal(actBody.emailDelivery.mode, "graph");
       assert.equal(actBody.emailDelivery.errorCode, "GRAPH_PERMISSION_DENIED");
 
-      const empRow = await admin.query("SELECT id FROM employee WHERE id = $1", [
-        actBody.employeeId,
-      ]);
+      const empRow = await admin.query(
+        "SELECT id FROM employee WHERE id = $1",
+        [actBody.employeeId],
+      );
       assert.equal(empRow.rowCount, 1);
 
       const auditRow = await admin.query(

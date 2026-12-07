@@ -127,16 +127,19 @@ await test("Candidate document intake, verification, rejection, and readiness in
       Buffer.from(foot, "utf8"),
     ]);
 
-    return fetch(`http://127.0.0.1:4488/api/v1/candidates/${id}/documents/replace`, {
-      method: "POST",
-      headers: {
-        Cookie: `anvi_dev_session=${employeeToken}`,
-        Origin: config.APP_ORIGIN,
-        "X-CSRF-Token": employeeSession.csrfToken,
-        "Content-Type": `multipart/form-data; boundary=${boundary}`,
+    return fetch(
+      `http://127.0.0.1:4488/api/v1/candidates/${id}/documents/replace`,
+      {
+        method: "POST",
+        headers: {
+          Cookie: `anvi_dev_session=${employeeToken}`,
+          Origin: config.APP_ORIGIN,
+          "X-CSRF-Token": employeeSession.csrfToken,
+          "Content-Type": `multipart/form-data; boundary=${boundary}`,
+        },
+        body,
       },
-      body,
-    });
+    );
   };
 
   const reason = "Candidate document intake acceptance test";

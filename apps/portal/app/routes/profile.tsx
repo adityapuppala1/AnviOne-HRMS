@@ -263,7 +263,8 @@ export default function Profile() {
               <UTabs.Panel id="intake" className="tab-panel">
                 <h2>Candidate Intake Record</h2>
                 <p className="section-description">
-                  Verified candidate details captured during pre-boarding and preserved upon employee activation.
+                  Verified candidate details captured during pre-boarding and
+                  preserved upon employee activation.
                 </p>
                 <dl className="profile-details">
                   <div>
@@ -271,7 +272,13 @@ export default function Profile() {
                       <Fingerprint size={21} weight="duotone" />
                       Candidate Ref
                     </dt>
-                    <dd style={{ fontFamily: "monospace", fontWeight: 700, color: "var(--brand-ink, #0e7090)" }}>
+                    <dd
+                      style={{
+                        fontFamily: "monospace",
+                        fontWeight: 700,
+                        color: "var(--brand-ink, #0e7090)",
+                      }}
+                    >
                       {data.intake.candidateReferenceNumber}
                     </dd>
                   </div>
@@ -309,9 +316,32 @@ export default function Profile() {
                   </div>
                 </dl>
                 {data.intake.introduction && (
-                  <div style={{ marginTop: "24px", padding: "16px", borderRadius: "10px", background: "var(--surface-subtle)", border: "1px solid var(--line)" }}>
-                    <strong style={{ display: "block", marginBottom: "8px", fontSize: "13px" }}>Candidate Introduction</strong>
-                    <p style={{ margin: 0, fontSize: "13px", lineHeight: "1.6", whiteSpace: "pre-wrap" }}>
+                  <div
+                    style={{
+                      marginTop: "24px",
+                      padding: "16px",
+                      borderRadius: "10px",
+                      background: "var(--surface-subtle)",
+                      border: "1px solid var(--line)",
+                    }}
+                  >
+                    <strong
+                      style={{
+                        display: "block",
+                        marginBottom: "8px",
+                        fontSize: "13px",
+                      }}
+                    >
+                      Candidate Introduction
+                    </strong>
+                    <p
+                      style={{
+                        margin: 0,
+                        fontSize: "13px",
+                        lineHeight: "1.6",
+                        whiteSpace: "pre-wrap",
+                      }}
+                    >
                       {data.intake.introduction}
                     </p>
                   </div>
@@ -319,14 +349,31 @@ export default function Profile() {
               </UTabs.Panel>
             )}
             <UTabs.Panel id="documents" className="tab-panel">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: "8px",
+                }}
+              >
                 <h2>Employee Documents</h2>
-                <Link to="/documents" className="text-link" style={{ fontSize: "13px", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                <Link
+                  to="/documents"
+                  className="text-link"
+                  style={{
+                    fontSize: "13px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "4px",
+                  }}
+                >
                   Open Documents Vault <ArrowUpRight size={14} />
                 </Link>
               </div>
               <p className="section-description">
-                Verified personnel records and compliance documents. Deletion is restricted for audit and statutory preservation.
+                Verified personnel records and compliance documents. Deletion is
+                restricted for audit and statutory preservation.
               </p>
 
               {docsQuery.isLoading ? (
@@ -342,7 +389,10 @@ export default function Profile() {
                   />
                 </div>
               ) : (
-                <div className="profile-documents-list" style={{ marginTop: "16px" }}>
+                <div
+                  className="profile-documents-list"
+                  style={{ marginTop: "16px" }}
+                >
                   {docsQuery.data.items.map((doc) => {
                     const isPdf = doc.contentType === "application/pdf";
                     const formattedSize =
@@ -393,17 +443,40 @@ export default function Profile() {
                           )}
                         </span>
                         <div>
-                          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "8px",
+                            }}
+                          >
                             <strong>{doc.title}</strong>
-                            <StatusBadge color={statusColor} size="sm" type="pill-color">
+                            <StatusBadge
+                              color={statusColor}
+                              size="sm"
+                              type="pill-color"
+                            >
                               {doc.status}
                             </StatusBadge>
                           </div>
-                          <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--muted)" }}>
-                            {doc.category.toUpperCase()} · {doc.fileName} · {formattedSize} · Uploaded {uploadDate}
+                          <p
+                            style={{
+                              margin: "4px 0 0",
+                              fontSize: "12px",
+                              color: "var(--muted)",
+                            }}
+                          >
+                            {doc.category.toUpperCase()} · {doc.fileName} ·{" "}
+                            {formattedSize} · Uploaded {uploadDate}
                           </p>
                           {doc.reviewNote && (
-                            <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--brand-ink)" }}>
+                            <p
+                              style={{
+                                margin: "4px 0 0",
+                                fontSize: "12px",
+                                color: "var(--brand-ink)",
+                              }}
+                            >
                               HR Note: {doc.reviewNote}
                             </p>
                           )}

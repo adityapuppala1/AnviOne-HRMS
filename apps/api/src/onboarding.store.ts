@@ -46,7 +46,10 @@ import {
 } from "./mail.templates";
 import { previewKey, seal, unseal } from "./onboarding.crypto";
 import { profileKeys, sealValue } from "./profile.crypto";
-import { generateTemporaryPassword, hashPassword } from "./employee-auth.crypto";
+import {
+  generateTemporaryPassword,
+  hashPassword,
+} from "./employee-auth.crypto";
 import { buildOrderBy } from "./sort";
 import { readTasks, changeTask } from "./checklist";
 import { organizationUnitColumns } from "./organization.store";
@@ -339,7 +342,8 @@ export class OnboardingStore {
         [actor.tenantId, actor.entityId, id],
       );
       const code = codeRes.rows[0]?.code;
-      if (!code) throw new Error("Failed to allocate candidate reference number.");
+      if (!code)
+        throw new Error("Failed to allocate candidate reference number.");
 
       await client.query(
         `INSERT INTO candidate_case(
@@ -1040,7 +1044,9 @@ export class OnboardingStore {
           input.decision === "rejected" &&
           (!input.reason || input.reason.trim().length < 10)
         ) {
-          throw new BadRequestException("Explain why the document is rejected.");
+          throw new BadRequestException(
+            "Explain why the document is rejected.",
+          );
         }
 
         const cleanReason =
@@ -1098,7 +1104,9 @@ export class OnboardingStore {
           rejectionMail = {
             to: candidate.email,
             recipientName: candidate.name,
-            documentTitle: String(current.title ?? current.fileName ?? "Document"),
+            documentTitle: String(
+              current.title ?? current.fileName ?? "Document",
+            ),
             documentCategory: String(current.category ?? "document"),
             reason: cleanReason,
           };
@@ -1175,7 +1183,11 @@ export class OnboardingStore {
   async replaceDocument(
     actor: Principal,
     candidateId: string,
-    input: { category: CandidateDocumentCategory; title: string; reason: string },
+    input: {
+      category: CandidateDocumentCategory;
+      title: string;
+      reason: string;
+    },
     file: UploadedFile | undefined,
     requestId: string,
   ): Promise<CandidateDocument> {
@@ -1461,7 +1473,10 @@ export class OnboardingStore {
         throw new ConflictException("Candidate intake form is not approved.");
       }
 
-      const reviewRes = await client.query<{ proposed_by: string; decided_by: string }>(
+      const reviewRes = await client.query<{
+        proposed_by: string;
+        decided_by: string;
+      }>(
         "SELECT proposed_by, decided_by FROM candidate_local_review WHERE candidate_id=$1 AND state='approved' ORDER BY decided_at DESC LIMIT 1",
         [candidateId],
       );
@@ -1598,17 +1613,30 @@ export class OnboardingStore {
       // 10b. Seed Employee Profile with verified contact details from candidate intake
       try {
         const ring = profileKeys(this.platform.config);
-        const draft = (c.draft && typeof c.draft === "object") ? (c.draft as Record<string, string>) : {};
+        const draft =
+          c.draft && typeof c.draft === "object"
+            ? (c.draft as Record<string, string>)
+            : {};
         const personalPhone = c.mobile || draft.mobile || null;
         const personalEmail = draft.emailId || c.email || null;
-        const emergencyName = draft.fatherName || draft.spouseName || draft.motherName || null;
-        const emergencyPhone = draft.homeNumber || draft.workNumber || draft.mobile || null;
+        const emergencyName =
+          draft.fatherName || draft.spouseName || draft.motherName || null;
+        const emergencyPhone =
+          draft.homeNumber || draft.workNumber || draft.mobile || null;
         const emergencyRel = emergencyName
-          ? (draft.fatherName ? "Father" : draft.spouseName ? "Spouse" : draft.motherName ? "Mother" : "Emergency Contact")
+          ? draft.fatherName
+            ? "Father"
+            : draft.spouseName
+              ? "Spouse"
+              : draft.motherName
+                ? "Mother"
+                : "Emergency Contact"
           : null;
         const addr1 = draft.addressPresent || draft.addressPermanent || null;
         const addr2 =
-          draft.addressPresent && draft.addressPermanent && draft.addressPresent !== draft.addressPermanent
+          draft.addressPresent &&
+          draft.addressPermanent &&
+          draft.addressPresent !== draft.addressPermanent
             ? draft.addressPermanent
             : null;
 
@@ -1635,7 +1663,10 @@ export class OnboardingStore {
           JSON.stringify({
             event: "onboarding.profile_seed_warning",
             employeeId,
-            error: profileErr instanceof Error ? profileErr.message : String(profileErr),
+            error:
+              profileErr instanceof Error
+                ? profileErr.message
+                : String(profileErr),
           }),
         );
       }
@@ -1767,7 +1798,14 @@ export class OnboardingStore {
              failed_attempts = 0,
              locked_until = NULL,
              updated_at = now()`,
-        [actor.tenantId, actor.entityId, employeeId, input.officialEmail.toLowerCase(), pwHash, pwSalt],
+        [
+          actor.tenantId,
+          actor.entityId,
+          employeeId,
+          input.officialEmail.toLowerCase(),
+          pwHash,
+          pwSalt,
+        ],
       );
 
       if (
@@ -1789,7 +1827,12 @@ export class OnboardingStore {
           await client.query(
             `INSERT INTO employee_delivery_preview(tenant_id, entity_id, employee_id, kind, ciphertext, expires_at)
              VALUES ($1, $2, $3, 'first_login_credential', $4, now() + interval '72 hours')`,
-            [actor.tenantId, actor.entityId, employeeId, seal(key, previewPayload)],
+            [
+              actor.tenantId,
+              actor.entityId,
+              employeeId,
+              seal(key, previewPayload),
+            ],
           );
         } catch {
           /* optional preview key */

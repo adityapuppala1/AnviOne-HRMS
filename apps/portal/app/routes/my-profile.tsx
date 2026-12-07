@@ -25,10 +25,7 @@ import {
   StatusBadge,
   UTabs,
 } from "@anvi/ui";
-import {
-  useEmployee,
-  useEmployeeDocuments,
-} from "../lib/api";
+import { useEmployee, useEmployeeDocuments } from "../lib/api";
 import { useWorkspace } from "./workspace";
 import { MineView } from "./details";
 import "./details.css";
@@ -102,7 +99,10 @@ export default function MyProfile() {
       />
 
       {/* Top Banner + Identity Container */}
-      <section className="profile-banner-container" aria-label="Profile identity header">
+      <section
+        className="profile-banner-container"
+        aria-label="Profile identity header"
+      >
         {/* Sleek executive gradient banner */}
         <div className="profile-banner">
           <svg
@@ -137,7 +137,9 @@ export default function MyProfile() {
                 <span
                   className={`profile-status-pill ${employee.status === "active" ? "" : "notice"}`}
                 >
-                  {employee.status === "active" ? "Active employee" : "On notice"}
+                  {employee.status === "active"
+                    ? "Active employee"
+                    : "On notice"}
                 </span>
               </div>
               <p className="profile-title-text">{employee.title}</p>
@@ -183,25 +185,49 @@ export default function MyProfile() {
         >
           <UTabs.List type="underline" aria-label="Profile Sections">
             <UTabs.Item id="work">
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
                 <Briefcase size={16} />
                 Work &amp; Organization
               </span>
             </UTabs.Item>
             <UTabs.Item id="personal">
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
                 <User size={16} />
                 Personal &amp; Contact
               </span>
             </UTabs.Item>
             <UTabs.Item id="education">
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
                 <GraduationCap size={16} />
                 Education &amp; Experience
               </span>
             </UTabs.Item>
             <UTabs.Item id="documents">
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
                 <FileText size={16} />
                 Documents &amp; Statutory
               </span>
@@ -213,7 +239,8 @@ export default function MyProfile() {
             <div className="profile-section-header">
               <h2>Work &amp; Organization</h2>
               <p>
-                Official employment details, organizational assignment, classification, and reporting hierarchy.
+                Official employment details, organizational assignment,
+                classification, and reporting hierarchy.
               </p>
             </div>
 
@@ -225,7 +252,9 @@ export default function MyProfile() {
                     <IdentificationCard size={20} weight="duotone" />
                   </span>
                   <div className="profile-card-header-text">
-                    <h3 className="profile-card-title">Employment &amp; Identification</h3>
+                    <h3 className="profile-card-title">
+                      Employment &amp; Identification
+                    </h3>
                     <p>Official system identifiers, tenure, and status</p>
                   </div>
                 </header>
@@ -233,15 +262,30 @@ export default function MyProfile() {
                   <div>
                     <dt>Employee ID</dt>
                     <dd>
-                      <span className="profile-code-badge">{employee.code}</span>
+                      <span className="profile-code-badge">
+                        {employee.code}
+                      </span>
                     </dd>
                   </div>
                   <div>
                     <dt>Official Company Email</dt>
                     <dd>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                        <EnvelopeSimple size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
-                        <a href={`mailto:${employee.email}`} className="text-link">
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        <EnvelopeSimple
+                          size={16}
+                          aria-hidden="true"
+                          style={{ color: "var(--muted)" }}
+                        />
+                        <a
+                          href={`mailto:${employee.email}`}
+                          className="text-link"
+                        >
                           {employee.email}
                         </a>
                       </span>
@@ -250,8 +294,18 @@ export default function MyProfile() {
                   <div>
                     <dt>Date of Joining</dt>
                     <dd>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                        <CalendarBlank size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        <CalendarBlank
+                          size={16}
+                          aria-hidden="true"
+                          style={{ color: "var(--muted)" }}
+                        />
                         {joinedFormatted}
                       </span>
                     </dd>
@@ -260,7 +314,9 @@ export default function MyProfile() {
                     <dt>Employment Status</dt>
                     <dd>
                       <StatusBadge
-                        color={employee.status === "active" ? "success" : "warning"}
+                        color={
+                          employee.status === "active" ? "success" : "warning"
+                        }
                         size="sm"
                         type="pill-color"
                       >
@@ -278,8 +334,12 @@ export default function MyProfile() {
                     <Briefcase size={20} weight="duotone" />
                   </span>
                   <div className="profile-card-header-text">
-                    <h3 className="profile-card-title">Position &amp; Department</h3>
-                    <p>Role assignment, business unit, and workplace location</p>
+                    <h3 className="profile-card-title">
+                      Position &amp; Department
+                    </h3>
+                    <p>
+                      Role assignment, business unit, and workplace location
+                    </p>
                   </div>
                 </header>
                 <dl className="profile-data-list">
@@ -290,8 +350,18 @@ export default function MyProfile() {
                   <div>
                     <dt>Department</dt>
                     <dd>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                        <Buildings size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        <Buildings
+                          size={16}
+                          aria-hidden="true"
+                          style={{ color: "var(--muted)" }}
+                        />
                         {employee.department}
                       </span>
                     </dd>
@@ -299,8 +369,18 @@ export default function MyProfile() {
                   <div>
                     <dt>Work Location</dt>
                     <dd>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                        <MapPin size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        <MapPin
+                          size={16}
+                          aria-hidden="true"
+                          style={{ color: "var(--muted)" }}
+                        />
                         {employee.location}
                       </span>
                     </dd>
@@ -311,7 +391,8 @@ export default function MyProfile() {
                         <div>
                           <dt>Official Designation</dt>
                           <dd>
-                            {employee.designation.name} ({employee.designation.code})
+                            {employee.designation.name} (
+                            {employee.designation.code})
                           </dd>
                         </div>
                       )}
@@ -319,8 +400,18 @@ export default function MyProfile() {
                         <div>
                           <dt>Job Grade</dt>
                           <dd>
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                              <ShieldCheck size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
+                            <span
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "6px",
+                              }}
+                            >
+                              <ShieldCheck
+                                size={16}
+                                aria-hidden="true"
+                                style={{ color: "var(--muted)" }}
+                              />
                               {employee.grade.name} ({employee.grade.code})
                             </span>
                           </dd>
@@ -330,9 +421,20 @@ export default function MyProfile() {
                         <div>
                           <dt>Cost Center</dt>
                           <dd>
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                              <Bank size={16} aria-hidden="true" style={{ color: "var(--muted)" }} />
-                              {employee.costCenter.name} ({employee.costCenter.code})
+                            <span
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "6px",
+                              }}
+                            >
+                              <Bank
+                                size={16}
+                                aria-hidden="true"
+                                style={{ color: "var(--muted)" }}
+                              />
+                              {employee.costCenter.name} (
+                              {employee.costCenter.code})
                             </span>
                           </dd>
                         </div>
@@ -351,7 +453,9 @@ export default function MyProfile() {
                 </span>
                 <div className="profile-card-header-text">
                   <h3 className="profile-card-title">Reporting Hierarchy</h3>
-                  <p>Direct supervisor for approvals and operational oversight</p>
+                  <p>
+                    Direct supervisor for approvals and operational oversight
+                  </p>
                 </div>
               </header>
 
@@ -382,7 +486,9 @@ export default function MyProfile() {
                   </div>
                 </div>
               ) : (
-                <p style={{ color: "var(--muted)", fontSize: "14px", margin: 0 }}>
+                <p
+                  style={{ color: "var(--muted)", fontSize: "14px", margin: 0 }}
+                >
                   Direct report to Legal Entity management.
                 </p>
               )}
@@ -396,7 +502,8 @@ export default function MyProfile() {
                 <div className="profile-section-header">
                   <h2>Personal Attributes</h2>
                   <p>
-                    Basic demographic and personal information submitted during onboarding intake.
+                    Basic demographic and personal information submitted during
+                    onboarding intake.
                   </p>
                 </div>
                 <div className="details-grid">
@@ -474,14 +581,21 @@ export default function MyProfile() {
             <div className="profile-section-header">
               <h2>Education &amp; Work Background</h2>
               <p>
-                Educational qualifications, prior employment records, and skills recorded from candidate onboarding.
+                Educational qualifications, prior employment records, and skills
+                recorded from candidate onboarding.
               </p>
             </div>
 
             {intake?.education && (
               <section style={{ marginBottom: "28px" }}>
                 <article className="panel details-card">
-                  <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <h3
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                    }}
+                  >
                     <GraduationCap size={18} weight="duotone" />
                     Educational Qualifications
                   </h3>
@@ -492,7 +606,12 @@ export default function MyProfile() {
                         <dd>
                           {intake.education.matric10th}
                           {intake.education.matricYearOfPassing && (
-                            <span style={{ color: "var(--muted)", marginLeft: "6px" }}>
+                            <span
+                              style={{
+                                color: "var(--muted)",
+                                marginLeft: "6px",
+                              }}
+                            >
                               ({intake.education.matricYearOfPassing})
                             </span>
                           )}
@@ -505,7 +624,12 @@ export default function MyProfile() {
                         <dd>
                           {intake.education.intermediate12th}
                           {intake.education.intermediateYearOfPassing && (
-                            <span style={{ color: "var(--muted)", marginLeft: "6px" }}>
+                            <span
+                              style={{
+                                color: "var(--muted)",
+                                marginLeft: "6px",
+                              }}
+                            >
                               ({intake.education.intermediateYearOfPassing})
                             </span>
                           )}
@@ -518,7 +642,12 @@ export default function MyProfile() {
                         <dd>
                           {intake.education.diploma}
                           {intake.education.diplomaYearOfPassing && (
-                            <span style={{ color: "var(--muted)", marginLeft: "6px" }}>
+                            <span
+                              style={{
+                                color: "var(--muted)",
+                                marginLeft: "6px",
+                              }}
+                            >
                               ({intake.education.diplomaYearOfPassing})
                             </span>
                           )}
@@ -531,7 +660,12 @@ export default function MyProfile() {
                         <dd>
                           {intake.education.graduation}
                           {intake.education.graduationYearOfPassing && (
-                            <span style={{ color: "var(--muted)", marginLeft: "6px" }}>
+                            <span
+                              style={{
+                                color: "var(--muted)",
+                                marginLeft: "6px",
+                              }}
+                            >
                               ({intake.education.graduationYearOfPassing})
                             </span>
                           )}
@@ -544,7 +678,12 @@ export default function MyProfile() {
                         <dd>
                           {intake.education.postGraduation}
                           {intake.education.postGraduationYearOfPassing && (
-                            <span style={{ color: "var(--muted)", marginLeft: "6px" }}>
+                            <span
+                              style={{
+                                color: "var(--muted)",
+                                marginLeft: "6px",
+                              }}
+                            >
                               ({intake.education.postGraduationYearOfPassing})
                             </span>
                           )}
@@ -559,7 +698,13 @@ export default function MyProfile() {
             <div className="details-grid">
               {intake?.experience && (
                 <article className="panel details-card">
-                  <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <h3
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                    }}
+                  >
                     <Briefcase size={18} weight="duotone" />
                     Previous Employment
                   </h3>
@@ -594,7 +739,13 @@ export default function MyProfile() {
 
               {intake?.skills && (
                 <article className="panel details-card">
-                  <h3 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <h3
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                    }}
+                  >
                     <IdentificationCard size={18} weight="duotone" />
                     Skills &amp; Interests
                   </h3>
@@ -634,7 +785,8 @@ export default function MyProfile() {
             <div className="profile-section-header">
               <h2>Documents &amp; Statutory Records</h2>
               <p>
-                Verified identity and compliance documents transferred during onboarding, along with masked statutory details.
+                Verified identity and compliance documents transferred during
+                onboarding, along with masked statutory details.
               </p>
             </div>
 
@@ -755,9 +907,15 @@ export default function MyProfile() {
             )}
 
             {/* Verified Documents List */}
-            <div className="profile-section-header" style={{ marginTop: "24px", marginBottom: "16px" }}>
+            <div
+              className="profile-section-header"
+              style={{ marginTop: "24px", marginBottom: "16px" }}
+            >
               <h2>Verified Documents</h2>
-              <p>Official records verified and archived from candidate onboarding.</p>
+              <p>
+                Official records verified and archived from candidate
+                onboarding.
+              </p>
             </div>
             {!docsQuery.data || docsQuery.data.items.length === 0 ? (
               <div style={{ marginTop: "16px" }}>

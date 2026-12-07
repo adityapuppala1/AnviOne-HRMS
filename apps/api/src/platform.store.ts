@@ -324,8 +324,7 @@ export class PlatformStore {
 
       if (intakeRes.rows[0]) {
         const r = intakeRes.rows[0];
-        const draft =
-          r.draft && typeof r.draft === "object" ? r.draft : {};
+        const draft = r.draft && typeof r.draft === "object" ? r.draft : {};
         intake = {
           candidateReferenceNumber: r.code,
           preferredName: draft.preferredName || null,
@@ -353,8 +352,7 @@ export class PlatformStore {
             diploma: draft.diploma || undefined,
             diplomaYearOfPassing: draft.diplomaYearOfPassing || undefined,
             graduation: draft.graduation || undefined,
-            graduationYearOfPassing:
-              draft.graduationYearOfPassing || undefined,
+            graduationYearOfPassing: draft.graduationYearOfPassing || undefined,
             postGraduation: draft.postGraduation || undefined,
             postGraduationYearOfPassing:
               draft.postGraduationYearOfPassing || undefined,

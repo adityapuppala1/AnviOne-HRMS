@@ -1465,20 +1465,45 @@ kbd {
   align-items: start;
 }
 .team-explorer {
-  padding: 0 22px 22px;
+  padding: 0 24px 24px;
 }
 .team-explorer [role="tablist"] {
-  margin: 0 -22px;
-  padding: 0 10px;
+  margin: 0 -24px;
+  padding: 8px 24px 0;
+  gap: 24px;
+}
+.team-explorer [role="tab"] {
+  min-height: 48px;
+  padding: 10px 6px 12px;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.team-explorer .tab-panel {
+  padding-top: 22px;
 }
 .tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: var(--surface-subtle);
   border: 1px solid var(--line);
-  border-radius: 6px;
-  min-width: 21px;
-  font-size: 10px;
-  padding: 0 5px;
+  border-radius: 9999px;
+  min-width: 24px;
+  height: 22px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0 8px;
   text-align: center;
+  color: var(--muted);
+}
+.team-explorer [role="tab"][aria-selected="true"] .tab-count {
+  background: var(--brand-soft);
+  border-color: color-mix(in srgb, var(--brand) 22%, transparent);
+  color: var(--brand);
 }
 .team-grid {
   display: grid;
@@ -3231,7 +3256,15 @@ kbd {
   }
   .team-explorer [role="tablist"] {
     margin-inline: -16px;
-    padding-inline: 4px;
+    padding: 6px 16px 0;
+    gap: 16px;
+  }
+  .team-explorer [role="tab"] {
+    min-height: 44px;
+    padding: 8px 4px 10px;
+  }
+  .team-explorer .tab-panel {
+    padding-top: 16px;
   }
   .team-grid {
     gap: 12px;

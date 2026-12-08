@@ -49,7 +49,7 @@ function Explorer() {
         }
         actions={
           <StatusBadge color="brand" size="lg">
-            <UsersThree size={16} />
+            <UsersThree size={16} weight="bold" />
             {text.inScope(data.total)}
           </StatusBadge>
         }
@@ -69,13 +69,13 @@ function Explorer() {
           >
             <UTabs.List type="underline" aria-label={text.exploreLabel}>
               <UTabs.Item id="departments">
-                <TreeStructure size={18} />
-                {text.tabs.departments}{" "}
+                <TreeStructure size={18} weight="bold" />
+                <span>{text.tabs.departments}</span>
                 <span className="tab-count">{data.departments.length}</span>
               </UTabs.Item>
               <UTabs.Item id="locations">
-                <MapPin size={18} />
-                {text.tabs.locations}{" "}
+                <MapPin size={18} weight="bold" />
+                <span>{text.tabs.locations}</span>
                 <span className="tab-count">{data.locations.length}</span>
               </UTabs.Item>
             </UTabs.List>
@@ -124,12 +124,12 @@ function Explorer() {
                             style={{ background: `var(--chart-${index % 6})` }}
                           >
                             {kind === "departments" ? (
-                              <Buildings size={24} />
+                              <Buildings size={22} weight="bold" />
                             ) : (
-                              <MapPin size={24} />
+                              <MapPin size={22} weight="bold" />
                             )}
                           </span>
-                          <ArrowUpRight size={20} />
+                          <ArrowUpRight size={18} weight="bold" />
                         </div>
                         <h2>{group.name}</h2>
                         <p>{text.card.inWorkspace(group.count)}</p>

@@ -240,9 +240,9 @@
 .today-holiday,
 .today-policies {
   background:
-    linear-gradient(125deg,
-      var(--surface) 38%,
-      color-mix(in srgb, var(--brand) 8%, var(--surface)) 100%);
+    linear-gradient(105deg,
+      var(--surface) 22%,
+      color-mix(in srgb, var(--brand) 4%, var(--surface)) 80%);
 }
 
 .today-urgent {

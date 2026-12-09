@@ -169,14 +169,14 @@
 }
 
 .event-card::before {
-  width: 132px;
-  height: 118px;
+  width: 78px;
+  height: 80px;
   background: var(--event-arc-1);
 }
 
 .event-card::after {
-  width: 82px;
-  height: 76px;
+  width: 56px;
+  height: 58px;
   background: var(--event-arc-2);
 }
 
@@ -188,8 +188,8 @@
 /* Categorized event theme tokens */
 .event-birthday {
   --event-tint: color-mix(in srgb, #f43f5e 10%, var(--surface));
-  --event-arc-1: rgba(244, 63, 94, 0.08);
-  --event-arc-2: rgba(244, 63, 94, 0.13);
+  --event-arc-1: rgba(252, 81, 110, 0.05);
+  --event-arc-2: rgba(231, 157, 169, 0.13);
   --event-border: rgba(225, 29, 72, 0.2);
   --event-pill-bg: #ffe4e6;
   --event-pill-fg: #b91c1c;
@@ -197,8 +197,8 @@
 
 .event-holiday {
   --event-tint: color-mix(in srgb, #16a34a 11%, var(--surface));
-  --event-arc-1: rgba(22, 163, 74, 0.09);
-  --event-arc-2: rgba(22, 163, 74, 0.14);
+  --event-arc-1: rgba(52, 172, 96, 0.09);
+  --event-arc-2: rgba(59, 185, 105, 0.14);
   --event-border: rgba(22, 163, 74, 0.22);
   --event-pill-bg: #dcfce7;
   --event-pill-fg: #166534;

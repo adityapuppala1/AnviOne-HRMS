@@ -16,7 +16,7 @@
   },
   "scripts": {
     "contracts:generate": "tsx scripts/generate-contracts.ts && prettier --write docs/api/*.json",
-    "dev": "pnpm --parallel --filter @anvi/api --filter @anvi/portal dev",
+    "dev": "node scripts/dev.mjs",
     "db:up": "docker compose up -d --wait",
     "db:migrate": "tsx --env-file=.env packages/database/src/migrate.ts",
     "db:seed": "tsx --env-file=.env packages/database/src/seed.ts && pnpm -s demo:personas",

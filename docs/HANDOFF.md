@@ -13,7 +13,7 @@ pnpm install
 pnpm setup:local      # writes random local secrets to .env once; never overwrites
 pnpm db:up            # Postgres and Valkey containers
 pnpm db:migrate       # applies every migration in packages/database/migrations
-pnpm dev              # portal http://127.0.0.1:5173, API http://127.0.0.1:4000
+pnpm dev              # portal http://127.0.0.1:5173, API http://127.0.0.1:4000, candidate http://127.0.0.2:5174
 ```
 
 Or run `pnpm start:all` (see `scripts/start.mjs`), which does these steps and refuses to start a second copy if the ports are taken.

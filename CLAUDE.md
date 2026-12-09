@@ -19,7 +19,7 @@ Plan doc in `docs/plans`, forward-only migration (never edit an applied or commi
 
 ## Commands
 
-- `pnpm db:up`, `pnpm db:migrate`, `pnpm dev` (portal 5173, API 4000)
+- `pnpm db:up`, `pnpm db:migrate`, `pnpm dev` (portal 5173, API 4000, candidate 5174, candidate API 4001)
 - `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:integration`, `pnpm test:e2e`
 - Stop the dev servers before `pnpm test:e2e` so Playwright can start its own.
 

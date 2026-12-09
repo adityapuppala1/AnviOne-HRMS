@@ -8,6 +8,8 @@ import net from "node:net";
 
 const API_PORT = 4000;
 const PORTAL_PORT = 5173;
+const CANDIDATE_API_PORT = 4001;
+const CANDIDATE_PORT = 5174;
 
 // One command line per call: on Windows pnpm is a .cmd shim, so it needs the
 // shell, and passing arguments separately through a shell is deprecated.
@@ -23,9 +25,9 @@ function has(commandLine) {
   return spawnSync(commandLine, { stdio: "ignore", shell: true }).status === 0;
 }
 
-function portInUse(port) {
+function portInUse(port, host = "127.0.0.1") {
   return new Promise((resolve) => {
-    const socket = net.createConnection({ port, host: "127.0.0.1" });
+    const socket = net.createConnection({ port, host });
     socket.once("connect", () => {
       socket.destroy();
       resolve(true);
@@ -52,10 +54,15 @@ if (!has("docker info")) {
   process.exit(1);
 }
 
-for (const port of [API_PORT, PORTAL_PORT]) {
-  if (await portInUse(port)) {
+for (const [port, host] of [
+  [API_PORT, "127.0.0.1"],
+  [PORTAL_PORT, "127.0.0.1"],
+  [CANDIDATE_API_PORT, "127.0.0.1"],
+  [CANDIDATE_PORT, "127.0.0.2"],
+]) {
+  if (await portInUse(port, host)) {
     console.error(
-      `Port ${port} is already in use. Another copy of AnviOne (or another app) is running.\n` +
+      `Port ${port} (${host}) is already in use. Another copy of AnviOne (or another app) is running.\n` +
         `Stop it first, then run this command again. Nothing was started.`,
     );
     process.exit(1);
@@ -72,7 +79,7 @@ run("pnpm db:up");
 run("pnpm db:migrate");
 
 console.log(
-  `\nStarting AnviOne. Portal: http://127.0.0.1:${PORTAL_PORT}  API: http://127.0.0.1:${API_PORT}\n` +
+  `\nStarting AnviOne. Portal: http://127.0.0.1:${PORTAL_PORT}  API: http://127.0.0.1:${API_PORT}  Candidate: http://127.0.0.2:${CANDIDATE_PORT}\n` +
     `Press Ctrl+C to stop the servers. Run "pnpm db:down" to stop the database.\n`,
 );
 const dev = spawn("pnpm dev", { stdio: "inherit", shell: true });

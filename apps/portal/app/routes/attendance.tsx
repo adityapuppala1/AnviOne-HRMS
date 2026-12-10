@@ -842,6 +842,14 @@ function TeamToday({
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [deptFilter, setDeptFilter] = useState("");
+  const currentToday = query.data?.today ?? "";
+  const thirtyDaysAgo = useMemo(() => {
+    const base = currentToday
+      ? new Date(`${currentToday}T00:00:00Z`)
+      : new Date();
+    base.setUTCDate(base.getUTCDate() - 30);
+    return base.toISOString().slice(0, 10);
+  }, [currentToday]);
 
   if (query.error)
     return (
@@ -852,12 +860,6 @@ function TeamToday({
     );
   if (!query.data) return <LoadingState />;
   const { people, pending, decided, date, today } = query.data;
-
-  const thirtyDaysAgo = useMemo(() => {
-    const base = today ? new Date(`${today}T00:00:00Z`) : new Date();
-    base.setUTCDate(base.getUTCDate() - 30);
-    return base.toISOString().slice(0, 10);
-  }, [today]);
 
   function stepDate(delta: number) {
     const base = query.data?.date ?? new Date().toISOString().slice(0, 10);

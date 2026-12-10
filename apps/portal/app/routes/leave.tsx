@@ -660,14 +660,6 @@ function Approvals({
   const [declining, setDeclining] = useState<LeaveRequest | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
-  if (query.error)
-    return (
-      <ErrorState
-        message={query.error.message}
-        onRetry={() => void query.refetch()}
-      />
-    );
-  if (!query.data) return <LoadingState />;
   async function decide(
     r: LeaveRequest,
     decision: "approve" | "reject",
@@ -691,7 +683,6 @@ function Approvals({
       setBusy(null);
     }
   }
-  const { pending, decided } = query.data;
   const detail = useMemo(
     () =>
       getRequestDetail(
@@ -707,6 +698,15 @@ function Approvals({
       ),
     [busy],
   );
+  if (query.error)
+    return (
+      <ErrorState
+        message={query.error.message}
+        onRetry={() => void query.refetch()}
+      />
+    );
+  if (!query.data) return <LoadingState />;
+  const { pending, decided } = query.data;
   return (
     <div className="leave-approvals">
       {error && !declining && (

@@ -384,7 +384,12 @@ export const recruitmentCopy = {
       cancelled: "Cancelled",
       no_show: "No show",
     } satisfies Record<Int, string>,
-    mode: { video: "Video", phone: "Phone", onsite: "On site" },
+    mode: { video: "Virtual", phone: "Phone", onsite: "In person" },
+    rounds: {
+      interview: "Interview",
+      assessment: "Assessment",
+      screening: "Screening",
+    },
     scope: {
       label: "Show",
       mine: "My interviews",
@@ -410,7 +415,7 @@ export const recruitmentCopy = {
       title: "Schedule an interview",
       body: (name: string) => `Schedule an interview for ${name}.`,
       round: "Round name",
-      roundPlaceholder: "Technical round",
+      roundPlaceholder: "Choose a round",
       when: "Date and time",
       duration: "Duration",
       mode: "Mode",

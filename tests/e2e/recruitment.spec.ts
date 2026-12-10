@@ -267,7 +267,7 @@ test("recruitment runs from requisition to an accepted offer", async ({
       const schedule = async (round: string) => {
         await hr.getByRole("button", { name: "Schedule interview" }).click();
         const form = hr.getByRole("dialog", { name: "Schedule an interview" });
-        await form.getByLabel("Round name").fill(round);
+        await pick(hr, form, /Round name/, round);
         const start = slotStart;
         const local = new Date(
           start.getTime() - start.getTimezoneOffset() * 60000,
@@ -275,18 +275,17 @@ test("recruitment runs from requisition to an accepted offer", async ({
           .toISOString()
           .slice(0, 16);
         await form.getByLabel("Date and time").fill(local);
-        await pick(hr, form, /Duration/, "15 minutes");
         await person(form, "Interview panel", "Aarav Shah");
         await form
           .getByRole("button", { name: "Schedule", exact: true })
           .click();
         return form;
       };
-      await schedule("Technical round");
+      await schedule("Interview");
       await expect(hr.getByRole("dialog")).toHaveCount(0);
 
       // The same panel at the same time is refused, and the reason is shown.
-      const clash = await schedule("Second round");
+      const clash = await schedule("Assessment");
       await expect(clash.getByRole("alert")).toBeVisible();
       await shot(hr, "interview-conflict");
       await clash.getByRole("button", { name: "Cancel" }).click();
@@ -307,7 +306,7 @@ test("recruitment runs from requisition to an accepted offer", async ({
       await expect(aarav.page.getByRole("tab")).toHaveCount(0);
       await aarav.page
         .getByRole("button", {
-          name: `Details: ${candidateName}, Technical round`,
+          name: `Details: ${candidateName}, Interview`,
         })
         .click();
       const detail = aarav.page.getByRole("dialog", {
@@ -327,7 +326,7 @@ test("recruitment runs from requisition to an accepted offer", async ({
       await expect(aarav.page.getByRole("dialog")).toHaveCount(0);
       await aarav.page
         .getByRole("button", {
-          name: `Details: ${candidateName}, Technical round`,
+          name: `Details: ${candidateName}, Interview`,
         })
         .click();
       const after = aarav.page.getByRole("dialog", {

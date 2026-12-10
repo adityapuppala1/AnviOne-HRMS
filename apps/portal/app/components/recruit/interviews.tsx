@@ -38,8 +38,10 @@ import {
 
 const copy = text.interviews;
 const statuses = Object.keys(copy.status);
-const modes = Object.keys(copy.mode) as Array<keyof typeof copy.mode>;
-const durations = [15, 30, 45, 60, 90, 120];
+const scheduleModes: Array<keyof typeof copy.mode> = ["video", "onsite"];
+const roundOptions = Object.keys(copy.rounds) as Array<
+  keyof typeof copy.rounds
+>;
 const competencies = Object.keys(copy.scorecard.competencies) as Array<
   keyof typeof copy.scorecard.competencies
 >;
@@ -306,8 +308,7 @@ export function InterviewsTab({
               {item.roundName} · {copy.mode[item.mode]}
             </span>
             <time dateTime={item.scheduledAt} className="text-sm text-tertiary">
-              {dateTime(item.scheduledAt)} ·{" "}
-              {copy.schedule.minutes(item.durationMinutes)}
+              {dateTime(item.scheduledAt)}
             </time>
             <span className="text-sm text-tertiary">
               {item.requisitionTitle}
@@ -404,10 +405,6 @@ function InterviewDetail({ item }: { item: RecruitInterview }) {
           { label: copy.detail.requisition, value: item.requisitionTitle },
           { label: copy.detail.round, value: item.roundName },
           { label: copy.detail.when, value: dateTime(item.scheduledAt) },
-          {
-            label: copy.detail.duration,
-            value: copy.schedule.minutes(item.durationMinutes),
-          },
           { label: copy.detail.mode, value: copy.mode[item.mode] },
           { label: copy.detail.where, value: item.locationOrLink },
           { label: copy.detail.status, value: copy.status[item.status] },
@@ -460,8 +457,6 @@ const toLocal = (iso: string) => {
 function SlotFields({
   when,
   setWhen,
-  duration,
-  setDuration,
   mode,
   setMode,
   where,
@@ -469,8 +464,6 @@ function SlotFields({
 }: {
   when: string;
   setWhen: (v: string) => void;
-  duration: string;
-  setDuration: (v: string) => void;
   mode: keyof typeof copy.mode | "";
   setMode: (v: keyof typeof copy.mode) => void;
   where: string;
@@ -485,28 +478,13 @@ function SlotFields({
         onChange={setWhen}
         isRequired
       />
-      <div className="leave-dates">
-        <Select
-          label={copy.schedule.duration}
-          selectedKey={duration}
-          onSelectionChange={(key) => setDuration(String(key))}
-        >
-          {durations.map((n) => (
-            <Select.Item
-              key={n}
-              id={String(n)}
-              label={copy.schedule.minutes(n)}
-            />
-          ))}
-        </Select>
-        <SelectField
-          label={copy.schedule.mode}
-          value={mode}
-          onChange={setMode}
-          options={modes}
-          labels={copy.mode}
-        />
-      </div>
+      <SelectField
+        label={copy.schedule.mode}
+        value={mode}
+        onChange={setMode}
+        options={scheduleModes}
+        labels={copy.mode}
+      />
       <Input
         label={copy.schedule.where}
         value={where}
@@ -525,21 +503,20 @@ export function ScheduleDialog({
   onClose: () => void;
 }) {
   const { send, busy, error } = useRecruitSend();
-  const [round, setRound] = useState("");
+  const [round, setRound] = useState<keyof typeof copy.rounds | "">("");
   const [when, setWhen] = useState("");
-  const [duration, setDuration] = useState("60");
   const [mode, setMode] = useState<keyof typeof copy.mode | "">("video");
   const [where, setWhere] = useState("");
   const [panel, setPanel] = useState<Person[]>([]);
-  const ready = round.trim().length >= 3 && when && mode && panel.length >= 1;
+  const ready = Boolean(round && when && mode && panel.length >= 1);
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!ready || !mode) return;
+    if (!round || !when || !mode || panel.length < 1) return;
     const done = await send("interviews", {
       applicationId: application.id,
-      roundName: round.trim(),
+      roundName: copy.rounds[round],
       scheduledAt: toIso(when),
-      durationMinutes: Number(duration),
+      durationMinutes: 60,
       mode,
       locationOrLink: where.trim() || null,
       panel: panel.map((p) => p.id),
@@ -550,22 +527,18 @@ export function ScheduleDialog({
     <Modal open title={copy.schedule.title} onClose={onClose}>
       <form className="leave-form" onSubmit={(event) => void submit(event)}>
         <p>{copy.schedule.body(application.candidateName)}</p>
-        <Input
+        <SelectField
           label={copy.schedule.round}
           placeholder={copy.schedule.roundPlaceholder}
           value={round}
           onChange={setRound}
-          maxLength={60}
-          isRequired
-          hideRequiredIndicator
-          autoFocus
+          options={roundOptions}
+          labels={copy.rounds}
         />
         <SlotFields
           {...{
             when,
             setWhen,
-            duration,
-            setDuration,
             mode,
             setMode,
             where,
@@ -600,8 +573,9 @@ function RescheduleDialog({
 }) {
   const { send, busy, error } = useRecruitSend();
   const [when, setWhen] = useState(toLocal(item.scheduledAt));
-  const [duration, setDuration] = useState(String(item.durationMinutes));
-  const [mode, setMode] = useState<keyof typeof copy.mode | "">(item.mode);
+  const [mode, setMode] = useState<keyof typeof copy.mode | "">(
+    item.mode === "onsite" ? "onsite" : "video",
+  );
   const [where, setWhere] = useState(item.locationOrLink ?? "");
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -611,7 +585,7 @@ function RescheduleDialog({
       {
         version: item.version,
         scheduledAt: toIso(when),
-        durationMinutes: Number(duration),
+        durationMinutes: item.durationMinutes,
         mode,
         locationOrLink: where.trim() || null,
       },
@@ -627,8 +601,6 @@ function RescheduleDialog({
           {...{
             when,
             setWhen,
-            duration,
-            setDuration,
             mode,
             setMode,
             where,

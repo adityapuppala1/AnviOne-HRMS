@@ -22,20 +22,24 @@ import type { PlatformStore } from "./platform.store";
 import { personalCalendar } from "./calendar.store";
 
 const correctionColumns = `c.id, c.employee_id AS "employeeId", d.name AS "employeeName",
-  d.initials, d.department, to_char(c.work_date,'YYYY-MM-DD') AS "workDate",
+  d.initials, d.department, d.manager_id AS "managerId", mgr.name AS "managerName",
+  to_char(c.work_date,'YYYY-MM-DD') AS "workDate",
   to_char(c.check_in,'HH24:MI') AS "checkIn", to_char(c.check_out,'HH24:MI') AS "checkOut",
-  c.reason, c.state, c.approver, c.manager_id AS "managerId", c.version,
+  c.reason, c.state, c.approver, c.manager_id AS "routedManagerId", c.version,
   to_char(c.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "createdAt",
   to_char(c.decided_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "decidedAt",
   c.decided_by_label AS "decidedBy", c.decision_note AS "decisionNote",
   EXISTS(SELECT 1 FROM employee m WHERE m.id=c.employee_id AND m.manager_id=c.manager_id) AS "stillManaged"`;
 const correctionFrom = `FROM attendance_correction c
-  JOIN employee_directory d ON d.id=c.employee_id`;
+  JOIN employee_directory d ON d.id=c.employee_id
+  LEFT JOIN employee_directory mgr ON mgr.id=d.manager_id`;
 const recordColumns = `r.id, to_char(r.work_date,'YYYY-MM-DD') AS "workDate",
   to_char(r.check_in,'HH24:MI') AS "checkIn", to_char(r.check_out,'HH24:MI') AS "checkOut", r.version`;
 
 type CorrectionRow = Omit<AttendanceCorrection, "canDecide" | "canCancel"> & {
+  routedManagerId: string | null;
   managerId: string | null;
+  managerName: string | null;
   stillManaged: boolean;
 };
 type CorrectionState = "approved" | "rejected" | "cancelled";
@@ -293,6 +297,8 @@ export class AttendanceStore {
         name: string;
         initials: string;
         department: string;
+        managerId: string | null;
+        managerName: string | null;
         checkIn: string | null;
         checkOut: string | null;
         minutes: number | null;
@@ -314,6 +320,7 @@ export class AttendanceStore {
            GROUP BY r.employee_id
          )
          SELECT d.id AS "employeeId", d.name, d.initials, d.department,
+           d.manager_id AS "managerId", mgr.name AS "managerName",
            dr.first_check_in AS "checkIn", dr.last_check_out AS "checkOut",
            dr.total_minutes AS minutes,
            coalesce(dr.has_open, false) AS "hasOpen",
@@ -324,6 +331,7 @@ export class AttendanceStore {
            EXISTS(SELECT 1 FROM holiday h WHERE h.active AND h.holiday_date=$2
              AND (h.location_id IS NULL OR h.location_id=d.location_id)) AS "onHoliday"
          FROM employee_directory d
+         LEFT JOIN employee_directory mgr ON mgr.id = d.manager_id
          LEFT JOIN day_records dr ON dr.employee_id = d.id
          LEFT JOIN shf_assignment sa ON sa.employee_id = d.id AND sa.work_date = $2 AND sa.status = 'active'
          LEFT JOIN shf_template st ON st.id = sa.template_id
@@ -704,7 +712,7 @@ export class AttendanceStore {
   }
 
   private present(actor: Principal, row: CorrectionRow): AttendanceCorrection {
-    const { managerId, stillManaged, ...rest } = row;
+    const { routedManagerId, stillManaged, ...rest } = row;
     const mine = row.employeeId === actor.employeeId;
     const review = scopeFor(actor, "attendance.review");
     return attendanceCorrectionSchema.parse({
@@ -718,7 +726,7 @@ export class AttendanceStore {
         row.state === "pending" &&
         ((row.approver === "manager" &&
           review === "team" &&
-          managerId === actor.employeeId) ||
+          routedManagerId === actor.employeeId) ||
           (row.approver === "hr" && review === "entity") ||
           // HR decides manager-routed work whose manager has moved on.
           (row.approver === "manager" && review === "entity" && !stillManaged)),

@@ -21,15 +21,17 @@ import type { PlatformStore } from "./platform.store";
 import { personalCalendar } from "./calendar.store";
 
 const requestColumns = `r.id, r.employee_id AS "employeeId", d.name AS "employeeName",
-  d.initials, d.department, t.code AS "typeCode", t.name AS "typeName",
+  d.initials, d.department, d.manager_id AS "managerId", mgr.name AS "managerName",
+  t.code AS "typeCode", t.name AS "typeName",
   to_char(r.start_date,'YYYY-MM-DD') AS "startDate", to_char(r.end_date,'YYYY-MM-DD') AS "endDate",
-  r.days::float8 AS days, r.reason, r.state, r.approver, r.manager_id AS "managerId", r.version,
+  r.days::float8 AS days, r.reason, r.state, r.approver, r.manager_id AS "routedManagerId", r.version,
   to_char(r.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "createdAt",
   to_char(r.decided_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "decidedAt",
   r.decided_by_label AS "decidedBy", r.decision_note AS "decisionNote",
   EXISTS(SELECT 1 FROM employee m WHERE m.id=r.employee_id AND m.manager_id=r.manager_id) AS "stillManaged"`;
 const requestFrom = `FROM leave_request r
   JOIN employee_directory d ON d.id=r.employee_id
+  LEFT JOIN employee_directory mgr ON mgr.id=d.manager_id
   JOIN leave_type t ON t.tenant_id=r.tenant_id AND t.entity_id=r.entity_id AND t.id=r.leave_type_id`;
 
 type RequestRow = Omit<
@@ -38,7 +40,9 @@ type RequestRow = Omit<
 > & {
   typeCode: string;
   typeName: string;
+  routedManagerId: string | null;
   managerId: string | null;
+  managerName: string | null;
   stillManaged: boolean;
 };
 
@@ -291,7 +295,7 @@ export class LeaveStore {
     row: RequestRow,
     today: string,
   ): LeaveRequest {
-    const { typeCode, typeName, managerId, stillManaged, ...rest } = row;
+    const { typeCode, typeName, routedManagerId, stillManaged, ...rest } = row;
     const mine = row.employeeId === actor.employeeId;
     const approve = scopeFor(actor, "leave.approve");
     return leaveRequestSchema.parse({
@@ -307,7 +311,7 @@ export class LeaveStore {
         row.state === "pending" &&
         ((row.approver === "manager" &&
           approve === "team" &&
-          managerId === actor.employeeId) ||
+          routedManagerId === actor.employeeId) ||
           (row.approver === "hr" && approve === "entity") ||
           // HR decides manager-routed work whose manager has moved on.
           (row.approver === "manager" &&

@@ -1204,6 +1204,8 @@ export const leaveRequestSchema = z.strictObject({
   employeeName: z.string(),
   initials: z.string(),
   department: z.string(),
+  managerId: z.uuid().nullable().optional(),
+  managerName: z.string().nullable().optional(),
   leaveType: z.strictObject({ code: z.string(), name: z.string() }),
   startDate: z.iso.date(),
   endDate: z.iso.date(),
@@ -1325,6 +1327,8 @@ export const attendanceCorrectionSchema = z.strictObject({
   employeeName: z.string(),
   initials: z.string(),
   department: z.string(),
+  managerId: z.uuid().nullable().optional(),
+  managerName: z.string().nullable().optional(),
   workDate: z.iso.date(),
   checkIn: clockSchema,
   checkOut: clockSchema,
@@ -1380,6 +1384,8 @@ export const attendanceTeamMemberSchema = z.strictObject({
   name: z.string(),
   initials: z.string(),
   department: z.string(),
+  managerId: z.uuid().nullable().optional(),
+  managerName: z.string().nullable().optional(),
   status: z.enum([
     "in",
     "done",
@@ -1665,7 +1671,13 @@ export type Insights = z.infer<typeof insightsSchema>;
 export const updateItemSchema = z.strictObject({
   id: z.uuid(),
   kind: z.enum(["leave", "attendance", "document"]),
-  outcome: z.enum(["approved", "declined", "verified", "rejected", "requested"]),
+  outcome: z.enum([
+    "approved",
+    "declined",
+    "verified",
+    "rejected",
+    "requested",
+  ]),
   title: z.string().max(120),
   from: z.string().nullable(),
   to: z.string().nullable(),
@@ -1711,8 +1723,16 @@ export const companyEventInputSchema = z.strictObject({
     "other",
   ]),
   eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  startTime: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).nullable().optional(),
-  endTime: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).nullable().optional(),
+  startTime: z
+    .string()
+    .regex(/^\d{2}:\d{2}(:\d{2})?$/)
+    .nullable()
+    .optional(),
+  endTime: z
+    .string()
+    .regex(/^\d{2}:\d{2}(:\d{2})?$/)
+    .nullable()
+    .optional(),
   location: z.string().trim().max(120).nullable().optional(),
   description: z.string().trim().max(500).nullable().optional(),
 });

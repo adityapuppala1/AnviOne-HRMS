@@ -112,7 +112,8 @@ test("check in, correct a past day and review the team board", async ({
 
   await role(page, "HR admin");
   await page.goto("/attendance");
-  await expect(page.getByRole("button", { name: "Check in" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Check in" })).toBeVisible();
+  await page.getByRole("tab", { name: /Team attendance/ }).click();
   await expect(page.getByRole("heading", { name: /^Who's in/ })).toBeVisible();
   await accessible(page);
 });

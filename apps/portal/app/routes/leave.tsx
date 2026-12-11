@@ -34,6 +34,11 @@ import {
   type LeaveState,
 } from "@anvi/contracts";
 import { api, useLeave, useLeaveApprovals } from "../lib/api";
+import {
+  OrgFilterBar,
+  collectOrgOptions,
+  matchesOrgFilters,
+} from "../components/org-filter-bar";
 import { useWorkspace } from "./workspace";
 import { usePreferences } from "../lib/preferences";
 import { leaveCopy as text } from "../lib/copy/leave";
@@ -158,11 +163,11 @@ export default function Leave() {
         <UTabs className="leave-tabs" keyboardActivation="automatic">
           <UTabs.List type="underline" aria-label={text.tabs.label}>
             <UTabs.Item id="mine">
-              <AirplaneTilt size={18} />
+              <AirplaneTilt size={18} weight="bold" />
               {text.tabs.mine}
             </UTabs.Item>
             <UTabs.Item id="team">
-              <CalendarCheck size={18} />
+              <CalendarCheck size={18} weight="bold" />
               {text.tabs.team}
               {Boolean(waiting) && <span className="tab-count">{waiting}</span>}
             </UTabs.Item>
@@ -418,6 +423,7 @@ function getRequestDetail(
           fields={[
             { label: "Person", value: r.employeeName },
             { label: "Department", value: r.department },
+            { label: "Manager", value: r.managerName },
             { label: "Leave type", value: r.leaveType.name },
             { label: "From", value: range(r.startDate, r.startDate) },
             { label: "To", value: range(r.endDate, r.endDate) },
@@ -660,6 +666,9 @@ function Approvals({
   const [declining, setDeclining] = useState<LeaveRequest | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [deptFilter, setDeptFilter] = useState("");
+  const [managerFilter, setManagerFilter] = useState("");
   async function decide(
     r: LeaveRequest,
     decision: "approve" | "reject",
@@ -685,17 +694,14 @@ function Approvals({
   }
   const detail = useMemo(
     () =>
-      getRequestDetail(
-        (r, decision) => {
-          if (decision === "approve") {
-            void decide(r, "approve", null);
-          } else {
-            setError("");
-            setDeclining(r);
-          }
-        },
-        busy,
-      ),
+      getRequestDetail((r, decision) => {
+        if (decision === "approve") {
+          void decide(r, "approve", null);
+        } else {
+          setError("");
+          setDeclining(r);
+        }
+      }, busy),
     [busy],
   );
   if (query.error)
@@ -707,12 +713,40 @@ function Approvals({
     );
   if (!query.data) return <LoadingState />;
   const { pending, decided } = query.data;
+  const orgOptions = collectOrgOptions([...pending, ...decided]);
+  const filterLeave = (items: LeaveRequest[]) =>
+    items.filter((r) =>
+      matchesOrgFilters(r, searchQuery, deptFilter, managerFilter, (item) => [
+        item.employeeName,
+        item.department,
+        item.managerName,
+        item.leaveType.name,
+        item.reason,
+      ]),
+    );
+  const filteredPending = filterLeave(pending);
+  const filteredDecided = filterLeave(decided);
+  const hasFilters = Boolean(searchQuery.trim() || deptFilter || managerFilter);
   return (
     <div className="leave-approvals">
       {error && !declining && (
         <p role="alert" className="inline-error">
           {error}
         </p>
+      )}
+      {(pending.length > 0 || decided.length > 0) && (
+        <OrgFilterBar
+          search={searchQuery}
+          onSearch={setSearchQuery}
+          department={deptFilter}
+          onDepartment={setDeptFilter}
+          departments={orgOptions.departments}
+          manager={managerFilter}
+          onManager={setManagerFilter}
+          managers={orgOptions.managers}
+          hasUnassignedManager={orgOptions.hasUnassigned}
+          labels={text.approvals.filters}
+        />
       )}
       <section aria-labelledby="awaiting">
         <h2 id="awaiting" className="leave-section-title">
@@ -726,12 +760,20 @@ function Approvals({
               description={text.approvals.caughtUpBody}
             />
           </div>
+        ) : filteredPending.length === 0 ? (
+          <div className="panel">
+            <EmptyBlock
+              icon={CalendarCheck}
+              title={text.approvals.noMatchesTitle}
+              description={text.approvals.noMatchesBody}
+            />
+          </div>
         ) : (
           <CollectionView
             id="leave-pending"
             label={text.approvals.awaitingTitle}
             noun="requests"
-            items={pending}
+            items={filteredPending}
             getKey={(r) => r.id}
             columns={requestColumns(undefined, true)}
             detail={detail}
@@ -742,7 +784,10 @@ function Approvals({
                   <Avatar initials={r.initials} />
                   <div>
                     <strong>{r.employeeName}</strong>
-                    <span>{r.department}</span>
+                    <span>
+                      {r.department}
+                      {r.managerName ? ` · ${r.managerName}` : ""}
+                    </span>
                   </div>
                 </div>
                 <div className="leave-card-when">
@@ -795,39 +840,47 @@ function Approvals({
               <p>{text.approvals.decidedHint}</p>
             </div>
           </div>
-          <CollectionView
-            id="leave-decided"
-            label={text.approvals.decidedTitle}
-            noun="decisions"
-            items={decided}
-            getKey={(r) => r.id}
-            columns={requestColumns(undefined, true)}
-            detail={defaultRequestDetail}
-            defaultView="table"
-            renderCard={(r) => (
-              <div className={`leave-item leave-${r.state}`}>
-                <DateBlock request={r} />
-                <div className="leave-item-body">
-                  <div className="leave-item-head">
-                    <strong>{r.employeeName}</strong>
-                    <StateBadge state={r.state} />
-                  </div>
-                  <p>
-                    {text.approvals.decidedDetail(
-                      r.leaveType.name,
-                      range(r.startDate, r.endDate),
-                      r.days,
-                    )}
-                  </p>
-                  {r.decidedBy && (
-                    <p className="leave-decision">
-                      {text.approvals.decidedBy(r.decidedBy, r.decisionNote)}
+          {filteredDecided.length === 0 && hasFilters ? (
+            <EmptyBlock
+              icon={CalendarCheck}
+              title={text.approvals.noMatchesTitle}
+              description={text.approvals.noMatchesBody}
+            />
+          ) : (
+            <CollectionView
+              id="leave-decided"
+              label={text.approvals.decidedTitle}
+              noun="decisions"
+              items={filteredDecided}
+              getKey={(r) => r.id}
+              columns={requestColumns(undefined, true)}
+              detail={defaultRequestDetail}
+              defaultView="table"
+              renderCard={(r) => (
+                <div className={`leave-item leave-${r.state}`}>
+                  <DateBlock request={r} />
+                  <div className="leave-item-body">
+                    <div className="leave-item-head">
+                      <strong>{r.employeeName}</strong>
+                      <StateBadge state={r.state} />
+                    </div>
+                    <p>
+                      {text.approvals.decidedDetail(
+                        r.leaveType.name,
+                        range(r.startDate, r.endDate),
+                        r.days,
+                      )}
                     </p>
-                  )}
+                    {r.decidedBy && (
+                      <p className="leave-decision">
+                        {text.approvals.decidedBy(r.decidedBy, r.decisionNote)}
+                      </p>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
-          />
+              )}
+            />
+          )}
         </section>
       )}
       <DialogPanel

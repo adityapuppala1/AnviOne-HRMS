@@ -159,5 +159,18 @@ export const attendanceCopy = {
     declineWhy: "Why are you declining?",
     goBack: "Go back",
     declineSubmit: "Decline correction",
+    noMatchesTitle: "No matching attendance records",
+    noMatchesBody:
+      "Try clearing or changing your search, department, or manager filter.",
+    filters: {
+      searchPlaceholder: "Search person, team, manager...",
+      searchAria: "Search people or corrections",
+      departmentAria: "Filter by department",
+      allDepartments: "All departments",
+      managerAria: "Filter by manager",
+      allManagers: "All managers",
+      noManager: "No manager",
+      clear: "Clear filters",
+    },
   },
 };

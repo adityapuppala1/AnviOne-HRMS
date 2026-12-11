@@ -94,4 +94,15 @@ describe("deny-by-default role contexts", () => {
       ),
     ).toBeUndefined();
   });
+  it("grants HR admin self-scoped leave and attendance alongside entity review", () => {
+    const hr = {
+      ...actor,
+      role: "hr_admin" as const,
+      roles: ["hr_admin" as const],
+    };
+    expect(scopeFor(hr, "leave.request")).toBe("self");
+    expect(scopeFor(hr, "leave.approve")).toBe("entity");
+    expect(scopeFor(hr, "attendance.self")).toBe("self");
+    expect(scopeFor(hr, "attendance.review")).toBe("entity");
+  });
 });

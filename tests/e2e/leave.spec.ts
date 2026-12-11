@@ -146,9 +146,10 @@ test("request, cancel and review leave across employee and manager workspaces", 
 
   await role(page, "HR admin");
   await page.goto("/leave");
-  await expect(page.getByRole("button", { name: "Request leave" })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("button", { name: "Request leave" }),
+  ).toBeVisible();
+  await page.getByRole("tab", { name: /Team requests/ }).click();
   await expect(
     page.getByRole("heading", { name: "Awaiting a decision" }),
   ).toBeVisible();

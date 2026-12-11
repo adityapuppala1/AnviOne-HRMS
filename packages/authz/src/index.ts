@@ -71,7 +71,9 @@ const policy: Record<Role, Partial<Record<Permission, Scope>>> = {
   },
   hr_admin: {
     "directory.read": "entity",
+    "leave.request": "self",
     "leave.approve": "entity",
+    "attendance.self": "self",
     "attendance.review": "entity",
     "document.review": "entity",
     "organization.read": "entity",

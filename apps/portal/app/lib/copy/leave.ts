@@ -114,6 +114,19 @@ export const leaveCopy = {
       `${typeName}, ${when}, ${days(dayCount)}`,
     decidedBy: (by: string, note: string | null) =>
       `By ${by}${note ? `: ${note}` : "."}`,
+    noMatchesTitle: "No matching leave requests",
+    noMatchesBody:
+      "Try clearing or changing your search, department, or manager filter.",
+    filters: {
+      searchPlaceholder: "Search person, team, manager, reason...",
+      searchAria: "Search leave requests",
+      departmentAria: "Filter by department",
+      allDepartments: "All departments",
+      managerAria: "Filter by manager",
+      allManagers: "All managers",
+      noManager: "No manager",
+      clear: "Clear filters",
+    },
   },
   declineDialog: {
     title: "Decline this request?",

@@ -32,6 +32,11 @@ import type {
   AttendanceTeam,
 } from "@anvi/contracts";
 import { api, useAttendance, useAttendanceTeam } from "../lib/api";
+import {
+  OrgFilterBar,
+  collectOrgOptions,
+  matchesOrgFilters,
+} from "../components/org-filter-bar";
 import { attendanceCopy as text } from "../lib/copy/attendance";
 import { usePreferences } from "../lib/preferences";
 import { useWorkspace } from "./workspace";
@@ -189,11 +194,11 @@ export default function Attendance() {
         <UTabs className="leave-tabs" keyboardActivation="automatic">
           <UTabs.List type="underline" aria-label={text.tabs.label}>
             <UTabs.Item id="mine">
-              <Clock size={18} />
+              <Clock size={18} weight="bold" />
               {text.tabs.mine}
             </UTabs.Item>
             <UTabs.Item id="team">
-              <UsersThree size={18} />
+              <UsersThree size={18} weight="bold" />
               {text.tabs.team}
               {Boolean(waiting) && <span className="tab-count">{waiting}</span>}
             </UTabs.Item>
@@ -842,6 +847,7 @@ function TeamToday({
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [deptFilter, setDeptFilter] = useState("");
+  const [managerFilter, setManagerFilter] = useState("");
   const currentToday = query.data?.today ?? "";
   const thirtyDaysAgo = useMemo(() => {
     const base = currentToday
@@ -871,18 +877,28 @@ function TeamToday({
     onSelectDate(nextDate);
   }
 
-  const departments = Array.from(
-    new Set(people.map((p) => p.department)),
-  ).filter(Boolean);
+  const orgOptions = collectOrgOptions([...people, ...pending, ...decided]);
 
-  const filteredPeople = people.filter((p) => {
-    const matchesSearch =
-      searchQuery.trim() === "" ||
-      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.department.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesDept = deptFilter === "" || p.department === deptFilter;
-    return matchesSearch && matchesDept;
-  });
+  const filteredPeople = people.filter((p) =>
+    matchesOrgFilters(p, searchQuery, deptFilter, managerFilter, (item) => [
+      item.name,
+      item.department,
+      item.managerName,
+    ]),
+  );
+
+  const filterCorrections = (items: AttendanceCorrection[]) =>
+    items.filter((c) =>
+      matchesOrgFilters(c, searchQuery, deptFilter, managerFilter, (item) => [
+        item.employeeName,
+        item.department,
+        item.managerName,
+        item.reason,
+      ]),
+    );
+  const filteredPending = filterCorrections(pending);
+  const filteredDecided = filterCorrections(decided);
+  const hasFilters = Boolean(searchQuery.trim() || deptFilter || managerFilter);
 
   const counts = {
     in: people.filter((p) => p.status === "in").length,
@@ -978,46 +994,34 @@ function TeamToday({
               </Button>
             )}
           </div>
-          <div className="filters-group">
-            <input
-              type="text"
-              placeholder="Search person or team..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{
-                padding: "6px 12px",
-                borderRadius: "8px",
-                border: "1px solid var(--line)",
-                background: "var(--surface)",
-                color: "var(--ink)",
-                fontSize: "13px",
-                minWidth: "180px",
-              }}
-            />
-            <select
-              value={deptFilter}
-              onChange={(e) => setDeptFilter(e.target.value)}
-              style={{
-                padding: "6px 12px",
-                borderRadius: "8px",
-                border: "1px solid var(--line)",
-                background: "var(--surface)",
-                color: "var(--ink)",
-                fontSize: "13px",
-              }}
-            >
-              <option value="">All Departments</option>
-              {departments.map((dept) => (
-                <option key={dept} value={dept}>
-                  {dept}
-                </option>
-              ))}
-            </select>
-          </div>
+          <OrgFilterBar
+            search={searchQuery}
+            onSearch={setSearchQuery}
+            department={deptFilter}
+            onDepartment={setDeptFilter}
+            departments={orgOptions.departments}
+            manager={managerFilter}
+            onManager={setManagerFilter}
+            managers={orgOptions.managers}
+            hasUnassignedManager={orgOptions.hasUnassigned}
+            labels={text.team.filters}
+          />
         </div>
 
         {filteredPeople.length === 0 ? (
-          <EmptyBlock icon={UsersThree} title={text.team.nobody} />
+          <EmptyBlock
+            icon={UsersThree}
+            title={
+              people.length > 0 && hasFilters
+                ? text.team.noMatchesTitle
+                : text.team.nobody
+            }
+            description={
+              people.length > 0 && hasFilters
+                ? text.team.noMatchesBody
+                : undefined
+            }
+          />
         ) : (
           <CollectionView
             id="attendance-board"
@@ -1047,6 +1051,14 @@ function TeamToday({
                 label: "Team",
                 sortValue: (p) => p.department,
                 render: (p) => <span className="text-sm">{p.department}</span>,
+              },
+              {
+                id: "manager",
+                label: "Manager",
+                sortValue: (p) => p.managerName ?? "",
+                render: (p) => (
+                  <span className="text-sm">{p.managerName ?? "—"}</span>
+                ),
               },
               {
                 id: "shift",
@@ -1137,6 +1149,7 @@ function TeamToday({
                           : "None",
                     },
                     { label: "Team", value: p.department },
+                    { label: "Manager", value: p.managerName },
                   ]}
                 />
               ),
@@ -1156,15 +1169,26 @@ function TeamToday({
               description={text.team.noneHint}
             />
           </div>
+        ) : filteredPending.length === 0 ? (
+          <div className="panel">
+            <EmptyBlock
+              icon={Check}
+              title={text.team.noMatchesTitle}
+              description={text.team.noMatchesBody}
+            />
+          </div>
         ) : (
           <ul className="leave-cards">
-            {pending.map((c) => (
+            {filteredPending.map((c) => (
               <li key={c.id} className="panel leave-card">
                 <div className="leave-card-person">
                   <Avatar initials={c.initials} />
                   <div>
                     <strong>{c.employeeName}</strong>
-                    <span>{c.department}</span>
+                    <span>
+                      {c.department}
+                      {c.managerName ? ` · ${c.managerName}` : ""}
+                    </span>
                   </div>
                 </div>
                 <div className="leave-card-when">
@@ -1217,11 +1241,19 @@ function TeamToday({
               <p>{text.team.decidedHint}</p>
             </div>
           </div>
-          <ol className="leave-list">
-            {decided.map((c) => (
-              <CorrectionItem key={c.id} correction={c} showPerson />
-            ))}
-          </ol>
+          {filteredDecided.length === 0 && hasFilters ? (
+            <EmptyBlock
+              icon={Check}
+              title={text.team.noMatchesTitle}
+              description={text.team.noMatchesBody}
+            />
+          ) : (
+            <ol className="leave-list">
+              {filteredDecided.map((c) => (
+                <CorrectionItem key={c.id} correction={c} showPerson />
+              ))}
+            </ol>
+          )}
         </section>
       )}
       <DialogPanel

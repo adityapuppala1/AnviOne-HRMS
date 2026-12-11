@@ -320,7 +320,7 @@ await test("Attendance punches and correction workflow", async (t) => {
         note: null,
       });
       assert.equal(own.status, 403);
-      assert.equal((await request("/attendance")).status, 403);
+      assert.equal((await request("/attendance")).status, 200);
     });
 
     let approved = "";

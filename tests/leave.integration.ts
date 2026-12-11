@@ -250,7 +250,7 @@ await test("Leave ledger and approval workflow", async (t) => {
         note: null,
       });
       assert.equal(own.status, 403);
-      assert.equal((await request("/leave")).status, 403);
+      assert.equal((await request("/leave")).status, 200);
     });
 
     await t.test(

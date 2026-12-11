@@ -212,6 +212,20 @@
   display: grid;
   gap: 24px;
 }
+.org-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.org-filter-search {
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+.org-filter-select {
+  flex: 0 1 210px;
+  min-width: 170px;
+}
 .leave-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));

@@ -204,21 +204,396 @@
                           "type": "object",
                           "properties": {
                             "preferredName": {
+                              "default": "",
                               "type": "string",
                               "maxLength": 120
                             },
                             "introduction": {
+                              "default": "",
                               "type": "string",
                               "maxLength": 2000
                             },
                             "acknowledged": {
+                              "default": false,
                               "type": "boolean"
+                            },
+                            "fullNameAsPerAadhaar": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "dobAsPerSsc": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "dobIfDifferent": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "gender": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 20
+                            },
+                            "bloodGroup": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "designationCurrent": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "designationPrevious": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "designationBeforePrevious": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "totalExp": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "previousOrganisationName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "employmentPeriod": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "initialDesignation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "lastDesignation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "addressPresent": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "addressPermanent": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "homeNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "workNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "mobile": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "emailId": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 254
+                            },
+                            "fatherName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "fatherProfession": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "motherName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "motherProfession": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "maritalStatus": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 20
+                            },
+                            "dateOfAnniversary": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "spouseName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "spouseProfession": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "spouseDob": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "firstChildName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "firstChildDob": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "secondChildName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "secondChildDob": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "matric10th": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "matricYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "intermediate12th": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "intermediateYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "diploma": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "diplomaYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "graduation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "graduationYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "postGraduation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "postGraduationYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "bankName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "bankAccountNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            "bankIfscCode": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 20
+                            },
+                            "bankBranch": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "bankAccountType": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "aadharNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "panNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "esicNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "uanNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "passportNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "skills": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "hobbies": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "interests": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "sports": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "achievements": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "probationPeriod": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "dateOfConfirmation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "ndaStatus": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "clientName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "employmentCategory": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 50
                             }
                           },
                           "required": [
                             "preferredName",
                             "introduction",
-                            "acknowledged"
+                            "acknowledged",
+                            "fullNameAsPerAadhaar",
+                            "dobAsPerSsc",
+                            "dobIfDifferent",
+                            "gender",
+                            "bloodGroup",
+                            "designationCurrent",
+                            "designationPrevious",
+                            "designationBeforePrevious",
+                            "totalExp",
+                            "previousOrganisationName",
+                            "employmentPeriod",
+                            "initialDesignation",
+                            "lastDesignation",
+                            "addressPresent",
+                            "addressPermanent",
+                            "homeNumber",
+                            "workNumber",
+                            "mobile",
+                            "emailId",
+                            "fatherName",
+                            "fatherProfession",
+                            "motherName",
+                            "motherProfession",
+                            "maritalStatus",
+                            "dateOfAnniversary",
+                            "spouseName",
+                            "spouseProfession",
+                            "spouseDob",
+                            "firstChildName",
+                            "firstChildDob",
+                            "secondChildName",
+                            "secondChildDob",
+                            "matric10th",
+                            "matricYearOfPassing",
+                            "intermediate12th",
+                            "intermediateYearOfPassing",
+                            "diploma",
+                            "diplomaYearOfPassing",
+                            "graduation",
+                            "graduationYearOfPassing",
+                            "postGraduation",
+                            "postGraduationYearOfPassing",
+                            "bankName",
+                            "bankAccountNumber",
+                            "bankIfscCode",
+                            "bankBranch",
+                            "bankAccountType",
+                            "aadharNumber",
+                            "panNumber",
+                            "esicNumber",
+                            "uanNumber",
+                            "passportNumber",
+                            "skills",
+                            "hobbies",
+                            "interests",
+                            "sports",
+                            "achievements",
+                            "probationPeriod",
+                            "dateOfConfirmation",
+                            "ndaStatus",
+                            "clientName",
+                            "employmentCategory"
                           ],
                           "additionalProperties": false
                         }
@@ -263,7 +638,9 @@
                               "government_id",
                               "proof_of_address",
                               "education_certificate",
-                              "previous_employment"
+                              "previous_employment",
+                              "bank_document",
+                              "photograph"
                             ]
                           },
                           "title": {
@@ -1076,21 +1453,396 @@
                           "type": "object",
                           "properties": {
                             "preferredName": {
+                              "default": "",
                               "type": "string",
                               "maxLength": 120
                             },
                             "introduction": {
+                              "default": "",
                               "type": "string",
                               "maxLength": 2000
                             },
                             "acknowledged": {
+                              "default": false,
                               "type": "boolean"
+                            },
+                            "fullNameAsPerAadhaar": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "dobAsPerSsc": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "dobIfDifferent": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "gender": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 20
+                            },
+                            "bloodGroup": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "designationCurrent": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "designationPrevious": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "designationBeforePrevious": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "totalExp": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "previousOrganisationName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "employmentPeriod": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "initialDesignation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "lastDesignation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "addressPresent": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "addressPermanent": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "homeNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "workNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "mobile": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "emailId": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 254
+                            },
+                            "fatherName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "fatherProfession": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "motherName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "motherProfession": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "maritalStatus": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 20
+                            },
+                            "dateOfAnniversary": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "spouseName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "spouseProfession": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "spouseDob": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "firstChildName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "firstChildDob": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "secondChildName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "secondChildDob": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "matric10th": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "matricYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "intermediate12th": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "intermediateYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "diploma": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "diplomaYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "graduation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "graduationYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "postGraduation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "postGraduationYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "bankName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "bankAccountNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            "bankIfscCode": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 20
+                            },
+                            "bankBranch": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "bankAccountType": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "aadharNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "panNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "esicNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "uanNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "passportNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "skills": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "hobbies": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "interests": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "sports": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "achievements": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "probationPeriod": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "dateOfConfirmation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "ndaStatus": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "clientName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "employmentCategory": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 50
                             }
                           },
                           "required": [
                             "preferredName",
                             "introduction",
-                            "acknowledged"
+                            "acknowledged",
+                            "fullNameAsPerAadhaar",
+                            "dobAsPerSsc",
+                            "dobIfDifferent",
+                            "gender",
+                            "bloodGroup",
+                            "designationCurrent",
+                            "designationPrevious",
+                            "designationBeforePrevious",
+                            "totalExp",
+                            "previousOrganisationName",
+                            "employmentPeriod",
+                            "initialDesignation",
+                            "lastDesignation",
+                            "addressPresent",
+                            "addressPermanent",
+                            "homeNumber",
+                            "workNumber",
+                            "mobile",
+                            "emailId",
+                            "fatherName",
+                            "fatherProfession",
+                            "motherName",
+                            "motherProfession",
+                            "maritalStatus",
+                            "dateOfAnniversary",
+                            "spouseName",
+                            "spouseProfession",
+                            "spouseDob",
+                            "firstChildName",
+                            "firstChildDob",
+                            "secondChildName",
+                            "secondChildDob",
+                            "matric10th",
+                            "matricYearOfPassing",
+                            "intermediate12th",
+                            "intermediateYearOfPassing",
+                            "diploma",
+                            "diplomaYearOfPassing",
+                            "graduation",
+                            "graduationYearOfPassing",
+                            "postGraduation",
+                            "postGraduationYearOfPassing",
+                            "bankName",
+                            "bankAccountNumber",
+                            "bankIfscCode",
+                            "bankBranch",
+                            "bankAccountType",
+                            "aadharNumber",
+                            "panNumber",
+                            "esicNumber",
+                            "uanNumber",
+                            "passportNumber",
+                            "skills",
+                            "hobbies",
+                            "interests",
+                            "sports",
+                            "achievements",
+                            "probationPeriod",
+                            "dateOfConfirmation",
+                            "ndaStatus",
+                            "clientName",
+                            "employmentCategory"
                           ],
                           "additionalProperties": false
                         }
@@ -1135,7 +1887,9 @@
                               "government_id",
                               "proof_of_address",
                               "education_certificate",
-                              "previous_employment"
+                              "previous_employment",
+                              "bank_document",
+                              "photograph"
                             ]
                           },
                           "title": {
@@ -1414,21 +2168,396 @@
                     "type": "object",
                     "properties": {
                       "preferredName": {
+                        "default": "",
                         "type": "string",
                         "maxLength": 120
                       },
                       "introduction": {
+                        "default": "",
                         "type": "string",
                         "maxLength": 2000
                       },
                       "acknowledged": {
+                        "default": false,
                         "type": "boolean"
+                      },
+                      "fullNameAsPerAadhaar": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "dobAsPerSsc": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "dobIfDifferent": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "gender": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      "bloodGroup": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 10
+                      },
+                      "designationCurrent": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "designationPrevious": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "designationBeforePrevious": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "totalExp": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      "previousOrganisationName": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 150
+                      },
+                      "employmentPeriod": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "initialDesignation": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "lastDesignation": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "addressPresent": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "addressPermanent": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "homeNumber": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "workNumber": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "mobile": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "emailId": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 254
+                      },
+                      "fatherName": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "fatherProfession": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "motherName": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "motherProfession": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "maritalStatus": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      "dateOfAnniversary": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "spouseName": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "spouseProfession": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "spouseDob": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "firstChildName": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "firstChildDob": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "secondChildName": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "secondChildDob": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "matric10th": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 150
+                      },
+                      "matricYearOfPassing": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 10
+                      },
+                      "intermediate12th": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 150
+                      },
+                      "intermediateYearOfPassing": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 10
+                      },
+                      "diploma": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 150
+                      },
+                      "diplomaYearOfPassing": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 10
+                      },
+                      "graduation": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 150
+                      },
+                      "graduationYearOfPassing": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 10
+                      },
+                      "postGraduation": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 150
+                      },
+                      "postGraduationYearOfPassing": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 10
+                      },
+                      "bankName": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "bankAccountNumber": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "bankIfscCode": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      "bankBranch": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "bankAccountType": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "aadharNumber": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "panNumber": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "esicNumber": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "uanNumber": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "passportNumber": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "skills": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "hobbies": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "interests": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "sports": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "achievements": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "probationPeriod": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "dateOfConfirmation": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "ndaStatus": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "clientName": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "employmentCategory": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 50
                       }
                     },
                     "required": [
                       "preferredName",
                       "introduction",
-                      "acknowledged"
+                      "acknowledged",
+                      "fullNameAsPerAadhaar",
+                      "dobAsPerSsc",
+                      "dobIfDifferent",
+                      "gender",
+                      "bloodGroup",
+                      "designationCurrent",
+                      "designationPrevious",
+                      "designationBeforePrevious",
+                      "totalExp",
+                      "previousOrganisationName",
+                      "employmentPeriod",
+                      "initialDesignation",
+                      "lastDesignation",
+                      "addressPresent",
+                      "addressPermanent",
+                      "homeNumber",
+                      "workNumber",
+                      "mobile",
+                      "emailId",
+                      "fatherName",
+                      "fatherProfession",
+                      "motherName",
+                      "motherProfession",
+                      "maritalStatus",
+                      "dateOfAnniversary",
+                      "spouseName",
+                      "spouseProfession",
+                      "spouseDob",
+                      "firstChildName",
+                      "firstChildDob",
+                      "secondChildName",
+                      "secondChildDob",
+                      "matric10th",
+                      "matricYearOfPassing",
+                      "intermediate12th",
+                      "intermediateYearOfPassing",
+                      "diploma",
+                      "diplomaYearOfPassing",
+                      "graduation",
+                      "graduationYearOfPassing",
+                      "postGraduation",
+                      "postGraduationYearOfPassing",
+                      "bankName",
+                      "bankAccountNumber",
+                      "bankIfscCode",
+                      "bankBranch",
+                      "bankAccountType",
+                      "aadharNumber",
+                      "panNumber",
+                      "esicNumber",
+                      "uanNumber",
+                      "passportNumber",
+                      "skills",
+                      "hobbies",
+                      "interests",
+                      "sports",
+                      "achievements",
+                      "probationPeriod",
+                      "dateOfConfirmation",
+                      "ndaStatus",
+                      "clientName",
+                      "employmentCategory"
                     ],
                     "additionalProperties": false
                   }
@@ -1559,21 +2688,396 @@
                           "type": "object",
                           "properties": {
                             "preferredName": {
+                              "default": "",
                               "type": "string",
                               "maxLength": 120
                             },
                             "introduction": {
+                              "default": "",
                               "type": "string",
                               "maxLength": 2000
                             },
                             "acknowledged": {
+                              "default": false,
                               "type": "boolean"
+                            },
+                            "fullNameAsPerAadhaar": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "dobAsPerSsc": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "dobIfDifferent": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "gender": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 20
+                            },
+                            "bloodGroup": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "designationCurrent": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "designationPrevious": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "designationBeforePrevious": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "totalExp": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "previousOrganisationName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "employmentPeriod": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "initialDesignation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "lastDesignation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "addressPresent": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "addressPermanent": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "homeNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "workNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "mobile": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "emailId": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 254
+                            },
+                            "fatherName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "fatherProfession": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "motherName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "motherProfession": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "maritalStatus": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 20
+                            },
+                            "dateOfAnniversary": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "spouseName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "spouseProfession": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "spouseDob": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "firstChildName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "firstChildDob": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "secondChildName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "secondChildDob": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "matric10th": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "matricYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "intermediate12th": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "intermediateYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "diploma": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "diplomaYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "graduation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "graduationYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "postGraduation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "postGraduationYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "bankName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "bankAccountNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            "bankIfscCode": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 20
+                            },
+                            "bankBranch": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "bankAccountType": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "aadharNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "panNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "esicNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "uanNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "passportNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "skills": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "hobbies": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "interests": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "sports": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "achievements": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "probationPeriod": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "dateOfConfirmation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "ndaStatus": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "clientName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "employmentCategory": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 50
                             }
                           },
                           "required": [
                             "preferredName",
                             "introduction",
-                            "acknowledged"
+                            "acknowledged",
+                            "fullNameAsPerAadhaar",
+                            "dobAsPerSsc",
+                            "dobIfDifferent",
+                            "gender",
+                            "bloodGroup",
+                            "designationCurrent",
+                            "designationPrevious",
+                            "designationBeforePrevious",
+                            "totalExp",
+                            "previousOrganisationName",
+                            "employmentPeriod",
+                            "initialDesignation",
+                            "lastDesignation",
+                            "addressPresent",
+                            "addressPermanent",
+                            "homeNumber",
+                            "workNumber",
+                            "mobile",
+                            "emailId",
+                            "fatherName",
+                            "fatherProfession",
+                            "motherName",
+                            "motherProfession",
+                            "maritalStatus",
+                            "dateOfAnniversary",
+                            "spouseName",
+                            "spouseProfession",
+                            "spouseDob",
+                            "firstChildName",
+                            "firstChildDob",
+                            "secondChildName",
+                            "secondChildDob",
+                            "matric10th",
+                            "matricYearOfPassing",
+                            "intermediate12th",
+                            "intermediateYearOfPassing",
+                            "diploma",
+                            "diplomaYearOfPassing",
+                            "graduation",
+                            "graduationYearOfPassing",
+                            "postGraduation",
+                            "postGraduationYearOfPassing",
+                            "bankName",
+                            "bankAccountNumber",
+                            "bankIfscCode",
+                            "bankBranch",
+                            "bankAccountType",
+                            "aadharNumber",
+                            "panNumber",
+                            "esicNumber",
+                            "uanNumber",
+                            "passportNumber",
+                            "skills",
+                            "hobbies",
+                            "interests",
+                            "sports",
+                            "achievements",
+                            "probationPeriod",
+                            "dateOfConfirmation",
+                            "ndaStatus",
+                            "clientName",
+                            "employmentCategory"
                           ],
                           "additionalProperties": false
                         }
@@ -1618,7 +3122,9 @@
                               "government_id",
                               "proof_of_address",
                               "education_certificate",
-                              "previous_employment"
+                              "previous_employment",
+                              "bank_document",
+                              "photograph"
                             ]
                           },
                           "title": {
@@ -2020,21 +3526,396 @@
                           "type": "object",
                           "properties": {
                             "preferredName": {
+                              "default": "",
                               "type": "string",
                               "maxLength": 120
                             },
                             "introduction": {
+                              "default": "",
                               "type": "string",
                               "maxLength": 2000
                             },
                             "acknowledged": {
+                              "default": false,
                               "type": "boolean"
+                            },
+                            "fullNameAsPerAadhaar": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "dobAsPerSsc": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "dobIfDifferent": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "gender": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 20
+                            },
+                            "bloodGroup": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "designationCurrent": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "designationPrevious": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "designationBeforePrevious": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "totalExp": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "previousOrganisationName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "employmentPeriod": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "initialDesignation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "lastDesignation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "addressPresent": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "addressPermanent": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "homeNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "workNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "mobile": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "emailId": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 254
+                            },
+                            "fatherName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "fatherProfession": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "motherName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "motherProfession": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "maritalStatus": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 20
+                            },
+                            "dateOfAnniversary": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "spouseName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "spouseProfession": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "spouseDob": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "firstChildName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "firstChildDob": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "secondChildName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "secondChildDob": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "matric10th": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "matricYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "intermediate12th": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "intermediateYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "diploma": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "diplomaYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "graduation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "graduationYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "postGraduation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "postGraduationYearOfPassing": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "bankName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "bankAccountNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            "bankIfscCode": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 20
+                            },
+                            "bankBranch": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "bankAccountType": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "aadharNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "panNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "esicNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "uanNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "passportNumber": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "skills": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "hobbies": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "interests": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "sports": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "achievements": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "probationPeriod": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "dateOfConfirmation": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "ndaStatus": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "clientName": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "employmentCategory": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 50
                             }
                           },
                           "required": [
                             "preferredName",
                             "introduction",
-                            "acknowledged"
+                            "acknowledged",
+                            "fullNameAsPerAadhaar",
+                            "dobAsPerSsc",
+                            "dobIfDifferent",
+                            "gender",
+                            "bloodGroup",
+                            "designationCurrent",
+                            "designationPrevious",
+                            "designationBeforePrevious",
+                            "totalExp",
+                            "previousOrganisationName",
+                            "employmentPeriod",
+                            "initialDesignation",
+                            "lastDesignation",
+                            "addressPresent",
+                            "addressPermanent",
+                            "homeNumber",
+                            "workNumber",
+                            "mobile",
+                            "emailId",
+                            "fatherName",
+                            "fatherProfession",
+                            "motherName",
+                            "motherProfession",
+                            "maritalStatus",
+                            "dateOfAnniversary",
+                            "spouseName",
+                            "spouseProfession",
+                            "spouseDob",
+                            "firstChildName",
+                            "firstChildDob",
+                            "secondChildName",
+                            "secondChildDob",
+                            "matric10th",
+                            "matricYearOfPassing",
+                            "intermediate12th",
+                            "intermediateYearOfPassing",
+                            "diploma",
+                            "diplomaYearOfPassing",
+                            "graduation",
+                            "graduationYearOfPassing",
+                            "postGraduation",
+                            "postGraduationYearOfPassing",
+                            "bankName",
+                            "bankAccountNumber",
+                            "bankIfscCode",
+                            "bankBranch",
+                            "bankAccountType",
+                            "aadharNumber",
+                            "panNumber",
+                            "esicNumber",
+                            "uanNumber",
+                            "passportNumber",
+                            "skills",
+                            "hobbies",
+                            "interests",
+                            "sports",
+                            "achievements",
+                            "probationPeriod",
+                            "dateOfConfirmation",
+                            "ndaStatus",
+                            "clientName",
+                            "employmentCategory"
                           ],
                           "additionalProperties": false
                         }
@@ -2079,7 +3960,9 @@
                               "government_id",
                               "proof_of_address",
                               "education_certificate",
-                              "previous_employment"
+                              "previous_employment",
+                              "bank_document",
+                              "photograph"
                             ]
                           },
                           "title": {

@@ -212,6 +212,17 @@
   display: grid;
   gap: 24px;
 }
+.leave-filter-panel {
+  padding: 14px 16px;
+}
+.leave-filter-toolbar {
+  padding: 12px 14px;
+  border-radius: var(--radius-shell, 12px);
+  background: var(--surface-subtle);
+}
+.leave-awaiting {
+  padding: 24px;
+}
 .org-filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -225,6 +236,34 @@
 .org-filter-select {
   flex: 0 1 210px;
   min-width: 170px;
+}
+.org-filter-dates {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+.org-filter-date {
+  width: 175px;
+  min-width: 165px;
+  height: 38px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+  box-sizing: border-box;
+}
+@media (max-width: 480px) {
+  .org-filter-dates {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .org-filter-date {
+    flex: 1 1 140px;
+    width: auto;
+  }
 }
 .leave-cards {
   display: grid;

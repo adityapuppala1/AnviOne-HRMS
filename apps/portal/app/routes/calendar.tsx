@@ -97,8 +97,8 @@ export default function CalendarPage() {
           animate={!reduceMotion}
         />
       </div>
-      <WorkWeek data={data} send={send} refresh={refresh} />
       <EventsCard me={me} viewAllTo={null} />
+      <WorkWeek data={data} send={send} refresh={refresh} />
       <section className="panel calendar-year" aria-labelledby="year">
         <div className="panel-heading">
           <div>

@@ -507,6 +507,121 @@ await test("Attendance punches and correction workflow", async (t) => {
       ])
         assert.ok(kinds.has(kind), kind);
     });
+
+    await t.test(
+      "HR and managers inspect authorized employees while unauthorized access is rejected",
+      async () => {
+        const currentMonth = today.slice(0, 7);
+
+        await changeRole("hr_admin");
+        const hrView = await request(
+          `/employees/${rohan}/attendance?month=${currentMonth}`,
+        );
+        assert.equal(hrView.status, 200);
+        const hrBody = (await hrView.json()) as AttendanceOverview;
+        assert.equal(hrBody.selectedMonth, currentMonth);
+        assert.ok(hrBody.days.length >= 28);
+
+        const badMonth = await request(
+          `/employees/${rohan}/attendance?month=bad`,
+        );
+        assert.equal(badMonth.status, 400);
+
+        await changeRole("manager");
+        const directRes = await request(
+          `/employees/${arjun}/attendance?month=${currentMonth}`,
+        );
+        assert.equal(directRes.status, 200);
+
+        const peerRes = await request(
+          `/employees/${rohan}/attendance?month=${currentMonth}`,
+        );
+        assert.ok([403, 404].includes(peerRes.status), String(peerRes.status));
+
+        await changeRole("employee");
+        const empRes = await request(
+          `/employees/${arjun}/attendance?month=${currentMonth}`,
+        );
+        assert.equal(empRes.status, 403);
+      },
+    );
+
+    await t.test(
+      "multi-session days aggregate once per employee and team status/location filters work",
+      async () => {
+        const multiDay = pastWeekday(today, 5);
+        const multiMonth = multiDay.slice(0, 7);
+        const s1 = randomUUID();
+        const s2 = randomUUID();
+        records.push(s1, s2);
+        touched.push([arjun, multiDay]);
+
+        await transaction(admin, async (client) => {
+          await client.query("SET LOCAL session_replication_role = replica");
+          await client.query(
+            "DELETE FROM attendance_record WHERE employee_id=$1 AND work_date=$2",
+            [arjun, multiDay],
+          );
+          await client.query(
+            `INSERT INTO attendance_record(id,tenant_id,entity_id,employee_id,work_date,check_in,check_out,source,version)
+             VALUES ($1,$3,$4,$5,$6,'09:00','13:00','web',1),
+                    ($2,$3,$4,$5,$6,'14:00','18:30','web',1)`,
+            [s1, s2, tenant, entity, arjun, multiDay],
+          );
+        });
+
+        await changeRole("hr_admin");
+        const empRes = await request(
+          `/employees/${arjun}/attendance?month=${multiMonth}`,
+        );
+        assert.equal(empRes.status, 200);
+        const empAtt = (await empRes.json()) as AttendanceOverview;
+        const multiEntry = empAtt.days.find((d) => d.date === multiDay);
+        assert.ok(multiEntry);
+        assert.equal(multiEntry.status, "present");
+        assert.equal(multiEntry.minutes, 510);
+        assert.equal(multiEntry.sessionsCount, 2);
+        assert.equal(multiEntry.sessions?.length, 2);
+
+        const teamRes = await request(`/attendance/team?date=${multiDay}`);
+        assert.equal(teamRes.status, 200);
+        const teamBody = (await teamRes.json()) as AttendanceTeam;
+        const arjunRows = teamBody.people.filter((p) => p.employeeId === arjun);
+        assert.equal(arjunRows.length, 1);
+        assert.equal(arjunRows[0]!.status, "done");
+        assert.equal(arjunRows[0]!.minutes, 510);
+        assert.equal(arjunRows[0]!.sessionsCount, 2);
+        assert.equal(teamBody.summary?.total, teamBody.people.length);
+
+        const doneOnly = await request(
+          `/attendance/team?date=${multiDay}&status=done`,
+        );
+        assert.equal(doneOnly.status, 200);
+        const doneBody = (await doneOnly.json()) as AttendanceTeam;
+        assert.ok(doneBody.people.some((p) => p.employeeId === arjun));
+        assert.ok(doneBody.people.every((p) => p.status === "done"));
+
+        const loc = arjunRows[0]!.location;
+        if (loc) {
+          const byLoc = await request(
+            `/attendance/team?date=${multiDay}&location=${encodeURIComponent(loc)}`,
+          );
+          assert.equal(byLoc.status, 200);
+          const byLocBody = (await byLoc.json()) as AttendanceTeam;
+          assert.ok(byLocBody.people.length > 0);
+          assert.ok(byLocBody.people.every((p) => p.location === loc));
+        }
+
+        const missingLoc = await request(
+          `/attendance/team?date=${multiDay}&location=__NoSuchLocation__`,
+        );
+        assert.equal(missingLoc.status, 200);
+        assert.equal(
+          ((await missingLoc.json()) as AttendanceTeam).people.length,
+          0,
+        );
+      },
+    );
   } finally {
     await cleanup();
     await admin.end();

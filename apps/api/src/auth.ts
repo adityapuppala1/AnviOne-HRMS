@@ -3,6 +3,7 @@ import {
   Inject,
   UnauthorizedException,
   ForbiddenException,
+  ServiceUnavailableException,
   type CanActivate,
   type ExecutionContext,
 } from "@nestjs/common";
@@ -15,6 +16,7 @@ import {
   hash,
   type SessionActor,
 } from "./platform.store";
+import { readDefaultPortalAccess } from "./settings.store";
 
 export type AppRequest = Request & { actor: SessionActor; requestId: string };
 export function cookieName(store: PlatformStore) {
@@ -63,6 +65,14 @@ const publicPaths = new Set([
   "/api/v1/auth/employee/reset-password/validate",
   "/api/v1/auth/employee/reset-password",
 ]);
+const maintenanceExemptPaths = new Set([
+  "/api/v1/me",
+  "/api/v1/branding",
+  "/api/v1/settings/runtime",
+  "/api/v1/auth/logout",
+  "/api/v1/session/role-context",
+]);
+
 @Injectable()
 export class SessionGuard implements CanActivate {
   constructor(@Inject(PlatformStore) private readonly store: PlatformStore) {}
@@ -80,6 +90,22 @@ export class SessionGuard implements CanActivate {
           req.headers["x-anvi-idle"] !== "1",
       },
     );
+    if (!maintenanceExemptPaths.has(req.path)) {
+      const isAdmin =
+        req.actor.roles.includes("hr_admin") ||
+        req.actor.roles.includes("platform_admin");
+      if (!isAdmin) {
+        const access = await readDefaultPortalAccess(this.store.pool);
+        if (access.maintenanceMode) {
+          throw new ServiceUnavailableException(access.maintenanceMessage);
+        }
+        if (!access.employeePortalEnabled) {
+          throw new ServiceUnavailableException(
+            "Employee portal access is currently disabled by HR settings.",
+          );
+        }
+      }
+    }
     if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
       assertOrigin(this.store, req);
       if (!csrfMatches(req.actor.csrfToken, req.headers["x-csrf-token"]))

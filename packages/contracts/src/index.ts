@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  attendanceGeoInputSchema,
+  attendancePunchLocationSchema,
+} from "./settings";
 
 export const roleSchema = z.enum([
   "employee",
@@ -63,6 +67,7 @@ export const permissionSchema = z.enum([
   "report.run",
   "report.export",
   "admin.read",
+  "settings.manage",
 ]);
 export type Permission = z.infer<typeof permissionSchema>;
 export const employeeSchema = z.object({
@@ -325,6 +330,9 @@ export const auditSchema = z.array(
 export const authConfigSchema = z.object({
   mode: z.enum(["demo", "oidc"]),
   demo: z.boolean(),
+  maintenanceMode: z.boolean().optional(),
+  maintenanceMessage: z.string().optional(),
+  employeePortalEnabled: z.boolean().optional(),
 });
 
 export const EMPLOYEE_EMAIL_DOMAIN = "anvi.co";
@@ -600,6 +608,16 @@ export const employeeClassificationSchema = z.strictObject({
 export type EmployeeClassification = z.infer<
   typeof employeeClassificationSchema
 >;
+export const employeeManagerUpdateSchema = z.strictObject({
+  managerId: z.uuid().nullable(),
+  reason: changeReasonSchema,
+});
+export const employeeManagerSchema = z.strictObject({
+  employeeId: z.uuid(),
+  manager: reportingManagerSummarySchema.nullable(),
+  changed: z.boolean(),
+});
+export type EmployeeManager = z.infer<typeof employeeManagerSchema>;
 export const organizationMergeResultSchema = z.object({
   source: organizationUnitSchema,
   target: organizationUnitSchema,
@@ -1196,14 +1214,28 @@ export const leaveBalanceSchema = z.strictObject({
   used: z.number(),
   pending: z.number(),
   available: z.number().nullable(),
+  active: z.boolean().optional(),
 });
 export type LeaveBalance = z.infer<typeof leaveBalanceSchema>;
+export const monitoringFacetsSchema = z.strictObject({
+  departments: z.array(z.string()),
+  locations: z.array(z.string()),
+  managers: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      name: z.string(),
+    }),
+  ),
+});
+export type MonitoringFacets = z.infer<typeof monitoringFacetsSchema>;
+
 export const leaveRequestSchema = z.strictObject({
   id: z.uuid(),
   employeeId: z.uuid(),
   employeeName: z.string(),
   initials: z.string(),
   department: z.string(),
+  location: z.string().nullable().optional(),
   managerId: z.uuid().nullable().optional(),
   managerName: z.string().nullable().optional(),
   leaveType: z.strictObject({ code: z.string(), name: z.string() }),
@@ -1238,11 +1270,26 @@ export const leaveOverviewSchema = z.strictObject({
   total: z.number().int().nonnegative(),
 });
 export type LeaveOverview = z.infer<typeof leaveOverviewSchema>;
+export const leaveApprovalsQuerySchema = z.strictObject({
+  q: z.string().trim().max(120).optional(),
+  department: z.string().trim().max(120).optional(),
+  managerId: z.uuid().optional(),
+  location: z.string().trim().max(120).optional(),
+  state: leaveStateSchema.optional(),
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+  offset: z.coerce.number().int().min(0).optional(),
+});
+export type LeaveApprovalsQuery = z.infer<typeof leaveApprovalsQuerySchema>;
 export const leaveApprovalsSchema = z.strictObject({
   pending: z.array(leaveRequestSchema),
   decided: z.array(leaveRequestSchema),
   pendingTotal: z.number().int().nonnegative(),
   decidedTotal: z.number().int().nonnegative(),
+  limit: z.number().int().positive().optional(),
+  offset: z.number().int().nonnegative().optional(),
+  facets: monitoringFacetsSchema.optional(),
 });
 export type LeaveApprovals = z.infer<typeof leaveApprovalsSchema>;
 export const leaveRequestCreateSchema = z
@@ -1296,6 +1343,20 @@ export const attendanceDayStatusSchema = z.enum([
   "not_started",
 ]);
 export type AttendanceDayStatus = z.infer<typeof attendanceDayStatusSchema>;
+export const attendancePunchSessionSchema = z.strictObject({
+  id: z.uuid(),
+  checkIn: clockSchema,
+  checkOut: clockSchema.nullable(),
+  minutes: z.number().int().nonnegative().nullable(),
+  source: z.enum(["web", "correction"]),
+  isLate: z.boolean().optional(),
+  lateMinutes: z.number().int().nonnegative().nullable().optional(),
+  checkInLocation: attendancePunchLocationSchema.nullable().optional(),
+  checkOutLocation: attendancePunchLocationSchema.nullable().optional(),
+});
+export type AttendancePunchSession = z.infer<
+  typeof attendancePunchSessionSchema
+>;
 export const attendanceDaySchema = z.strictObject({
   date: z.iso.date(),
   status: attendanceDayStatusSchema,
@@ -1308,7 +1369,11 @@ export const attendanceDaySchema = z.strictObject({
   correctionPending: z.boolean(),
   isLate: z.boolean().optional(),
   lateMinutes: z.number().int().nonnegative().nullable().optional(),
+  isWfh: z.boolean().optional(),
   sessionsCount: z.number().int().positive().optional(),
+  sessions: z.array(attendancePunchSessionSchema).optional(),
+  checkInLocation: attendancePunchLocationSchema.nullable().optional(),
+  checkOutLocation: attendancePunchLocationSchema.nullable().optional(),
   shift: z
     .object({
       code: z.string(),
@@ -1350,6 +1415,8 @@ export const attendanceRecordSchema = z.strictObject({
   checkIn: clockSchema,
   checkOut: clockSchema.nullable(),
   version: z.number().int().positive(),
+  checkInLocation: attendancePunchLocationSchema.nullable().optional(),
+  checkOutLocation: attendancePunchLocationSchema.nullable().optional(),
 });
 export type AttendanceRecord = z.infer<typeof attendanceRecordSchema>;
 
@@ -1377,13 +1444,64 @@ export const attendanceOverviewSchema = z.strictObject({
   correctionsTotal: z.number().int().nonnegative(),
   summary: attendanceSummarySchema.optional(),
   selectedMonth: z.string().optional(),
+  assignedShift: z
+    .strictObject({
+      code: z.string(),
+      name: z.string(),
+      startTime: clockSchema,
+      endTime: clockSchema,
+      breakMinutes: z.number().int().nonnegative(),
+    })
+    .nullable()
+    .optional(),
 });
 export type AttendanceOverview = z.infer<typeof attendanceOverviewSchema>;
+export const attendanceTeamStatusFilterSchema = z.enum([
+  "in",
+  "done",
+  "half_day",
+  "absent",
+  "leave",
+  "not_in",
+  "weekend",
+  "holiday",
+  "present",
+  "absent_or_not_in",
+  "late",
+  "missing_checkout",
+]);
+export type AttendanceTeamStatusFilter = z.infer<
+  typeof attendanceTeamStatusFilterSchema
+>;
+export const attendanceTeamQuerySchema = z.strictObject({
+  date: z.iso.date().optional(),
+  q: z.string().trim().max(120).optional(),
+  department: z.string().trim().max(120).optional(),
+  managerId: z.uuid().optional(),
+  location: z.string().trim().max(120).optional(),
+  status: attendanceTeamStatusFilterSchema.optional(),
+});
+export type AttendanceTeamQuery = z.infer<typeof attendanceTeamQuerySchema>;
+export const attendanceTeamSummarySchema = z.strictObject({
+  total: z.number().int().nonnegative(),
+  present: z.number().int().nonnegative(),
+  halfDay: z.number().int().nonnegative(),
+  absent: z.number().int().nonnegative(),
+  notIn: z.number().int().nonnegative(),
+  onLeave: z.number().int().nonnegative(),
+  late: z.number().int().nonnegative(),
+  missingCheckout: z.number().int().nonnegative(),
+  pendingCorrections: z.number().int().nonnegative(),
+});
+export type AttendanceTeamSummary = z.infer<typeof attendanceTeamSummarySchema>;
 export const attendanceTeamMemberSchema = z.strictObject({
   employeeId: z.uuid(),
+  employeeCode: z.string().nullable().optional(),
   name: z.string(),
   initials: z.string(),
   department: z.string(),
+  designation: z.string().nullable().optional(),
+  location: z.string().nullable().optional(),
   managerId: z.uuid().nullable().optional(),
   managerName: z.string().nullable().optional(),
   status: z.enum([
@@ -1400,7 +1518,14 @@ export const attendanceTeamMemberSchema = z.strictObject({
   checkOut: clockSchema.nullable(),
   minutes: z.number().int().nonnegative().nullable().optional(),
   isLate: z.boolean().optional(),
+  lateMinutes: z.number().int().nonnegative().nullable().optional(),
+  sessionsCount: z.number().int().nonnegative().optional(),
+  missingCheckout: z.boolean().optional(),
+  leaveType: z.string().nullable().optional(),
   shiftName: z.string().nullable().optional(),
+  isWfh: z.boolean().optional(),
+  checkInLocation: attendancePunchLocationSchema.nullable().optional(),
+  checkOutLocation: attendancePunchLocationSchema.nullable().optional(),
 });
 export const attendanceTeamSchema = z.strictObject({
   date: z.iso.date(),
@@ -1410,11 +1535,16 @@ export const attendanceTeamSchema = z.strictObject({
   decided: z.array(attendanceCorrectionSchema),
   pendingTotal: z.number().int().nonnegative(),
   decidedTotal: z.number().int().nonnegative(),
+  summary: attendanceTeamSummarySchema.optional(),
+  facets: monitoringFacetsSchema.optional(),
 });
 export type AttendanceTeam = z.infer<typeof attendanceTeamSchema>;
-export const attendanceCheckInSchema = z.strictObject({});
+export const attendanceCheckInSchema = z.strictObject({
+  location: attendanceGeoInputSchema.optional(),
+});
 export const attendanceCheckOutSchema = z.strictObject({
   version: z.number().int().positive(),
+  location: attendanceGeoInputSchema.optional(),
 });
 export const attendanceCorrectionCreateSchema = z
   .strictObject({
@@ -4007,3 +4137,4 @@ export * from "./helpdesk";
 export * from "./engage";
 export * from "./learn";
 export * from "./shift";
+export * from "./settings";

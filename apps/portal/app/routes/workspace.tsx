@@ -64,7 +64,14 @@ import {
   type NavSectionType,
 } from "@anvi/ui";
 import { roleLabels, type Me, type Branding } from "@anvi/contracts";
-import { ApiError, useMe, useBranding, useApprovals, mutate } from "../lib/api";
+import {
+  ApiError,
+  useMe,
+  useBranding,
+  useApprovals,
+  useRuntimeSettings,
+  mutate,
+} from "../lib/api";
 import { usePreferences } from "../lib/preferences";
 import { copy } from "../lib/copy";
 import { Brand } from "../components/brand";
@@ -113,6 +120,7 @@ export default function Workspace() {
 }
 function Shell({ me }: { me: Me }) {
   const brandingQuery = useBranding();
+  const runtime = useRuntimeSettings(true).data;
   const client = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
@@ -379,6 +387,12 @@ function Shell({ me }: { me: Me }) {
       visible: me.permissions.includes("branding.write"),
     },
     {
+      to: "/hr-settings",
+      label: copy.nav.hrSettings,
+      icon: SlidersHorizontal,
+      visible: me.permissions.includes("settings.manage"),
+    },
+    {
       to: "/insights",
       label: copy.nav.insights,
       icon: ChartLineUp,
@@ -419,7 +433,14 @@ function Shell({ me }: { me: Me }) {
     ],
     [
       copy.nav.groups.admin,
-      ["/reports", "/insights", "/activity", "/configuration", "/settings"],
+      [
+        "/reports",
+        "/insights",
+        "/activity",
+        "/configuration",
+        "/settings",
+        "/hr-settings",
+      ],
     ],
   ];
   const sections: NavSectionType[] = groupOf
@@ -448,8 +469,8 @@ function Shell({ me }: { me: Me }) {
     href === "/"
       ? location.pathname === "/"
       : Boolean(href) &&
-        (location.pathname === href ||
-          location.pathname.startsWith(`${href}/`));
+      (location.pathname === href ||
+        location.pathname.startsWith(`${href}/`));
   const title = location.pathname.startsWith("/people/")
     ? "Employee profile"
     : location.pathname === "/preferences"
@@ -749,6 +770,30 @@ function Shell({ me }: { me: Me }) {
                 </Button>
               </div>
             )}
+            {runtime?.announcementEnabled &&
+              (runtime.announcementTitle || runtime.announcementMessage) && (
+                <div
+                  role="status"
+                  style={{
+                    marginBottom: "14px",
+                    padding: "12px 16px",
+                    borderRadius: "12px",
+                    border: "1px solid var(--border)",
+                    background: "var(--surface)",
+                  }}
+                >
+                  {runtime.announcementTitle && (
+                    <strong style={{ display: "block", fontSize: "14px" }}>
+                      {runtime.announcementTitle}
+                    </strong>
+                  )}
+                  {runtime.announcementMessage && (
+                    <span style={{ fontSize: "13px", color: "var(--muted)" }}>
+                      {runtime.announcementMessage}
+                    </span>
+                  )}
+                </div>
+              )}
             {brandingQuery.error ? (
               <ErrorState
                 message={brandingQuery.error.message}
@@ -756,6 +801,19 @@ function Shell({ me }: { me: Me }) {
               />
             ) : !brand || busy ? (
               <LoadingState />
+            ) : !(
+              me.roles.includes("hr_admin") ||
+              me.roles.includes("platform_admin")
+            ) &&
+              (runtime?.maintenanceMode ||
+                runtime?.employeePortalEnabled === false) ? (
+              <ErrorState
+                message={
+                  runtime?.maintenanceMode
+                    ? runtime.maintenanceMessage
+                    : "Employee portal access is temporarily disabled by HR settings."
+                }
+              />
             ) : (
               <Outlet
                 context={{ me, branding: brand, switchRole } satisfies Context}

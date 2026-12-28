@@ -26,6 +26,14 @@ import {
 } from "@anvi/contracts";
 import type { z } from "zod";
 import type { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
+import { buildAssetNoticeEmail } from "./mail.workflow.templates";
+import {
+  dispatchWorkflowMail,
+  isEmailNotificationsEnabled,
+  lookupNotificationEmployees,
+  portalLink,
+} from "./mail.notifier";
 
 const stamp = (column: string) =>
   `to_char(${column} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
@@ -59,7 +67,13 @@ const ruleErrors: Record<string, (message: string) => Error> = {
 // transitions, who may act, immutable history). This class sequences the steps,
 // checks versions and writes audit and outbox rows in the same transaction.
 export class AssetStore {
-  constructor(private readonly platform: PlatformStore) {}
+  private readonly mail: MailService;
+  constructor(
+    private readonly platform: PlatformStore,
+    mail?: MailService,
+  ) {
+    this.mail = mail ?? new MailService(platform.config);
+  }
 
   async mine(actor: Principal): Promise<MyAssets> {
     this.platform.require(actor, "asset.self");
@@ -188,14 +202,14 @@ export class AssetStore {
     );
   }
 
-  issue(
+  async issue(
     actor: Principal,
     id: string,
     input: z.infer<typeof assetIssueSchema>,
     requestId: string,
   ) {
     this.platform.require(actor, "asset.manage");
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const before = (await this.locked(client, id, input.version)).asset;
         const issuedOn = input.issuedOn ?? (await this.today(client));
@@ -229,9 +243,34 @@ export class AssetStore {
             after: this.snapshot(detail.asset),
           },
         );
-        return detail;
+        const recipients =
+          input.employeeId !== actor.employeeId &&
+          (await isEmailNotificationsEnabled(client, actor))
+            ? await lookupNotificationEmployees(client, actor, [
+                input.employeeId,
+              ])
+            : [];
+        return { detail, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "asset_issued",
+        rendered: buildAssetNoticeEmail({
+          event: "issued",
+          employeeName: outcome.recipients[0]!.name,
+          assetName: outcome.detail.asset.name,
+          assetTag: outcome.detail.asset.tag,
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/assets"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.detail;
   }
 
   receive(

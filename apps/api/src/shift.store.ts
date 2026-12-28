@@ -61,6 +61,14 @@ import {
 } from "@anvi/contracts";
 import type { z } from "zod";
 import type { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
+import { buildShiftEmail } from "./mail.workflow.templates";
+import {
+  dispatchWorkflowMail,
+  isEmailNotificationsEnabled,
+  lookupNotificationEmployees,
+  portalLink,
+} from "./mail.notifier";
 
 const stamp = (column: string) =>
   `to_char(${column} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
@@ -213,7 +221,13 @@ const isMonday = (iso: string) => new Date(dayMs(iso)).getUTCDay() === 1;
 // shapes replies, takes the same advisory locks first, and writes audit and outbox rows with ids,
 // statuses, counts and flags only: never names or reasons.
 export class ShiftStore {
-  constructor(private readonly platform: PlatformStore) {}
+  private readonly mail: MailService;
+  constructor(
+    private readonly platform: PlatformStore,
+    mail?: MailService,
+  ) {
+    this.mail = mail ?? new MailService(platform.config);
+  }
 
   private scope(actor: Principal): Scope | undefined {
     if (scopeFor(actor, "shift.manage")) return "manage";
@@ -537,7 +551,7 @@ export class ShiftStore {
       throw new BadRequestException("No dates in that range match the days.");
     const ids = dates.map(() => randomUUID());
     const batchId = dates.length > 1 ? randomUUID() : null;
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         // Every shift in the request is checked; any refusal refuses the whole request.
         await client.query(
@@ -574,13 +588,52 @@ export class ShiftStore {
             afterPublish: flagged,
           },
         );
-        return shfAssignResultSchema.parse({
-          batchId,
-          created: ids.length,
-          assignmentIds: ids,
-        });
+        const recipients =
+          flagged > 0 &&
+          input.employeeId !== actor.employeeId &&
+          (await isEmailNotificationsEnabled(client, actor))
+            ? await lookupNotificationEmployees(client, actor, [
+                input.employeeId,
+              ])
+            : [];
+        return {
+          result: shfAssignResultSchema.parse({
+            batchId,
+            created: ids.length,
+            assignmentIds: ids,
+          }),
+          recipients,
+        };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "shift_changed",
+        rendered: buildShiftEmail({
+          event: "changed",
+          recipientName: outcome.recipients[0]?.name,
+          summary:
+            "Your published shift schedule has been updated. Please review the affected dates.",
+          details: [
+            {
+              label: "Dates",
+              value:
+                dates.length === 1
+                  ? dates[0]!
+                  : `${dates[0]} to ${dates[dates.length - 1]}`,
+            },
+            { label: "Shifts Affected", value: String(dates.length) },
+          ],
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/shifts"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.result;
   }
   async cancel(
     actor: Principal,
@@ -589,7 +642,7 @@ export class ShiftStore {
     requestId: string,
   ): Promise<ShfAssignmentDetail> {
     const scope = this.plan(actor);
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         await this.lock(client, "shf-assignment", id);
         const row = await this.read(
@@ -609,12 +662,17 @@ export class ShiftStore {
           throw new ForbiddenException(
             "Only HR or the person's manager cancels a shift.",
           );
-        const after = (
-          await client.query<{ f: boolean }>(
-            "SELECT after_publish AS f FROM shf_assignment WHERE id=$1",
+        const afterRow = (
+          await client.query<{
+            f: boolean;
+            employeeId: string;
+            workDate: string;
+          }>(
+            `SELECT after_publish AS f, employee_id AS "employeeId", to_char(work_date,'YYYY-MM-DD') AS "workDate"
+             FROM shf_assignment WHERE id=$1`,
             [id],
           )
-        ).rows[0]!.f;
+        ).rows[0]!;
         await this.record(
           client,
           actor,
@@ -623,11 +681,44 @@ export class ShiftStore {
           `shf-assignment:${id}`,
           id,
           row.version + 1,
-          { from: "active", to: "cancelled", afterPublish: after },
+          { from: "active", to: "cancelled", afterPublish: afterRow.f },
         );
-        return this.assignment(client, actor, id, scope);
+        const recipients =
+          afterRow.f &&
+          afterRow.employeeId !== actor.employeeId &&
+          (await isEmailNotificationsEnabled(client, actor))
+            ? await lookupNotificationEmployees(client, actor, [
+                afterRow.employeeId,
+              ])
+            : [];
+        return {
+          detail: await this.assignment(client, actor, id, scope),
+          recipients,
+          workDate: afterRow.workDate,
+        };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "shift_changed",
+        rendered: buildShiftEmail({
+          event: "changed",
+          recipientName: outcome.recipients[0]?.name,
+          summary: `Your published shift on ${outcome.workDate} was cancelled.`,
+          details: [
+            { label: "Date", value: outcome.workDate },
+            { label: "Status", value: "Cancelled" },
+          ],
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/shifts"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.detail;
   }
   private async assignment(
     client: PoolClient,
@@ -701,7 +792,7 @@ export class ShiftStore {
   ): Promise<ShfWeek> {
     this.manage(actor);
     this.monday(weekStart);
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         await client.query(
           "INSERT INTO shf_week(tenant_id,entity_id,week_start) VALUES ($1,$2,$3)",
@@ -723,9 +814,48 @@ export class ShiftStore {
           1,
           { weekStart, shifts },
         );
-        return this.weekRow(client, weekStart, true);
+        const empRows = await client.query<{ employeeId: string }>(
+          `SELECT DISTINCT employee_id AS "employeeId"
+           FROM shf_assignment
+           WHERE status='active' AND work_date BETWEEN $1::date AND $1::date+6`,
+          [weekStart],
+        );
+        const recipients =
+          empRows.rows.length > 0 &&
+          (await isEmailNotificationsEnabled(client, actor))
+            ? await lookupNotificationEmployees(
+                client,
+                actor,
+                empRows.rows.map((r) => r.employeeId),
+              )
+            : [];
+        return {
+          week: await this.weekRow(client, weekStart, true),
+          shifts,
+          recipients,
+        };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "shift_roster_published",
+        rendered: buildShiftEmail({
+          event: "published",
+          summary: `The shift roster for week starting ${weekStart} has been published.`,
+          details: [
+            { label: "Week Starting", value: weekStart },
+            { label: "Scheduled Shifts", value: String(outcome.shifts) },
+          ],
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/shifts"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.week;
   }
   private async weekRow(
     client: PoolClient,
@@ -836,7 +966,7 @@ export class ShiftStore {
     requestId: string,
   ): Promise<ShfSwap> {
     const scope = this.see(actor);
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const id = randomUUID();
         await client.query(
@@ -859,9 +989,41 @@ export class ShiftStore {
           1,
           { status: "proposed" },
         );
-        return this.swap(client, actor, id, scope);
+        const swap = await this.swap(client, actor, id, scope);
+        const recipients =
+          swap.colleague.employeeId !== actor.employeeId &&
+          (await isEmailNotificationsEnabled(client, actor))
+            ? await lookupNotificationEmployees(client, actor, [
+                swap.colleague.employeeId,
+              ])
+            : [];
+        return { swap, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "shift_swap_requested",
+        rendered: buildShiftEmail({
+          event: "swap_requested",
+          recipientName: outcome.swap.colleague.employeeName,
+          summary: `${outcome.swap.requester.employeeName} has proposed a shift swap on ${outcome.swap.workDate}.`,
+          details: [
+            { label: "Date", value: outcome.swap.workDate },
+            {
+              label: "Requested By",
+              value: outcome.swap.requester.employeeName,
+            },
+          ],
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/shifts"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.swap;
   }
   async swapStep(
     actor: Principal,
@@ -874,7 +1036,7 @@ export class ShiftStore {
     const { to, event } = swapSteps[step];
     if (step === "reject" && !input.reason)
       throw new BadRequestException("Give a reason of 3 to 300 characters.");
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         await this.lock(client, "shf-swap", id);
         const row = await this.read(
@@ -898,9 +1060,42 @@ export class ShiftStore {
           row.version + 1,
           { from: row.status, to },
         );
-        return this.swap(client, actor, id, scope);
+        const swap = await this.swap(client, actor, id, scope);
+        const recipients =
+          (step === "accept" ||
+            step === "decline" ||
+            step === "approve" ||
+            step === "reject") &&
+          (await isEmailNotificationsEnabled(client, actor))
+            ? await lookupNotificationEmployees(client, actor, [
+                swap.requester.employeeId,
+                swap.colleague.employeeId,
+              ])
+            : [];
+        return { swap, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "shift_swap_decided",
+        rendered: buildShiftEmail({
+          event: "swap_decided",
+          summary: `Shift swap for ${outcome.swap.workDate} status is now ${to}.`,
+          details: [
+            { label: "Date", value: outcome.swap.workDate },
+            { label: "Status", value: to },
+            ...(input.reason ? [{ label: "Note", value: input.reason }] : []),
+          ],
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/shifts"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.swap;
   }
   private async swap(
     client: PoolClient,

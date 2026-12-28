@@ -6,6 +6,8 @@ import {
   attendanceCheckInSchema,
   attendanceCheckOutSchema,
   attendanceCorrectionCreateSchema,
+  attendanceTeamQuerySchema,
+  leaveApprovalsQuerySchema,
   holidayCreateSchema,
   holidayUpdateSchema,
   workWeekUpdateSchema,
@@ -142,5 +144,41 @@ describe("calendar contracts", () => {
         date: "2026-11-10",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("monitoring query contracts", () => {
+  it("validates team attendance and leave approvals filter parameters", () => {
+    expect(
+      attendanceTeamQuerySchema.safeParse({
+        date: "2026-12-01",
+        q: "Maya",
+        department: "Engineering",
+        location: "Bengaluru",
+        managerId: "00000000-0000-4000-8000-000000000001",
+        status: "missing_checkout",
+      }).success,
+    ).toBe(true);
+    expect(
+      attendanceTeamQuerySchema.safeParse({ status: "bogus" }).success,
+    ).toBe(false);
+    expect(
+      attendanceTeamQuerySchema.safeParse({ managerId: "not-a-uuid" }).success,
+    ).toBe(false);
+    expect(
+      leaveApprovalsQuerySchema.safeParse({
+        state: "approved",
+        from: "2026-12-01",
+        to: "2026-12-31",
+        limit: "50",
+        offset: "0",
+      }).success,
+    ).toBe(true);
+    expect(leaveApprovalsQuerySchema.safeParse({ limit: 500 }).success).toBe(
+      false,
+    );
+    expect(leaveApprovalsQuerySchema.safeParse({ unknown: "1" }).success).toBe(
+      false,
+    );
   });
 });

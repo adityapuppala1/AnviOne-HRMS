@@ -29,6 +29,19 @@ import {
 } from "@anvi/contracts";
 import type { z } from "zod";
 import type { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
+import {
+  buildExpenseDecidedEmail,
+  buildExpensePaidEmail,
+  buildExpenseSubmittedEmail,
+} from "./mail.workflow.templates";
+import {
+  dispatchWorkflowMail,
+  isEmailNotificationsEnabled,
+  lookupNotificationEmployees,
+  lookupRoleNotificationRecipients,
+  portalLink,
+} from "./mail.notifier";
 
 const stamp = (column: string) =>
   `to_char(${column} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
@@ -68,7 +81,13 @@ type Status = "approved" | "rejected" | "paid" | "cancelled";
 // Who may move a claim, the order of steps, the limits and the receipt rule all live in
 // the database guards; the store only shapes requests and replies.
 export class ExpenseStore {
-  constructor(private readonly platform: PlatformStore) {}
+  private readonly mail: MailService;
+  constructor(
+    private readonly platform: PlatformStore,
+    mail?: MailService,
+  ) {
+    this.mail = mail ?? new MailService(platform.config);
+  }
 
   async mine(actor: Principal): Promise<MyExpenses> {
     this.platform.require(actor, "expense.self");
@@ -77,13 +96,13 @@ export class ExpenseStore {
     );
   }
 
-  submit(
+  async submit(
     actor: Principal,
     input: z.infer<typeof expenseSubmitSchema>,
     requestId: string,
   ) {
     this.platform.require(actor, "expense.self");
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const id = randomUUID();
         await client.query(
@@ -120,9 +139,42 @@ export class ExpenseStore {
           },
         );
         await this.event(client, actor, id, 1, "expense.submitted.v1");
-        return this.own(client, actor);
+        const created = await this.read(client, actor, id);
+        let recipients: Awaited<
+          ReturnType<typeof lookupNotificationEmployees>
+        > = [];
+        if (await isEmailNotificationsEnabled(client, actor)) {
+          const mgrRes = await client.query<{ managerId: string | null }>(
+            `SELECT manager_id AS "managerId" FROM employee_directory WHERE id=$1`,
+            [actor.employeeId],
+          );
+          const managerId = mgrRes.rows[0]?.managerId ?? null;
+          recipients = managerId
+            ? await lookupNotificationEmployees(client, actor, [managerId])
+            : await lookupRoleNotificationRecipients(client, actor, [
+                "hr_admin",
+              ]);
+        }
+        return { own: await this.own(client, actor), created, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "expense_submitted",
+        rendered: buildExpenseSubmittedEmail({
+          employeeName: outcome.created.employeeName,
+          claimTitle: outcome.created.title,
+          amountFormatted: `${outcome.created.currency} ${(outcome.created.amountMinor / 100).toFixed(2)}`,
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/expenses"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.own;
   }
 
   cancelMine(
@@ -345,7 +397,7 @@ export class ExpenseStore {
     });
   }
 
-  private decide(
+  private async decide(
     actor: Principal,
     permission: "expense.approve" | "expense.manage",
     id: string,
@@ -354,7 +406,7 @@ export class ExpenseStore {
     change: Change,
   ) {
     this.platform.require(actor, permission);
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const row = await this.locked(client, id, version);
         await this.move(
@@ -366,9 +418,56 @@ export class ExpenseStore {
           change.status,
           change,
         );
-        return this.read(client, actor, id);
+        const claim = await this.read(client, actor, id);
+        const recipients =
+          row.employeeId !== actor.employeeId &&
+          (change.status === "approved" ||
+            change.status === "rejected" ||
+            change.status === "paid") &&
+          (await isEmailNotificationsEnabled(client, actor))
+            ? await lookupNotificationEmployees(client, actor, [row.employeeId])
+            : [];
+        return { claim, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      const amountFormatted = `${outcome.claim.currency} ${(outcome.claim.amountMinor / 100).toFixed(2)}`;
+      if (change.status === "approved" || change.status === "rejected") {
+        await dispatchWorkflowMail(this.mail, {
+          recipients: outcome.recipients,
+          excludeEmployeeId: actor.employeeId,
+          category: "expense_decided",
+          rendered: buildExpenseDecidedEmail({
+            employeeName: outcome.claim.employeeName,
+            claimTitle: outcome.claim.title,
+            amountFormatted,
+            status: change.status,
+            reason: change.note ?? null,
+            portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/expenses"),
+          }),
+          correlationId: requestId,
+        });
+      } else if (change.status === "paid") {
+        await dispatchWorkflowMail(this.mail, {
+          recipients: outcome.recipients,
+          excludeEmployeeId: actor.employeeId,
+          category: "expense_paid",
+          rendered: buildExpensePaidEmail({
+            employeeName: outcome.claim.employeeName,
+            claimTitle: outcome.claim.title,
+            amountFormatted,
+            paidOn: outcome.claim.paidOn ?? change.paidOn ?? "",
+            reference:
+              outcome.claim.paymentReference ?? change.paymentReference ?? "",
+            portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/expenses"),
+          }),
+          correlationId: requestId,
+        });
+      }
+    }
+
+    return outcome.claim;
   }
 
   private async move(

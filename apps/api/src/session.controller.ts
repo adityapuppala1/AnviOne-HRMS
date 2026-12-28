@@ -10,6 +10,7 @@ import {
   Param,
   ForbiddenException,
   NotFoundException,
+  ServiceUnavailableException,
 } from "@nestjs/common";
 import type { Response } from "express";
 import { z } from "zod";
@@ -22,6 +23,7 @@ import {
 } from "@anvi/contracts";
 import { PlatformStore } from "./platform.store";
 import { EmployeeAuthStore } from "./employee-auth.store";
+import { readDefaultPortalAccess } from "./settings.store";
 import { parse } from "./http";
 import {
   DEMO_ISSUER,
@@ -164,10 +166,14 @@ export class SessionController {
     await this.store.pool.query("SELECT 1");
     return { status: "ready" };
   }
-  @Get("api/v1/auth/config") authConfig() {
+  @Get("api/v1/auth/config") async authConfig() {
+    const access = await readDefaultPortalAccess(this.store.pool);
     return {
       mode: this.store.config.AUTH_MODE,
       demo: this.store.config.AUTH_MODE === "demo",
+      maintenanceMode: access.maintenanceMode,
+      maintenanceMessage: access.maintenanceMessage,
+      employeePortalEnabled: access.employeePortalEnabled,
     };
   }
   // Demo personas for the sign-in screen: names and roles come from the live
@@ -216,6 +222,18 @@ export class SessionController {
       DEMO_ISSUER,
       demoPersonas.find((p) => p.key === persona)!.subject,
     );
+    const access = await readDefaultPortalAccess(this.store.pool);
+    const isAdmin =
+      actor.roles.includes("hr_admin") ||
+      actor.roles.includes("platform_admin");
+    if (!isAdmin && access.maintenanceMode) {
+      throw new ServiceUnavailableException(access.maintenanceMessage);
+    }
+    if (!isAdmin && !access.employeePortalEnabled) {
+      throw new ServiceUnavailableException(
+        "Employee portal access is currently disabled by HR settings.",
+      );
+    }
     setSessionCookie(
       this.store,
       res,

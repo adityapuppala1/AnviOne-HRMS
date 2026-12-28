@@ -18,7 +18,9 @@ import {
   useLeave,
   useMyAssets,
   useMyPolicies,
+  useRuntimeSettings,
 } from "../lib/api";
+import { captureCurrentLocation } from "../lib/geolocation";
 import { usePreferences } from "../lib/preferences";
 import { todayCopy as text } from "../lib/copy/today";
 import "./today.css";
@@ -64,6 +66,7 @@ export function TodayPanel({ me, waiting }: { me: Me; waiting: number }) {
 
 function AttendanceCard({ me }: { me: Me }) {
   const { data } = useAttendance(true);
+  const runtime = useRuntimeSettings(true).data;
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -72,15 +75,20 @@ function AttendanceCard({ me }: { me: Me }) {
   const status = data.days.find((d) => d.date === data.today)?.status;
   const offDay =
     status === "leave" || status === "holiday" || status === "weekend";
+  const trackingDisabled =
+    runtime !== undefined &&
+    (!runtime.attendanceEnabled || !runtime.checkInOutEnabled);
   async function punch() {
     setBusy(true);
     setError("");
     try {
+      const location = await captureCurrentLocation();
       if (record)
         await mutate("/attendance/check-out", me.csrfToken, {
           version: record.version,
+          location,
         });
-      else await mutate("/attendance/check-in", me.csrfToken, {});
+      else await mutate("/attendance/check-in", me.csrfToken, { location });
       await client.invalidateQueries({ queryKey: ["attendance"] });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : text.attendance.failed);
@@ -133,7 +141,7 @@ function AttendanceCard({ me }: { me: Me }) {
         {!offDay && !finished && (
           <Button
             className="today-primary-btn"
-            isDisabled={busy}
+            isDisabled={busy || trackingDisabled}
             onPress={() => void punch()}
           >
             {busy

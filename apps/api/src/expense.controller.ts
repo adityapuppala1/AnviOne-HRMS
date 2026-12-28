@@ -1,6 +1,7 @@
 import {
   Controller,
   Inject,
+  Optional,
   Get,
   Post,
   Put,
@@ -21,6 +22,7 @@ import {
   expenseSubmitSchema,
 } from "@anvi/contracts";
 import { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
 import { ExpenseStore } from "./expense.store";
 import { parse } from "./http";
 import { type AppRequest } from "./auth";
@@ -29,8 +31,11 @@ import { type AppRequest } from "./auth";
 @Controller()
 export class ExpenseController {
   private readonly expenses;
-  constructor(@Inject(PlatformStore) store: PlatformStore) {
-    this.expenses = new ExpenseStore(store);
+  constructor(
+    @Inject(PlatformStore) store: PlatformStore,
+    @Optional() @Inject(MailService) mail?: MailService,
+  ) {
+    this.expenses = new ExpenseStore(store, mail);
   }
   @Get("api/v1/expenses/mine") mine(@Req() req: AppRequest) {
     return this.expenses.mine(req.actor);

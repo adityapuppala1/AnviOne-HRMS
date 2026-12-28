@@ -53,6 +53,14 @@ import {
 } from "@anvi/contracts";
 import type { z } from "zod";
 import type { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
+import { buildPerformanceEmail } from "./mail.workflow.templates";
+import {
+  dispatchWorkflowMail,
+  isEmailNotificationsEnabled,
+  lookupNotificationEmployees,
+  portalLink,
+} from "./mail.notifier";
 
 const stamp = (column: string) =>
   `to_char(${column} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
@@ -134,7 +142,13 @@ export type CycleStep = keyof typeof cycleSteps;
 // one order (goal or cycle or review first, then the row) and writes audit and outbox rows that
 // carry ids, statuses and counts but never titles, names, comments, reasons, ratings or values.
 export class PerformanceStore {
-  constructor(private readonly platform: PlatformStore) {}
+  private readonly mail: MailService;
+  constructor(
+    private readonly platform: PlatformStore,
+    mail?: MailService,
+  ) {
+    this.mail = mail ?? new MailService(platform.config);
+  }
 
   private scope(actor: Principal) {
     return (
@@ -620,7 +634,7 @@ export class PerformanceStore {
     requestId: string,
   ): Promise<PerfCycleOpened> {
     this.platform.require(actor, "performance.manage");
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const row = await this.lockCycle(client, id, input.version);
         await client.query(
@@ -660,13 +674,54 @@ export class PerformanceStore {
           row.version + 1,
           { from: row.status, to: "active", generated, skippedNoManager },
         );
-        return perfCycleOpenedSchema.parse({
-          cycle: await this.cycle(client, actor, id),
-          generated,
-          skippedNoManager,
-        });
+        const cycle = await this.cycle(client, actor, id);
+        let recipients: Awaited<
+          ReturnType<typeof lookupNotificationEmployees>
+        > = [];
+        if (
+          generated > 0 &&
+          (await isEmailNotificationsEnabled(client, actor))
+        ) {
+          const revEmps = await client.query<{ employeeId: string }>(
+            `SELECT DISTINCT employee_id AS "employeeId" FROM perf_review WHERE cycle_id=$1`,
+            [id],
+          );
+          recipients = await lookupNotificationEmployees(
+            client,
+            actor,
+            revEmps.rows.map((r) => r.employeeId),
+          );
+        }
+        return {
+          opened: perfCycleOpenedSchema.parse({
+            cycle,
+            generated,
+            skippedNoManager,
+          }),
+          recipients,
+        };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "perf_cycle_opened",
+        rendered: buildPerformanceEmail({
+          event: "cycle_opened",
+          cycleName: outcome.opened.cycle.name,
+          summary: `The "${outcome.opened.cycle.name}" performance review cycle is now open. Sign in to complete your self-review.`,
+          portalUrl: portalLink(
+            this.platform.config.APP_ORIGIN,
+            "/performance",
+          ),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.opened;
   }
 
   async cycleStep(
@@ -799,7 +854,7 @@ export class PerformanceStore {
     requestId: string,
   ) {
     this.platform.require(actor, "performance.manage");
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const row = await this.lockReview(client, id, input.version);
         await client.query(
@@ -816,9 +871,46 @@ export class PerformanceStore {
           row.version + 1,
           { cycleId: row.cycleId, from: row.status, to: "finalised" },
         );
-        return this.review(client, actor, id);
+        const detail = await this.review(client, actor, id);
+        const cycleRes = await client.query<{ name: string }>(
+          "SELECT name FROM perf_cycle WHERE id=$1",
+          [row.cycleId],
+        );
+        const recipients =
+          detail.review.employeeId !== actor.employeeId &&
+          (await isEmailNotificationsEnabled(client, actor))
+            ? await lookupNotificationEmployees(client, actor, [
+                detail.review.employeeId,
+              ])
+            : [];
+        return {
+          detail,
+          cycleName: cycleRes.rows[0]?.name ?? "Performance Cycle",
+          recipients,
+        };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "perf_review_finalised",
+        rendered: buildPerformanceEmail({
+          event: "review_finalised",
+          recipientName: outcome.detail.review.employeeName,
+          cycleName: outcome.cycleName,
+          summary: `Your performance review for "${outcome.cycleName}" has been finalised by HR. Sign in to view the completed review.`,
+          portalUrl: portalLink(
+            this.platform.config.APP_ORIGIN,
+            "/performance",
+          ),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.detail;
   }
 
   // ---- Shaping ----

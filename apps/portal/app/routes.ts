@@ -39,6 +39,7 @@ export default [
     route("configuration", "routes/configuration.tsx"),
     route("preferences", "routes/preferences.tsx"),
     route("settings", "routes/settings.tsx"),
+    route("hr-settings", "routes/hr-settings.tsx"),
     route("activity", "routes/activity.tsx"),
     route("insights", "routes/insights.tsx"),
     route("help", "routes/help.tsx"),

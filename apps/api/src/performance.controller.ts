@@ -1,6 +1,7 @@
 import {
   Controller,
   Inject,
+  Optional,
   Get,
   Post,
   Put,
@@ -30,6 +31,7 @@ import {
   perfReviewSubmitSchema,
 } from "@anvi/contracts";
 import { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
 import { PerformanceStore } from "./performance.store";
 import { parse } from "./http";
 import { type AppRequest } from "./auth";
@@ -45,8 +47,11 @@ const reviewKind = z.enum(["self", "manager"]);
 @Controller("api/v1/performance")
 export class PerformanceController {
   private readonly performance;
-  constructor(@Inject(PlatformStore) store: PlatformStore) {
-    this.performance = new PerformanceStore(store);
+  constructor(
+    @Inject(PlatformStore) store: PlatformStore,
+    @Optional() @Inject(MailService) mail?: MailService,
+  ) {
+    this.performance = new PerformanceStore(store, mail);
   }
 
   @Get("objectives") objectives(

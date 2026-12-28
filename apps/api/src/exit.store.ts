@@ -30,6 +30,15 @@ import {
 import type { z } from "zod";
 import type { PlatformStore } from "./platform.store";
 import { buildOrderBy } from "./sort";
+import { MailService } from "./mail.service";
+import { buildExitEmail } from "./mail.workflow.templates";
+import {
+  dispatchWorkflowMail,
+  isEmailNotificationsEnabled,
+  lookupNotificationEmployees,
+  lookupRoleNotificationRecipients,
+  portalLink,
+} from "./mail.notifier";
 
 const stamp = (column: string) =>
   `to_char(${column} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
@@ -64,7 +73,13 @@ type Locked = { employeeId: string; status: string; version: number };
 // Who may move a case, the order of steps, the clearance rules and the employee's
 // status all live in the database guards; the store only shapes requests and replies.
 export class ExitStore {
-  constructor(private readonly platform: PlatformStore) {}
+  private readonly mail: MailService;
+  constructor(
+    private readonly platform: PlatformStore,
+    mail?: MailService,
+  ) {
+    this.mail = mail ?? new MailService(platform.config);
+  }
 
   async mine(actor: Principal): Promise<MyExit> {
     this.platform.require(actor, "exit.self");
@@ -73,13 +88,13 @@ export class ExitStore {
     );
   }
 
-  submit(
+  async submit(
     actor: Principal,
     input: z.infer<typeof exitSubmitSchema>,
     requestId: string,
   ) {
     this.platform.require(actor, "exit.self");
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const id = await this.insert(client, actor, {
           employeeId: actor.employeeId,
@@ -91,9 +106,46 @@ export class ExitStore {
           details: { kind: "resignation" },
         });
         await this.event(client, actor, id, 1, "exit.submitted.v1");
-        return this.own(client, actor);
+        const own = await this.own(client, actor);
+        let recipients: Awaited<
+          ReturnType<typeof lookupNotificationEmployees>
+        > = [];
+        if (await isEmailNotificationsEnabled(client, actor)) {
+          const mgrRes = await client.query<{ managerId: string | null }>(
+            `SELECT manager_id AS "managerId" FROM employee_directory WHERE id=$1`,
+            [actor.employeeId],
+          );
+          const hrRecipients = await lookupRoleNotificationRecipients(
+            client,
+            actor,
+            ["hr_admin"],
+          );
+          const mgrRecipients = mgrRes.rows[0]?.managerId
+            ? await lookupNotificationEmployees(client, actor, [
+                mgrRes.rows[0].managerId,
+              ])
+            : [];
+          recipients = [...hrRecipients, ...mgrRecipients];
+        }
+        return { own, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "exit_submitted",
+        rendered: buildExitEmail({
+          stage: "submitted",
+          employeeName: outcome.own.current?.case.employeeName ?? actor.name,
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/exits"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.own;
   }
 
   withdrawMine(
@@ -183,14 +235,14 @@ export class ExitStore {
     );
   }
 
-  accept(
+  async accept(
     actor: Principal,
     id: string,
     input: z.infer<typeof exitAcceptSchema>,
     requestId: string,
   ) {
     this.platform.require(actor, "exit.manage");
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const row = await this.locked(client, id, input.version);
         await this.move(client, actor, id, row, requestId, "accepted", {
@@ -203,9 +255,32 @@ export class ExitStore {
             `INSERT INTO exit_clearance(id,tenant_id,entity_id,case_id,item) VALUES ($1,$2,$3,$4,$5)`,
             [randomUUID(), actor.tenantId, actor.entityId, id, item],
           );
-        return this.read(client, id);
+        const detail = await this.read(client, id);
+        const recipients =
+          row.employeeId !== actor.employeeId &&
+          (await isEmailNotificationsEnabled(client, actor))
+            ? await lookupNotificationEmployees(client, actor, [row.employeeId])
+            : [];
+        return { detail, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "exit_accepted",
+        rendered: buildExitEmail({
+          stage: "accepted",
+          employeeName: outcome.detail.case.employeeName,
+          lastWorkingDay: outcome.detail.case.lastWorkingDay,
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/exits"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.detail;
   }
 
   reject(
@@ -289,7 +364,7 @@ export class ExitStore {
     );
   }
 
-  private decide(
+  private async decide(
     actor: Principal,
     id: string,
     version: number,
@@ -298,7 +373,7 @@ export class ExitStore {
     change: { note?: string | null; earlyRelease?: boolean },
   ) {
     this.platform.require(actor, "exit.manage");
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const row = await this.locked(client, id, version);
         // Read by the database guard; only HR reaches this path and the guard.
@@ -307,9 +382,33 @@ export class ExitStore {
             "SELECT set_config('app.exit_early_release','on',true)",
           );
         await this.move(client, actor, id, row, requestId, status, change);
-        return this.read(client, id);
+        const detail = await this.read(client, id);
+        const recipients =
+          status === "completed" &&
+          row.employeeId !== actor.employeeId &&
+          (await isEmailNotificationsEnabled(client, actor))
+            ? await lookupNotificationEmployees(client, actor, [row.employeeId])
+            : [];
+        return { detail, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0 && status === "completed") {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "exit_completed",
+        rendered: buildExitEmail({
+          stage: "completed",
+          employeeName: outcome.detail.case.employeeName,
+          lastWorkingDay: outcome.detail.case.lastWorkingDay,
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/exits"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.detail;
   }
 
   private async move(

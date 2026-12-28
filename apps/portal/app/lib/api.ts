@@ -25,6 +25,8 @@ import {
   leaveApprovalsSchema,
   attendanceOverviewSchema,
   attendanceTeamSchema,
+  type AttendanceTeamQuery,
+  type LeaveApprovalsQuery,
   calendarSchema,
   approvalInboxSchema,
   assetDetailSchema,
@@ -98,6 +100,10 @@ import {
   engSurveyDetailSchema,
   engSurveyResultsSchema,
   engKudosDetailSchema,
+  portalRuntimeSettingsSchema,
+  hrSettingsResponseSchema,
+  wfhListSchema,
+  attendanceCheckInAttemptSchema,
 } from "@anvi/contracts";
 export class ApiError extends Error {
   constructor(
@@ -233,12 +239,46 @@ export const useLeave = (enabled: boolean) =>
     enabled,
     queryFn: ({ signal }) => api("/leave", leaveOverviewSchema, { signal }),
   });
-export const useLeaveApprovals = (enabled: boolean) =>
-  useQuery({
-    queryKey: ["leave", "approvals"],
+export const useLeaveApprovals = (
+  enabled: boolean,
+  filters?: LeaveApprovalsQuery,
+) => {
+  const params = new URLSearchParams();
+  if (filters?.q) params.set("q", filters.q);
+  if (filters?.department) params.set("department", filters.department);
+  if (filters?.managerId) params.set("managerId", filters.managerId);
+  if (filters?.location) params.set("location", filters.location);
+  if (filters?.state) params.set("state", filters.state);
+  if (filters?.from) params.set("from", filters.from);
+  if (filters?.to) params.set("to", filters.to);
+  if (filters?.limit !== undefined) params.set("limit", String(filters.limit));
+  if (filters?.offset !== undefined)
+    params.set("offset", String(filters.offset));
+  const qs = params.toString();
+  return useQuery({
+    queryKey: ["leave", "approvals", qs],
     enabled,
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) =>
-      api("/leave/approvals", leaveApprovalsSchema, { signal }),
+      api(`/leave/approvals${qs ? `?${qs}` : ""}`, leaveApprovalsSchema, {
+        signal,
+      }),
+  });
+};
+export const useEmployeeLeave = (
+  employeeId: string,
+  year?: number,
+  enabled = true,
+) =>
+  useQuery({
+    queryKey: ["employee", employeeId, "leave", year ?? "current"],
+    enabled: enabled && Boolean(employeeId),
+    queryFn: ({ signal }) =>
+      api(
+        `/employees/${encodeURIComponent(employeeId)}/leave${year ? `?year=${year}` : ""}`,
+        leaveOverviewSchema,
+        { signal },
+      ),
   });
 export const useAttendance = (enabled: boolean, month?: string) =>
   useQuery({
@@ -254,18 +294,44 @@ export const useAttendance = (enabled: boolean, month?: string) =>
         { signal },
       ),
   });
-export const useAttendanceTeam = (enabled: boolean, date?: string) =>
+export const useEmployeeAttendance = (
+  employeeId: string,
+  month?: string,
+  enabled = true,
+) =>
   useQuery({
-    queryKey: ["attendance", "team", date ?? "today"],
-    enabled,
-    refetchInterval: 60000,
+    queryKey: ["employee", employeeId, "attendance", month ?? "current"],
+    enabled: enabled && Boolean(employeeId),
     queryFn: ({ signal }) =>
       api(
-        `/attendance/team${date ? `?date=${encodeURIComponent(date)}` : ""}`,
-        attendanceTeamSchema,
+        `/employees/${encodeURIComponent(employeeId)}/attendance${month ? `?month=${encodeURIComponent(month)}` : ""}`,
+        attendanceOverviewSchema,
         { signal },
       ),
   });
+export const useAttendanceTeam = (
+  enabled: boolean,
+  filters?: AttendanceTeamQuery,
+) => {
+  const params = new URLSearchParams();
+  if (filters?.date) params.set("date", filters.date);
+  if (filters?.q) params.set("q", filters.q);
+  if (filters?.department) params.set("department", filters.department);
+  if (filters?.managerId) params.set("managerId", filters.managerId);
+  if (filters?.location) params.set("location", filters.location);
+  if (filters?.status) params.set("status", filters.status);
+  const qs = params.toString();
+  return useQuery({
+    queryKey: ["attendance", "team", qs],
+    enabled,
+    refetchInterval: 60000,
+    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) =>
+      api(`/attendance/team${qs ? `?${qs}` : ""}`, attendanceTeamSchema, {
+        signal,
+      }),
+  });
+};
 export const useCalendar = (year: number | null) =>
   useQuery({
     queryKey: ["calendar", year],
@@ -1027,3 +1093,37 @@ export async function rotateEmployeeCredential(
     },
   );
 }
+
+export const useRuntimeSettings = (enabled = true) =>
+  useQuery({
+    queryKey: ["settings", "runtime"],
+    enabled,
+    staleTime: 30000,
+    queryFn: ({ signal }) =>
+      api("/settings/runtime", portalRuntimeSettingsSchema, { signal }),
+  });
+
+export const useHrSettings = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["settings", "hr"],
+    enabled,
+    queryFn: ({ signal }) =>
+      api("/settings/hr", hrSettingsResponseSchema, { signal }),
+  });
+
+export const useWfh = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["wfh", "list"],
+    enabled,
+    queryFn: ({ signal }) => api("/wfh", wfhListSchema, { signal }),
+  });
+
+export const useAttendanceAttempts = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["attendance", "attempts"],
+    enabled,
+    queryFn: ({ signal }) =>
+      api("/attendance/attempts", z.array(attendanceCheckInAttemptSchema), {
+        signal,
+      }),
+  });

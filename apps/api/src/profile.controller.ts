@@ -1,6 +1,7 @@
 import {
   Controller,
   Inject,
+  Optional,
   Get,
   Post,
   Body,
@@ -19,6 +20,7 @@ import {
   profileWithdrawSchema,
 } from "@anvi/contracts";
 import { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
 import { ProfileStore } from "./profile.store";
 import { parse } from "./http";
 import { type AppRequest } from "./auth";
@@ -28,8 +30,11 @@ import { type AppRequest } from "./auth";
 @Controller()
 export class ProfileController {
   private readonly profiles;
-  constructor(@Inject(PlatformStore) store: PlatformStore) {
-    this.profiles = new ProfileStore(store);
+  constructor(
+    @Inject(PlatformStore) store: PlatformStore,
+    @Optional() @Inject(MailService) mail?: MailService,
+  ) {
+    this.profiles = new ProfileStore(store, mail);
   }
   @Get("api/v1/profile/mine") mine(@Req() req: AppRequest) {
     return this.profiles.mine(req.actor, req.requestId);

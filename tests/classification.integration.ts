@@ -7,6 +7,7 @@ import { makePool, scoped } from "../packages/database/src/index";
 import type {
   EmployeeClassification,
   EmployeeDetail,
+  EmployeeManager,
   OrganizationDirectory,
   OrganizationUnit,
   Role,
@@ -517,6 +518,69 @@ await test("Employee designation, grade and cost centre", async (t) => {
         });
         assert.equal(ended.status, 409);
         assert.match(await ended.text(), /Reclassify/);
+      },
+    );
+
+    await t.test(
+      "HR assigns and clears reporting manager with cycle and permission checks",
+      async () => {
+        const peer = await addEmployment("active");
+        const selfRes = await put(`/people/${worker}/manager`, {
+          managerId: worker,
+          reason,
+        });
+        assert.equal(selfRes.status, 400);
+
+        const inactiveRes = await put(`/people/${worker}/manager`, {
+          managerId: former,
+          reason,
+        });
+        assert.equal(inactiveRes.status, 400);
+
+        const assignRes = await put(`/people/${worker}/manager`, {
+          managerId: actor.employeeId,
+          reason,
+        });
+        assert.equal(assignRes.status, 200, await assignRes.clone().text());
+        const assigned = (await assignRes.json()) as EmployeeManager;
+        assert.equal(assigned.changed, true);
+        assert.equal(assigned.manager?.id, actor.employeeId);
+
+        const peerAssign = await put(`/people/${peer}/manager`, {
+          managerId: worker,
+          reason,
+        });
+        assert.equal(peerAssign.status, 200);
+
+        // Assigning peer (who reports to worker) as worker's manager must fail.
+        const cycleRes = await put(`/people/${worker}/manager`, {
+          managerId: peer,
+          reason,
+        });
+        assert.equal(cycleRes.status, 400);
+
+        await changeRole("employee");
+        assert.equal(
+          (
+            await put(`/people/${worker}/manager`, {
+              managerId: null,
+              reason,
+            })
+          ).status,
+          403,
+        );
+        await changeRole("hr_admin");
+
+        const clearedRes = await put(`/people/${worker}/manager`, {
+          managerId: null,
+          reason,
+        });
+        assert.equal(clearedRes.status, 200);
+        const cleared = (await clearedRes.json()) as EmployeeManager;
+        assert.equal(cleared.changed, true);
+        assert.equal(cleared.manager, null);
+
+        await put(`/people/${peer}/manager`, { managerId: null, reason });
       },
     );
   } finally {

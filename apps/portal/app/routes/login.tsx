@@ -320,6 +320,15 @@ export default function Login() {
           <Badge>{text.badge}</Badge>
           <h2>{text.welcome}</h2>
           <p>{text.welcomeSubtitle}</p>
+          {(config.data?.maintenanceMode ||
+            config.data?.employeePortalEnabled === false) && (
+            <p className="inline-error" role="status">
+              {config.data.maintenanceMode
+                ? config.data.maintenanceMessage ||
+                  "Portal maintenance mode is active for non-admin accounts."
+                : "Employee portal access is currently disabled by HR."}
+            </p>
+          )}
           {config.data?.demo && (
             <div className="demo-login-note">
               <span className="status-dot" />
@@ -465,7 +474,9 @@ export default function Login() {
                         <Button
                           variant="primary"
                           type="submit"
-                          isDisabled={Boolean(busy) || !email.trim() || !password}
+                          isDisabled={
+                            Boolean(busy) || !email.trim() || !password
+                          }
                         >
                           {busy === "login"
                             ? text.employeeLogin.signingIn
@@ -524,7 +535,10 @@ export default function Login() {
                             )}
                           </button>
                         </div>
-                        <ul className="password-rules" aria-label="Password requirements">
+                        <ul
+                          className="password-rules"
+                          aria-label="Password requirements"
+                        >
                           <li className={rules.length ? "met" : ""}>
                             <Check size={12} /> 10+ characters
                           </li>

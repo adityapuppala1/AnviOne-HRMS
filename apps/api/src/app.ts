@@ -43,6 +43,8 @@ import { ProfileController } from "./profile.controller";
 import { ReportController } from "./report.controller";
 import { EventsController } from "./events.controller";
 import { ChatController } from "./chat.controller";
+import { SettingsController } from "./settings.controller";
+import { WfhController } from "./wfh.controller";
 import type { Config } from "./config";
 import { RateLimits, storeUnavailableHandler } from "./rate-limit";
 
@@ -108,6 +110,8 @@ export async function createApp(
       ReportController,
       EventsController,
       ChatController,
+      SettingsController,
+      WfhController,
     ],
     providers: [
       { provide: PlatformStore, useValue: store },

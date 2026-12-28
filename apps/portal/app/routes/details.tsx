@@ -246,9 +246,9 @@ export function MineView({ showHeader = true }: { showHeader?: boolean }) {
     entry.unavailable
       ? text.history.unavailable
       : text.history.changed(
-          entry.oldValue ?? text.history.empty_value,
-          entry.newValue ?? text.history.empty_value,
-        );
+        entry.oldValue ?? text.history.empty_value,
+        entry.newValue ?? text.history.empty_value,
+      );
   return (
     <div className="page-enter details-page">
       {header}
@@ -348,7 +348,7 @@ export function MineView({ showHeader = true }: { showHeader?: boolean }) {
                       label: text.open.note,
                       value:
                         item.status === "rejected" ||
-                        item.status === "withdrawn"
+                          item.status === "withdrawn"
                           ? item.decisionNote
                           : undefined,
                     },
@@ -539,9 +539,9 @@ function OpenRequest({
         <p className="details-callout" role="status">
           {approved
             ? text.open.approvedWaiting(
-                day(request.effectiveOn),
-                request.decidedBy,
-              )
+              day(request.effectiveOn),
+              request.decidedBy,
+            )
             : text.open.waitingHr}
         </p>
         {approved && <p className="details-muted">{text.open.applyHow}</p>}

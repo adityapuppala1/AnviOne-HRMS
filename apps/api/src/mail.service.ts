@@ -7,7 +7,39 @@ export type MailCategory =
   | "employee_password_reset"
   | "candidate_invitation"
   | "candidate_verification_code"
-  | "document_rejected";
+  | "document_rejected"
+  | "candidate_changes_requested"
+  | "onboarding_task_assigned"
+  | "recruit_interview_scheduled"
+  | "recruit_interview_updated"
+  | "document_verified"
+  | "profile_change_decided"
+  | "leave_requested"
+  | "leave_decided"
+  | "attendance_correction_requested"
+  | "attendance_correction_decided"
+  | "wfh_requested"
+  | "wfh_decided"
+  | "expense_submitted"
+  | "expense_decided"
+  | "expense_paid"
+  | "exit_submitted"
+  | "exit_accepted"
+  | "exit_completed"
+  | "helpdesk_case_created"
+  | "helpdesk_agent_assigned"
+  | "helpdesk_public_reply"
+  | "helpdesk_case_resolved"
+  | "policy_published"
+  | "learning_course_assigned"
+  | "asset_issued"
+  | "asset_return_requested"
+  | "shift_roster_published"
+  | "shift_changed"
+  | "shift_swap_requested"
+  | "shift_swap_decided"
+  | "perf_cycle_opened"
+  | "perf_review_finalised";
 
 export interface SendMailInput {
   to: string | string[];
@@ -69,6 +101,20 @@ class GraphTokenError extends Error {
   }
 }
 
+function isSyntheticAddress(address: string): boolean {
+  const domain = address.trim().split("@")[1]?.toLowerCase() ?? "";
+  if (!domain) return false;
+  return (
+    domain === "example.com" ||
+    domain === "example.net" ||
+    domain === "example.org" ||
+    domain.endsWith(".example") ||
+    domain.endsWith(".invalid") ||
+    domain.endsWith(".test") ||
+    domain.endsWith(".localhost")
+  );
+}
+
 function decodeJwtRoles(accessToken: string): string[] {
   try {
     const parts = accessToken.split(".");
@@ -83,7 +129,10 @@ function decodeJwtRoles(accessToken: string): string[] {
   }
 }
 
-function classifyGraphHttpError(status: number, bodyCode?: string): {
+function classifyGraphHttpError(
+  status: number,
+  bodyCode?: string,
+): {
   errorCode: MailErrorCode;
   errorMessage: string;
 } {
@@ -308,6 +357,32 @@ export class MailService implements OnModuleDestroy {
       };
     }
 
+    const rawRecipients = Array.isArray(input.to) ? input.to : [input.to];
+    const cleanRecipients = rawRecipients
+      .map((addr) => addr.trim())
+      .filter(Boolean);
+    if (cleanRecipients.length === 0) {
+      return {
+        delivered: true,
+        mode: "preview",
+        messageId: null,
+      };
+    }
+
+    // Never fire real Microsoft Graph emails to RFC-2606 synthetic test/demo
+    // addresses when using the live fetch implementation; mocked fetch transports
+    // passed by unit/integration tests still exercise the full Graph flow.
+    if (
+      this.fetchImpl === globalThis.fetch &&
+      cleanRecipients.every((addr) => isSyntheticAddress(addr))
+    ) {
+      return {
+        delivered: true,
+        mode: "preview",
+        messageId: null,
+      };
+    }
+
     if (!this.graphConfig) {
       return {
         delivered: false,
@@ -372,7 +447,8 @@ export class MailService implements OnModuleDestroy {
           category: input.category,
           correlationId: input.correlationId ?? null,
           errorCode,
-          httpStatus: error instanceof GraphTokenError ? error.httpStatus : null,
+          httpStatus:
+            error instanceof GraphTokenError ? error.httpStatus : null,
         }),
       );
       return {

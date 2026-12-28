@@ -32,6 +32,14 @@ import {
 } from "@anvi/contracts";
 import type { z } from "zod";
 import type { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
+import { buildProfileChangeDecidedEmail } from "./mail.workflow.templates";
+import {
+  dispatchWorkflowMail,
+  isEmailNotificationsEnabled,
+  lookupNotificationEmployees,
+  portalLink,
+} from "./mail.notifier";
 import {
   openValue,
   profileKeys,
@@ -105,7 +113,13 @@ type Locked = {
 // of the profile and its history all live in the database (034); this store seals values,
 // shapes replies and records audit and outbox rows that name fields but never values.
 export class ProfileStore {
-  constructor(private readonly platform: PlatformStore) {}
+  private readonly mail: MailService;
+  constructor(
+    private readonly platform: PlatformStore,
+    mail?: MailService,
+  ) {
+    this.mail = mail ?? new MailService(platform.config);
+  }
 
   private get key() {
     return profileKeys(this.platform.config);
@@ -400,7 +414,7 @@ export class ProfileStore {
     );
   }
 
-  private decide(
+  private async decide(
     actor: Principal,
     id: string,
     version: number,
@@ -409,7 +423,7 @@ export class ProfileStore {
     requestId: string,
   ) {
     this.platform.require(actor, "profile.review");
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const row = await this.locked(client, id, version);
         const updated = await client.query<{ status: string }>(
@@ -438,9 +452,39 @@ export class ProfileStore {
             row.version + 1,
           );
         // The reply leaves values out; HR reads them through the audited detail view.
-        return this.shape(actor, await this.readRequest(client, id), null);
+        const shaped = this.shape(
+          actor,
+          await this.readRequest(client, id),
+          null,
+        );
+        const finalStatus =
+          updated.rows[0]?.status === "applied" ? ("applied" as const) : status;
+        const recipients =
+          row.employeeId !== actor.employeeId &&
+          (await isEmailNotificationsEnabled(client, actor))
+            ? await lookupNotificationEmployees(client, actor, [row.employeeId])
+            : [];
+        return { shaped, finalStatus, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      const target = outcome.recipients[0]!;
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "profile_change_decided",
+        rendered: buildProfileChangeDecidedEmail({
+          employeeName: target.name,
+          status: outcome.finalStatus,
+          reason: note,
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/details"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.shaped;
   }
 
   // Apply approved changes that are due. Same lock order everywhere: the employee's advisory

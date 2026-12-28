@@ -26,6 +26,15 @@ import {
 } from "@anvi/contracts";
 import type { z } from "zod";
 import type { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
+import { buildPolicyPublishedEmail } from "./mail.workflow.templates";
+import {
+  dispatchWorkflowMail,
+  isEmailNotificationsEnabled,
+  lookupEntityActiveEmployeeEmails,
+  lookupNotificationEmployees,
+  portalLink,
+} from "./mail.notifier";
 
 const stamp = (column: string) =>
   `to_char(${column} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
@@ -62,7 +71,13 @@ const uniqueMessages: Record<string, string> = {
 // guards: published text is immutable, one published and one draft version per
 // policy, and acknowledgements can only be added, by the person they describe.
 export class PolicyStore {
-  constructor(private readonly platform: PlatformStore) {}
+  private readonly mail: MailService;
+  constructor(
+    private readonly platform: PlatformStore,
+    mail?: MailService,
+  ) {
+    this.mail = mail ?? new MailService(platform.config);
+  }
 
   async mine(actor: Principal): Promise<MyPolicies> {
     this.platform.require(actor, "policy.self");
@@ -305,14 +320,14 @@ export class PolicyStore {
     );
   }
 
-  publish(
+  async publish(
     actor: Principal,
     versionId: string,
     input: z.infer<typeof policyPublishSchema>,
     requestId: string,
   ) {
     this.platform.require(actor, "policy.manage");
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const row = await this.locked(client, versionId, input.version);
         // The previous version stops being current in the same transaction.
@@ -340,9 +355,51 @@ export class PolicyStore {
           row.version + 1,
           "policy.published.v1",
         );
-        return this.read(client, row.policyId);
+        const detail = await this.read(client, row.policyId);
+        const published =
+          detail.versions.find(
+            (v) => v.id === versionId && v.status === "published",
+          ) ?? detail.versions.find((v) => v.status === "published");
+        let recipients: Awaited<
+          ReturnType<typeof lookupNotificationEmployees>
+        > = [];
+        if (await isEmailNotificationsEnabled(client, actor)) {
+          if (published?.audienceDepartment?.id) {
+            const deptEmps = await client.query<{ id: string }>(
+              `SELECT id FROM employee_directory WHERE status IN ('active','notice') AND department_id=$1`,
+              [published.audienceDepartment.id],
+            );
+            recipients = await lookupNotificationEmployees(
+              client,
+              actor,
+              deptEmps.rows.map((r) => r.id),
+            );
+          } else {
+            recipients = await lookupEntityActiveEmployeeEmails(client, actor);
+          }
+        }
+        return { detail, published, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0 && outcome.published) {
+      const pub = outcome.published;
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "policy_published",
+        rendered: buildPolicyPublishedEmail({
+          policyTitle: pub.title,
+          version: pub.versionNumber,
+          category: pub.category,
+          acknowledgementRequired: pub.requiresAcknowledgement,
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/policies"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.detail;
   }
 
   withdraw(

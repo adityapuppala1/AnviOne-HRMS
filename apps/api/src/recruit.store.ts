@@ -66,6 +66,14 @@ import {
 } from "@anvi/contracts";
 import type { z } from "zod";
 import type { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
+import { buildRecruitInterviewEmail } from "./mail.workflow.templates";
+import {
+  dispatchWorkflowMail,
+  isEmailNotificationsEnabled,
+  lookupNotificationEmployees,
+  portalLink,
+} from "./mail.notifier";
 import { openValue, profileKeys, sealValue } from "./profile.crypto";
 import {
   maskEmail,
@@ -225,7 +233,13 @@ export type RequisitionStep = keyof typeof requisitionSteps;
 // details, shapes replies, takes locks in one order (requisition first, then the row) and
 // writes audit and outbox rows that carry ids and states but never names or contact details.
 export class RecruitStore {
-  constructor(private readonly platform: PlatformStore) {}
+  private readonly mail: MailService;
+  constructor(
+    private readonly platform: PlatformStore,
+    mail?: MailService,
+  ) {
+    this.mail = mail ?? new MailService(platform.config);
+  }
 
   private scope(actor: Principal) {
     return (
@@ -1006,7 +1020,7 @@ export class RecruitStore {
     requestId: string,
   ) {
     this.follow(actor);
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const app = await client.query<{ requisitionId: string }>(
           `SELECT requisition_id AS "requisitionId" FROM recruit_application WHERE id=$1`,
@@ -1052,9 +1066,41 @@ export class RecruitStore {
             mode: input.mode,
           },
         );
-        return this.interview(client, actor, id);
+        const created = await this.interview(client, actor, id);
+        const recipients = (await isEmailNotificationsEnabled(client, actor))
+          ? await lookupNotificationEmployees(
+              client,
+              actor,
+              created.panel.map((p) => p.employeeId),
+            )
+          : [];
+        return { created, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "recruit_interview_scheduled",
+        rendered: buildRecruitInterviewEmail({
+          action: "scheduled",
+          requisitionTitle: outcome.created.requisitionTitle,
+          candidateName: outcome.created.candidateName,
+          roundName: outcome.created.roundName,
+          startsAt: outcome.created.scheduledAt,
+          mode: outcome.created.mode,
+          locationOrLink: outcome.created.locationOrLink,
+          portalUrl: portalLink(
+            this.platform.config.APP_ORIGIN,
+            "/recruitment",
+          ),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.created;
   }
 
   async rescheduleInterview(
@@ -1064,7 +1110,7 @@ export class RecruitStore {
     requestId: string,
   ) {
     this.follow(actor);
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const row = await this.lockInterview(client, id, input.version);
         await client.query(
@@ -1088,9 +1134,41 @@ export class RecruitStore {
           row.version + 1,
           { durationMinutes: input.durationMinutes, mode: input.mode },
         );
-        return this.interview(client, actor, id);
+        const updated = await this.interview(client, actor, id);
+        const recipients = (await isEmailNotificationsEnabled(client, actor))
+          ? await lookupNotificationEmployees(
+              client,
+              actor,
+              updated.panel.map((p) => p.employeeId),
+            )
+          : [];
+        return { updated, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "recruit_interview_updated",
+        rendered: buildRecruitInterviewEmail({
+          action: "rescheduled",
+          requisitionTitle: outcome.updated.requisitionTitle,
+          candidateName: outcome.updated.candidateName,
+          roundName: outcome.updated.roundName,
+          startsAt: outcome.updated.scheduledAt,
+          mode: outcome.updated.mode,
+          locationOrLink: outcome.updated.locationOrLink,
+          portalUrl: portalLink(
+            this.platform.config.APP_ORIGIN,
+            "/recruitment",
+          ),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.updated;
   }
 
   async interviewStatus(
@@ -1100,7 +1178,7 @@ export class RecruitStore {
     requestId: string,
   ) {
     this.follow(actor);
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const row = await this.lockInterview(client, id, input.version);
         await client.query(
@@ -1117,9 +1195,43 @@ export class RecruitStore {
           row.version + 1,
           { from: row.status, to: input.status },
         );
-        return this.interview(client, actor, id);
+        const updated = await this.interview(client, actor, id);
+        const recipients =
+          input.status === "cancelled" &&
+          (await isEmailNotificationsEnabled(client, actor))
+            ? await lookupNotificationEmployees(
+                client,
+                actor,
+                updated.panel.map((p) => p.employeeId),
+              )
+            : [];
+        return { updated, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "recruit_interview_updated",
+        rendered: buildRecruitInterviewEmail({
+          action: "cancelled",
+          requisitionTitle: outcome.updated.requisitionTitle,
+          candidateName: outcome.updated.candidateName,
+          roundName: outcome.updated.roundName,
+          startsAt: outcome.updated.scheduledAt,
+          mode: outcome.updated.mode,
+          locationOrLink: outcome.updated.locationOrLink,
+          portalUrl: portalLink(
+            this.platform.config.APP_ORIGIN,
+            "/recruitment",
+          ),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.updated;
   }
 
   async scorecards(actor: Principal, interviewId: string) {

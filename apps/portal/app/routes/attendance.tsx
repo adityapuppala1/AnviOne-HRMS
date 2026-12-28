@@ -1,16 +1,21 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
+import { AirplaneTilt } from "@phosphor-icons/react/dist/csr/AirplaneTilt";
+import { ArrowUpRight } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { Check } from "@phosphor-icons/react/dist/csr/Check";
 import { Clock } from "@phosphor-icons/react/dist/csr/Clock";
+import { House } from "@phosphor-icons/react/dist/csr/House";
+import { MapPin } from "@phosphor-icons/react/dist/csr/MapPin";
 import { SignIn } from "@phosphor-icons/react/dist/csr/SignIn";
 import { SignOut } from "@phosphor-icons/react/dist/csr/SignOut";
 import { UsersThree } from "@phosphor-icons/react/dist/csr/UsersThree";
+import { WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import { X } from "@phosphor-icons/react/dist/csr/X";
 import {
   Avatar,
   BadgeWithDot,
-  AvatarLabelGroup,
   Button,
   CollectionView,
   DetailFields,
@@ -19,6 +24,7 @@ import {
   ErrorState,
   LoadingState,
   PageHeader,
+  Select,
   StatCard,
   Input,
   TextArea,
@@ -29,13 +35,28 @@ import type {
   AttendanceDay,
   AttendanceDayStatus,
   AttendanceOverview,
+  AttendancePunchLocation,
   AttendanceTeam,
+  AttendanceTeamStatusFilter,
+  WfhRequest,
 } from "@anvi/contracts";
-import { api, useAttendance, useAttendanceTeam } from "../lib/api";
 import {
+  api,
+  useAttendance,
+  useAttendanceAttempts,
+  useAttendanceTeam,
+  useRuntimeSettings,
+  useWfh,
+} from "../lib/api";
+import {
+  captureCurrentLocation,
+  formatPunchCoordinates,
+  googleMapsUrl,
+} from "../lib/geolocation";
+import {
+  ORG_ALL,
   OrgFilterBar,
   collectOrgOptions,
-  matchesOrgFilters,
 } from "../components/org-filter-bar";
 import { attendanceCopy as text } from "../lib/copy/attendance";
 import { usePreferences } from "../lib/preferences";
@@ -80,12 +101,37 @@ export default function Attendance() {
   const canReview = me.permissions.includes("attendance.review");
   const [selectedMonth, setSelectedMonth] = useState<string>("");
   const [teamDate, setTeamDate] = useState<string>("");
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
+  const [deptFilter, setDeptFilter] = useState("");
+  const [managerFilter, setManagerFilter] = useState("");
+  const [locationFilter, setLocationFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState<
+    AttendanceTeamStatusFilter | ""
+  >("");
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedQ(searchInput.trim()), 200);
+    return () => clearTimeout(id);
+  }, [searchInput]);
+  const effectiveQ = searchInput.trim() === "" ? "" : debouncedQ;
   const mine = useAttendance(canSelf, selectedMonth || undefined);
-  const team = useAttendanceTeam(canReview, teamDate || undefined);
+  const team = useAttendanceTeam(canReview, {
+    date: teamDate || undefined,
+    q: effectiveQ || undefined,
+    department: deptFilter || undefined,
+    managerId: managerFilter || undefined,
+    location: locationFilter || undefined,
+    status: statusFilter || undefined,
+  });
   const client = useQueryClient();
   const { reduceMotion } = usePreferences();
   if (!canSelf && !canReview) return <ErrorState message={text.noAccess} />;
-  const refresh = () => client.invalidateQueries({ queryKey: ["attendance"] });
+  const refresh = async () => {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: ["attendance"] }),
+      client.invalidateQueries({ queryKey: ["wfh"] }),
+    ]);
+  };
   const send: Send = (path, body) =>
     api(path, z.unknown(), {
       method: "POST",
@@ -220,6 +266,16 @@ export default function Attendance() {
               refresh={refresh}
               teamDate={teamDate}
               onSelectDate={setTeamDate}
+              searchQuery={searchInput}
+              onSearch={setSearchInput}
+              deptFilter={deptFilter}
+              onDeptFilter={setDeptFilter}
+              managerFilter={managerFilter}
+              onManagerFilter={setManagerFilter}
+              locationFilter={locationFilter}
+              onLocationFilter={setLocationFilter}
+              statusFilter={statusFilter}
+              onStatusFilter={setStatusFilter}
             />
           </UTabs.Panel>
         </UTabs>
@@ -239,6 +295,16 @@ export default function Attendance() {
           refresh={refresh}
           teamDate={teamDate}
           onSelectDate={setTeamDate}
+          searchQuery={searchInput}
+          onSearch={setSearchInput}
+          deptFilter={deptFilter}
+          onDeptFilter={setDeptFilter}
+          managerFilter={managerFilter}
+          onManagerFilter={setManagerFilter}
+          locationFilter={locationFilter}
+          onLocationFilter={setLocationFilter}
+          statusFilter={statusFilter}
+          onStatusFilter={setStatusFilter}
         />
       )}
     </div>
@@ -262,8 +328,11 @@ function MyAttendance({
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [correcting, setCorrecting] = useState<AttendanceDay | null>(null);
+  const [wfhModalOpen, setWfhModalOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const runtime = useRuntimeSettings(true).data;
+  const wfh = useWfh(true);
   if (query.error)
     return (
       <ErrorState
@@ -298,14 +367,33 @@ function MyAttendance({
     setBusy(true);
     setError("");
     try {
+      const location = await captureCurrentLocation();
       if (data.record && !data.record.checkOut)
-        await send("/attendance/check-out", { version: data.record.version });
-      else await send("/attendance/check-in", {});
+        await send("/attendance/check-out", {
+          version: data.record.version,
+          location,
+        });
+      else await send("/attendance/check-in", { location });
       await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : text.errors.save);
     } finally {
       setBusy(false);
+    }
+  }
+  async function cancelWfh(item: WfhRequest) {
+    setError("");
+    try {
+      await send(`/wfh/requests/${item.id}/cancel`, {
+        version: item.version,
+      });
+      await refresh();
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not cancel WFH request.",
+      );
     }
   }
   async function cancel(correction: AttendanceCorrection) {
@@ -321,7 +409,15 @@ function MyAttendance({
   }
   return (
     <div className="attendance-layout">
-      <DayThread data={data} busy={busy} onPunch={() => void punch()} />
+      <DayThread
+        data={data}
+        busy={busy}
+        punchDisabled={
+          runtime?.attendanceEnabled === false ||
+          runtime?.checkInOutEnabled === false
+        }
+        onPunch={() => void punch()}
+      />
       {error && (
         <p role="alert" className="inline-error">
           {error}
@@ -424,6 +520,7 @@ function MyAttendance({
         <DayDetail
           day={day}
           today={data.today}
+          canRequestCorrection={runtime?.regularizationEnabled !== false}
           onCorrect={() => setCorrecting(day)}
         />
       </section>
@@ -452,9 +549,91 @@ function MyAttendance({
           </ol>
         )}
       </section>
+      <section className="panel leave-requests" aria-labelledby="wfh-mine">
+        <div className="panel-heading">
+          <div>
+            <h2 id="wfh-mine">Work From Home</h2>
+            <p>
+              {wfh.data?.wfhEnabled
+                ? "Submit and track your Work From Home requests. Approved WFH days do not enforce office radius checks."
+                : "New Work From Home requests are currently disabled by HR. Historical WFH records remain visible."}
+            </p>
+          </div>
+          {wfh.data?.wfhEnabled && (
+            <Button onPress={() => setWfhModalOpen(true)}>
+              <House size={17} weight="bold" />
+              Request WFH
+            </Button>
+          )}
+        </div>
+        {!wfh.data ? (
+          <LoadingState />
+        ) : wfh.data.mine.length === 0 ? (
+          <EmptyBlock
+            icon={House}
+            title="No Work From Home requests"
+            description={
+              wfh.data.wfhEnabled
+                ? "Request Work From Home for today or an upcoming working day."
+                : "No historical Work From Home requests were found."
+            }
+          />
+        ) : (
+          <ol className="leave-list attendance-corrections">
+            {wfh.data.mine.map((item) => (
+              <li key={item.id} className={`leave-item leave-${item.state}`}>
+                <div className="leave-date" aria-hidden="true">
+                  <strong>{at(item.workDate).getUTCDate()}</strong>
+                  <span>
+                    {at(item.workDate).toLocaleDateString("en-IN", {
+                      month: "short",
+                      timeZone: "UTC",
+                    })}
+                  </span>
+                </div>
+                <div className="leave-item-body">
+                  <strong>{longDate(item.workDate)}</strong>
+                  <span>{item.reason}</span>
+                </div>
+                <div className="leave-item-end">
+                  <BadgeWithDot
+                    color={
+                      item.state === "approved"
+                        ? "success"
+                        : item.state === "pending"
+                          ? "warning"
+                          : item.state === "rejected"
+                            ? "error"
+                            : "gray"
+                    }
+                    size="sm"
+                  >
+                    {item.state}
+                  </BadgeWithDot>
+                  {item.canCancel && (
+                    <Button
+                      variant="secondary"
+                      onPress={() => void cancelWfh(item)}
+                    >
+                      Cancel
+                    </Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
       <CorrectionDialog
         day={correcting}
         onClose={() => setCorrecting(null)}
+        send={send}
+        refresh={refresh}
+      />
+      <WfhRequestDialog
+        open={wfhModalOpen}
+        today={data.today}
+        onClose={() => setWfhModalOpen(false)}
         send={send}
         refresh={refresh}
       />
@@ -466,10 +645,12 @@ function MyAttendance({
 function DayThread({
   data,
   busy,
+  punchDisabled = false,
   onPunch,
 }: {
   data: AttendanceOverview;
   busy: boolean;
+  punchDisabled?: boolean;
   onPunch: () => void;
 }) {
   const startOfThread = 6 * 60;
@@ -537,7 +718,11 @@ function DayThread({
         )}
         <span className="attendance-now" style={{ left: place(data.now) }} />
       </div>
-      <Button className="attendance-punch" isDisabled={busy} onPress={onPunch}>
+      <Button
+        className="attendance-punch"
+        isDisabled={busy || punchDisabled}
+        onPress={onPunch}
+      >
         {record && !record.checkOut ? (
           <SignOut size={19} />
         ) : (
@@ -558,10 +743,12 @@ function DayThread({
 function DayDetail({
   day,
   today,
+  canRequestCorrection = true,
   onCorrect,
 }: {
   day: AttendanceDay;
   today: string;
+  canRequestCorrection?: boolean;
   onCorrect: () => void;
 }) {
   const thirtyDaysAgo = useMemo(() => {
@@ -571,6 +758,7 @@ function DayDetail({
   }, [today]);
 
   const correctable =
+    canRequestCorrection &&
     day.date < today &&
     day.date >= thirtyDaysAgo &&
     !day.correctionPending &&
@@ -835,19 +1023,40 @@ function TeamToday({
   refresh,
   teamDate,
   onSelectDate,
+  searchQuery,
+  onSearch,
+  deptFilter,
+  onDeptFilter,
+  managerFilter,
+  onManagerFilter,
+  locationFilter,
+  onLocationFilter,
+  statusFilter,
+  onStatusFilter,
 }: {
   query: ReturnType<typeof useAttendanceTeam>;
   send: Send;
   refresh: () => Promise<void>;
   teamDate: string;
   onSelectDate: (d: string) => void;
+  searchQuery: string;
+  onSearch: (v: string) => void;
+  deptFilter: string;
+  onDeptFilter: (v: string) => void;
+  managerFilter: string;
+  onManagerFilter: (v: string) => void;
+  locationFilter: string;
+  onLocationFilter: (v: string) => void;
+  statusFilter: AttendanceTeamStatusFilter | "";
+  onStatusFilter: (v: AttendanceTeamStatusFilter | "") => void;
 }) {
+  const { reduceMotion } = usePreferences();
   const [declining, setDeclining] = useState<AttendanceCorrection | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [wfhBusy, setWfhBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [deptFilter, setDeptFilter] = useState("");
-  const [managerFilter, setManagerFilter] = useState("");
+  const attempts = useAttendanceAttempts(true);
+  const wfh = useWfh(true);
   const currentToday = query.data?.today ?? "";
   const thirtyDaysAgo = useMemo(() => {
     const base = currentToday
@@ -865,7 +1074,7 @@ function TeamToday({
       />
     );
   if (!query.data) return <LoadingState />;
-  const { people, pending, decided, date, today } = query.data;
+  const { people, pending, decided, date, today, summary, facets } = query.data;
 
   function stepDate(delta: number) {
     const base = query.data?.date ?? new Date().toISOString().slice(0, 10);
@@ -877,36 +1086,47 @@ function TeamToday({
     onSelectDate(nextDate);
   }
 
-  const orgOptions = collectOrgOptions([...people, ...pending, ...decided]);
+  const fallbackOptions = collectOrgOptions([
+    ...people,
+    ...pending,
+    ...decided,
+  ]);
+  const departments = facets?.departments ?? fallbackOptions.departments;
+  const locations = facets?.locations ?? [];
+  const managers = facets?.managers ?? fallbackOptions.managers;
 
-  const filteredPeople = people.filter((p) =>
-    matchesOrgFilters(p, searchQuery, deptFilter, managerFilter, (item) => [
-      item.name,
-      item.department,
-      item.managerName,
-    ]),
+  const hasFilters = Boolean(
+    searchQuery.trim() ||
+    deptFilter ||
+    managerFilter ||
+    locationFilter ||
+    statusFilter,
   );
 
-  const filterCorrections = (items: AttendanceCorrection[]) =>
-    items.filter((c) =>
-      matchesOrgFilters(c, searchQuery, deptFilter, managerFilter, (item) => [
-        item.employeeName,
-        item.department,
-        item.managerName,
-        item.reason,
-      ]),
-    );
-  const filteredPending = filterCorrections(pending);
-  const filteredDecided = filterCorrections(decided);
-  const hasFilters = Boolean(searchQuery.trim() || deptFilter || managerFilter);
-
-  const counts = {
-    in: people.filter((p) => p.status === "in").length,
-    done: people.filter((p) => p.status === "done").length,
+  const counts = summary ?? {
+    total: people.length,
+    present: people.filter((p) => p.status === "in" || p.status === "done")
+      .length,
     halfDay: people.filter((p) => p.status === "half_day").length,
     absent: people.filter((p) => p.status === "absent").length,
-    leave: people.filter((p) => p.status === "leave").length,
+    notIn: people.filter((p) => p.status === "not_in").length,
+    onLeave: people.filter((p) => p.status === "leave").length,
+    late: people.filter((p) => p.isLate).length,
+    missingCheckout: people.filter((p) => p.missingCheckout).length,
+    pendingCorrections: pending.length,
   };
+  const absentOrNotIn = counts.absent + counts.notIn;
+  const inNowCount = people.filter((p) => p.status === "in").length;
+  const doneCount = people.filter((p) => p.status === "done").length;
+
+  function toggleStatus(target: AttendanceTeamStatusFilter | "") {
+    if (!target) {
+      onStatusFilter("");
+      return;
+    }
+    onStatusFilter(statusFilter === target ? "" : target);
+  }
+
   async function decide(
     c: AttendanceCorrection,
     decision: "approve" | "reject",
@@ -935,16 +1155,135 @@ function TeamToday({
           {error}
         </p>
       )}
+      <div className="attendance-kpi-grid" aria-label="Team attendance summary">
+        <button
+          type="button"
+          className="attendance-kpi-trigger"
+          aria-pressed={!statusFilter}
+          onClick={() => toggleStatus("")}
+        >
+          <StatCard
+            label={text.team.kpi.total}
+            value={counts.total}
+            hint={text.team.kpi.totalHint}
+            icon={UsersThree}
+            animate={!reduceMotion}
+          />
+        </button>
+        <button
+          type="button"
+          className="attendance-kpi-trigger"
+          aria-pressed={statusFilter === "present"}
+          onClick={() => toggleStatus("present")}
+        >
+          <StatCard
+            label={text.team.kpi.present}
+            value={counts.present}
+            hint={text.team.kpi.presentHint}
+            icon={Check}
+            animate={!reduceMotion}
+          />
+        </button>
+        <button
+          type="button"
+          className="attendance-kpi-trigger"
+          aria-pressed={statusFilter === "half_day"}
+          onClick={() => toggleStatus("half_day")}
+        >
+          <StatCard
+            label={text.team.kpi.halfDay}
+            value={counts.halfDay}
+            hint={text.team.kpi.halfDayHint}
+            icon={Clock}
+            animate={!reduceMotion}
+          />
+        </button>
+        <button
+          type="button"
+          className="attendance-kpi-trigger"
+          aria-pressed={statusFilter === "absent_or_not_in"}
+          onClick={() => toggleStatus("absent_or_not_in")}
+        >
+          <StatCard
+            label={text.team.kpi.absentOrNotIn}
+            value={absentOrNotIn}
+            hint={text.team.kpi.absentOrNotInHint}
+            icon={X}
+            animate={!reduceMotion}
+          />
+        </button>
+        <button
+          type="button"
+          className="attendance-kpi-trigger"
+          aria-pressed={statusFilter === "leave"}
+          onClick={() => toggleStatus("leave")}
+        >
+          <StatCard
+            label={text.team.kpi.onLeave}
+            value={counts.onLeave}
+            hint={text.team.kpi.onLeaveHint}
+            icon={AirplaneTilt}
+            animate={!reduceMotion}
+          />
+        </button>
+        <button
+          type="button"
+          className="attendance-kpi-trigger"
+          aria-pressed={statusFilter === "late"}
+          onClick={() => toggleStatus("late")}
+        >
+          <StatCard
+            label={text.team.kpi.late}
+            value={counts.late}
+            hint={text.team.kpi.lateHint}
+            icon={Clock}
+            animate={!reduceMotion}
+          />
+        </button>
+        <button
+          type="button"
+          className="attendance-kpi-trigger"
+          aria-pressed={statusFilter === "missing_checkout"}
+          onClick={() => toggleStatus("missing_checkout")}
+        >
+          <StatCard
+            label={text.team.kpi.missingCheckout}
+            value={counts.missingCheckout}
+            hint={text.team.kpi.missingCheckoutHint}
+            icon={WarningCircle}
+            animate={!reduceMotion}
+          />
+        </button>
+        <button
+          type="button"
+          className="attendance-kpi-trigger"
+          aria-pressed={false}
+          onClick={() => {
+            document
+              .getElementById("awaiting-corrections")
+              ?.scrollIntoView({ behavior: "smooth" });
+          }}
+        >
+          <StatCard
+            label={text.team.kpi.pendingCorrections}
+            value={counts.pendingCorrections}
+            hint={text.team.kpi.pendingCorrectionsHint}
+            icon={WarningCircle}
+            animate={!reduceMotion}
+          />
+        </button>
+      </div>
+
       <section className="panel attendance-board" aria-labelledby="board">
         <div className="panel-heading">
           <div>
             <h2 id="board">{text.team.boardTitle(longDate(date))}</h2>
             <p>
               {text.team.summary(
-                counts.in,
-                counts.done,
-                counts.leave,
-                people.length,
+                inNowCount,
+                doneCount,
+                counts.onLeave,
+                counts.total,
               )}
             </p>
           </div>
@@ -996,31 +1335,56 @@ function TeamToday({
           </div>
           <OrgFilterBar
             search={searchQuery}
-            onSearch={setSearchQuery}
+            onSearch={onSearch}
             department={deptFilter}
-            onDepartment={setDeptFilter}
-            departments={orgOptions.departments}
+            onDepartment={onDeptFilter}
+            departments={departments}
             manager={managerFilter}
-            onManager={setManagerFilter}
-            managers={orgOptions.managers}
-            hasUnassignedManager={orgOptions.hasUnassigned}
+            onManager={onManagerFilter}
+            managers={managers}
+            location={locationFilter}
+            onLocation={onLocationFilter}
+            locations={locations}
+            extraActive={Boolean(statusFilter)}
+            onClearExtra={() => onStatusFilter("")}
             labels={text.team.filters}
-          />
+          >
+            <Select
+              aria-label={text.team.filters.statusAria}
+              selectedKey={statusFilter || ORG_ALL}
+              onSelectionChange={(key) => {
+                const next = String(key);
+                onStatusFilter(
+                  next === ORG_ALL ? "" : (next as AttendanceTeamStatusFilter),
+                );
+              }}
+              className="org-filter-select"
+            >
+              <Select.Item id={ORG_ALL} label={text.team.filters.allStatuses} />
+              <Select.Item id="present" label="Present / Checked in" />
+              <Select.Item id="in" label={presenceLabels.in} />
+              <Select.Item id="done" label={presenceLabels.done} />
+              <Select.Item id="half_day" label={presenceLabels.half_day} />
+              <Select.Item
+                id="absent_or_not_in"
+                label="Absent / Not checked in"
+              />
+              <Select.Item id="absent" label={presenceLabels.absent} />
+              <Select.Item id="not_in" label={presenceLabels.not_in} />
+              <Select.Item id="leave" label={presenceLabels.leave} />
+              <Select.Item id="late" label="Late arrivals" />
+              <Select.Item id="missing_checkout" label="Missing check-outs" />
+              <Select.Item id="weekend" label={presenceLabels.weekend} />
+              <Select.Item id="holiday" label={presenceLabels.holiday} />
+            </Select>
+          </OrgFilterBar>
         </div>
 
-        {filteredPeople.length === 0 ? (
+        {people.length === 0 ? (
           <EmptyBlock
             icon={UsersThree}
-            title={
-              people.length > 0 && hasFilters
-                ? text.team.noMatchesTitle
-                : text.team.nobody
-            }
-            description={
-              people.length > 0 && hasFilters
-                ? text.team.noMatchesBody
-                : undefined
-            }
+            title={hasFilters ? text.team.noMatchesTitle : text.team.nobody}
+            description={hasFilters ? text.team.noMatchesBody : undefined}
           />
         ) : (
           <CollectionView
@@ -1028,7 +1392,7 @@ function TeamToday({
             urlState
             label={text.team.boardTitle(longDate(date))}
             noun="people"
-            items={filteredPeople}
+            items={people}
             getKey={(p) => p.employeeId}
             defaultView="table"
             columns={[
@@ -1038,12 +1402,22 @@ function TeamToday({
                 isRowHeader: true,
                 sortValue: (p) => p.name,
                 render: (p) => (
-                  <AvatarLabelGroup
-                    size="sm"
-                    initials={p.initials}
-                    title={p.name}
-                    subtitle={p.department}
-                  />
+                  <div className="flex items-center gap-2.5">
+                    <Avatar initials={p.initials} size="small" />
+                    <div className="flex min-w-0 flex-col">
+                      <Link
+                        to={`/people/${p.employeeId}?tab=attendance`}
+                        className="text-sm font-semibold text-primary hover:underline"
+                      >
+                        {p.name}
+                      </Link>
+                      <span className="text-xs text-tertiary">
+                        {[p.employeeCode, p.designation ?? p.department]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </div>
+                  </div>
                 ),
               },
               {
@@ -1051,6 +1425,14 @@ function TeamToday({
                 label: "Team",
                 sortValue: (p) => p.department,
                 render: (p) => <span className="text-sm">{p.department}</span>,
+              },
+              {
+                id: "location",
+                label: "Location",
+                sortValue: (p) => p.location ?? "",
+                render: (p) => (
+                  <span className="text-sm">{p.location ?? "—"}</span>
+                ),
               },
               {
                 id: "manager",
@@ -1086,7 +1468,10 @@ function TeamToday({
                   <span className="text-sm">
                     {p.checkIn ?? "None"}
                     {p.isLate && (
-                      <span className="attendance-late-badge">Late</span>
+                      <span className="attendance-late-badge">
+                        Late
+                        {p.lateMinutes ? ` (+${p.lateMinutes}m)` : ""}
+                      </span>
                     )}
                   </span>
                 ),
@@ -1096,7 +1481,9 @@ function TeamToday({
                 label: "Checked out",
                 sortValue: (p) => p.checkOut ?? "",
                 render: (p) => (
-                  <span className="text-sm">{p.checkOut ?? "None"}</span>
+                  <span className="text-sm">
+                    {p.missingCheckout ? "Missing" : (p.checkOut ?? "None")}
+                  </span>
                 ),
               },
               {
@@ -1114,14 +1501,22 @@ function TeamToday({
             ]}
             renderCard={(p) => (
               <div
-                className={`flex min-w-0 items-center gap-3 presence-${p.status}`}
+                className={`flex min-w-0 items-center justify-between gap-3 presence-${p.status}`}
               >
-                <AvatarLabelGroup
-                  size="sm"
-                  initials={p.initials}
-                  title={p.name}
-                  subtitle={p.department}
-                />
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <Avatar initials={p.initials} size="small" />
+                  <div className="flex min-w-0 flex-col">
+                    <Link
+                      to={`/people/${p.employeeId}?tab=attendance`}
+                      className="text-sm font-semibold text-primary hover:underline"
+                    >
+                      {p.name}
+                    </Link>
+                    <span className="text-xs text-tertiary">
+                      {[p.department, p.location].filter(Boolean).join(" · ")}
+                    </span>
+                  </div>
+                </div>
                 <span className="presence-pill">
                   {presenceLabels[p.status]}
                   {p.checkIn ? ` · ${p.checkIn}` : ""}
@@ -1132,26 +1527,61 @@ function TeamToday({
             )}
             detail={{
               title: (p) => p.name,
-              subtitle: (p) => p.department,
+              subtitle: (p) =>
+                [p.employeeCode, p.department, p.location]
+                  .filter(Boolean)
+                  .join(" · "),
               body: (p) => (
-                <DetailFields
-                  title={longDate(date)}
-                  fields={[
-                    { label: "Status", value: presenceLabels[p.status] },
-                    { label: "Shift", value: p.shiftName ?? "Standard" },
-                    { label: "Checked in", value: p.checkIn },
-                    { label: "Checked out", value: p.checkOut },
-                    {
-                      label: "Hours Worked",
-                      value:
-                        p.minutes !== null && p.minutes !== undefined
-                          ? duration(p.minutes)
-                          : "None",
-                    },
-                    { label: "Team", value: p.department },
-                    { label: "Manager", value: p.managerName },
-                  ]}
-                />
+                <>
+                  <div style={{ marginBottom: "12px" }}>
+                    <Link
+                      className="text-link"
+                      to={`/people/${p.employeeId}?tab=attendance`}
+                    >
+                      Open Attendance & Leave history{" "}
+                      <ArrowUpRight size={15} weight="bold" />
+                    </Link>
+                  </div>
+                  <DetailFields
+                    title={longDate(date)}
+                    fields={[
+                      { label: "Employee code", value: p.employeeCode },
+                      { label: "Status", value: presenceLabels[p.status] },
+                      ...(p.isWfh
+                        ? [
+                            {
+                              label: "Work mode",
+                              value: "Work From Home (Approved)",
+                            },
+                          ]
+                        : []),
+                      { label: "Leave type", value: p.leaveType },
+                      { label: "Shift", value: p.shiftName ?? "Standard" },
+                      { label: "Checked in", value: p.checkIn },
+                      {
+                        label: "Check-in location",
+                        value: formatLocationWithMap(p.checkInLocation),
+                      },
+                      { label: "Checked out", value: p.checkOut },
+                      {
+                        label: "Check-out location",
+                        value: p.checkOut
+                          ? formatLocationWithMap(p.checkOutLocation)
+                          : "Not checked out",
+                      },
+                      {
+                        label: "Hours Worked",
+                        value:
+                          p.minutes !== null && p.minutes !== undefined
+                            ? duration(p.minutes)
+                            : "None",
+                      },
+                      { label: "Location", value: p.location },
+                      { label: "Team", value: p.department },
+                      { label: "Manager", value: p.managerName },
+                    ]}
+                  />
+                </>
               ),
             }}
           />
@@ -1165,26 +1595,27 @@ function TeamToday({
           <div className="panel">
             <EmptyBlock
               icon={Check}
-              title={text.team.noneTitle}
-              description={text.team.noneHint}
-            />
-          </div>
-        ) : filteredPending.length === 0 ? (
-          <div className="panel">
-            <EmptyBlock
-              icon={Check}
-              title={text.team.noMatchesTitle}
-              description={text.team.noMatchesBody}
+              title={
+                hasFilters ? text.team.noMatchesTitle : text.team.noneTitle
+              }
+              description={
+                hasFilters ? text.team.noMatchesBody : text.team.noneHint
+              }
             />
           </div>
         ) : (
           <ul className="leave-cards">
-            {filteredPending.map((c) => (
+            {pending.map((c) => (
               <li key={c.id} className="panel leave-card">
                 <div className="leave-card-person">
                   <Avatar initials={c.initials} />
                   <div>
-                    <strong>{c.employeeName}</strong>
+                    <Link
+                      to={`/people/${c.employeeId}?tab=attendance`}
+                      className="font-semibold text-primary hover:underline"
+                    >
+                      {c.employeeName}
+                    </Link>
                     <span>
                       {c.department}
                       {c.managerName ? ` · ${c.managerName}` : ""}
@@ -1233,7 +1664,7 @@ function TeamToday({
           </ul>
         )}
       </section>
-      {decided.length > 0 && (
+      {(decided.length > 0 || hasFilters) && (
         <section className="panel leave-decided" aria-labelledby="decided-c">
           <div className="panel-heading">
             <div>
@@ -1241,7 +1672,7 @@ function TeamToday({
               <p>{text.team.decidedHint}</p>
             </div>
           </div>
-          {filteredDecided.length === 0 && hasFilters ? (
+          {decided.length === 0 ? (
             <EmptyBlock
               icon={Check}
               title={text.team.noMatchesTitle}
@@ -1249,7 +1680,7 @@ function TeamToday({
             />
           ) : (
             <ol className="leave-list">
-              {filteredDecided.map((c) => (
+              {decided.map((c) => (
                 <CorrectionItem key={c.id} correction={c} showPerson />
               ))}
             </ol>
@@ -1311,6 +1742,264 @@ function TeamToday({
           </form>
         )}
       </DialogPanel>
+
+      {wfh.data &&
+        (wfh.data.wfhEnabled ||
+          wfh.data.teamPending.length > 0 ||
+          wfh.data.teamDecided.length > 0) && (
+          <section className="panel leave-requests" aria-labelledby="team-wfh">
+            <div className="panel-heading">
+              <div>
+                <h2 id="team-wfh">Team Work From Home requests</h2>
+                <p>
+                  Review pending and historical WFH requests from your team.
+                </p>
+              </div>
+            </div>
+            {wfh.data.teamPending.length === 0 ? (
+              <EmptyBlock
+                icon={House}
+                title="No pending WFH requests"
+                description="Submitted team Work From Home requests awaiting your decision appear here."
+              />
+            ) : (
+              <ul className="leave-cards">
+                {wfh.data.teamPending.map((item) => (
+                  <li key={item.id} className="panel leave-card">
+                    <div className="leave-card-person">
+                      <Avatar initials={item.initials} />
+                      <div>
+                        <Link
+                          to={`/people/${item.employeeId}?tab=attendance`}
+                          className="font-semibold text-primary hover:underline"
+                        >
+                          {item.employeeName}
+                        </Link>
+                        <span>{item.department}</span>
+                      </div>
+                    </div>
+                    <div className="leave-card-when">
+                      <strong>{longDate(item.workDate)}</strong>
+                    </div>
+                    <p className="leave-reason">{item.reason}</p>
+                    {item.canDecide && (
+                      <div className="leave-actions">
+                        <Button
+                          isDisabled={wfhBusy === item.id}
+                          onPress={async () => {
+                            setWfhBusy(item.id);
+                            try {
+                              await send(`/wfh/requests/${item.id}/decision`, {
+                                version: item.version,
+                                decision: "approve",
+                                note: null,
+                              });
+                              await refresh();
+                            } catch (cause) {
+                              setError(
+                                cause instanceof Error
+                                  ? cause.message
+                                  : "Could not approve WFH request.",
+                              );
+                            } finally {
+                              setWfhBusy(null);
+                            }
+                          }}
+                        >
+                          <Check size={17} weight="bold" /> Approve
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          isDisabled={wfhBusy === item.id}
+                          onPress={async () => {
+                            setWfhBusy(item.id);
+                            try {
+                              await send(`/wfh/requests/${item.id}/decision`, {
+                                version: item.version,
+                                decision: "reject",
+                                note: "Declined by reviewer",
+                              });
+                              await refresh();
+                            } catch (cause) {
+                              setError(
+                                cause instanceof Error
+                                  ? cause.message
+                                  : "Could not reject WFH request.",
+                              );
+                            } finally {
+                              setWfhBusy(null);
+                            }
+                          }}
+                        >
+                          <X size={17} /> Decline
+                        </Button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+      {attempts.data && attempts.data.length > 0 && (
+        <section
+          className="panel leave-requests"
+          aria-labelledby="failed-punches"
+        >
+          <div className="panel-heading">
+            <div>
+              <h2 id="failed-punches">Blocked check-in attempts</h2>
+              <p>
+                Check-ins blocked by office geofencing, GPS accuracy limits, or
+                denied location permissions.
+              </p>
+            </div>
+          </div>
+          <ol className="leave-list">
+            {attempts.data.slice(0, 15).map((a) => (
+              <li key={a.id} className="leave-item">
+                <div className="leave-item-body">
+                  <strong>
+                    {a.employeeName ?? a.employeeId}{" "}
+                    <span style={{ color: "var(--muted)", fontWeight: 400 }}>
+                      · {a.reasonCode}
+                    </span>
+                  </strong>
+                  <span>{a.reasonMessage}</span>
+                  {a.latitude !== null && a.longitude !== null && (
+                    <a
+                      href={googleMapsUrl(a.latitude, a.longitude)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-link"
+                      style={{ fontSize: "12.5px" }}
+                    >
+                      <MapPin size={14} /> {a.latitude.toFixed(5)},{" "}
+                      {a.longitude.toFixed(5)}
+                    </a>
+                  )}
+                </div>
+                <div className="leave-item-end">
+                  <span style={{ fontSize: "12px", color: "var(--muted)" }}>
+                    {a.attemptedAt.replace("T", " ").replace("Z", " UTC")}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
     </div>
+  );
+}
+
+function formatLocationWithMap(
+  loc: AttendancePunchLocation | null | undefined,
+) {
+  if (!loc) return "Not captured";
+  const label = formatPunchCoordinates(loc);
+  if (loc.latitude !== null && loc.longitude !== null) {
+    return (
+      <span>
+        {label}{" "}
+        <a
+          href={googleMapsUrl(loc.latitude, loc.longitude)}
+          target="_blank"
+          rel="noreferrer"
+          className="text-link"
+          style={{ marginLeft: "6px" }}
+        >
+          Google Maps
+        </a>
+      </span>
+    );
+  }
+  return label;
+}
+
+function WfhRequestDialog({
+  open,
+  today,
+  onClose,
+  send,
+  refresh,
+}: {
+  open: boolean;
+  today: string;
+  onClose: () => void;
+  send: Send;
+  refresh: () => Promise<void>;
+}) {
+  const [workDate, setWorkDate] = useState(today);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (today) setWorkDate(today);
+  }, [today]);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const reason = String(new FormData(e.currentTarget).get("reason") ?? "");
+    setBusy(true);
+    setError("");
+    try {
+      await send("/wfh/requests", { workDate, reason });
+      await refresh();
+      onClose();
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not submit WFH request.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <DialogPanel
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !busy) {
+          setError("");
+          onClose();
+        }
+      }}
+      title="Request Work From Home"
+      className="leave-modal"
+    >
+      <form className="leave-form" onSubmit={(e) => void submit(e)}>
+        <Input
+          type="date"
+          label="Date"
+          value={workDate}
+          isRequired
+          onChange={(v) => setWorkDate(v)}
+        />
+        <TextArea
+          label="Reason"
+          name="reason"
+          isRequired
+          minLength={3}
+          maxLength={300}
+          placeholder="Brief note for your manager/HR"
+        />
+        {error && (
+          <p role="alert" className="inline-error">
+            {error}
+          </p>
+        )}
+        <div className="leave-actions">
+          <Button variant="secondary" isDisabled={busy} onPress={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" isDisabled={busy}>
+            {busy ? "Submitting..." : "Submit WFH Request"}
+          </Button>
+        </div>
+      </form>
+    </DialogPanel>
   );
 }

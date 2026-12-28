@@ -54,6 +54,7 @@ export const copy = {
     shifts: "Shifts",
     holidays: "Holidays",
     settings: "Workspace settings",
+    hrSettings: "HR settings",
     activity: "Activity log",
     insights: "Insights",
     help: "Help centre",
@@ -324,7 +325,8 @@ export const copy = {
   },
   updates: {
     title: "Updates",
-    intro: "Decisions and requests awaiting your attention from the last 30 days.",
+    intro:
+      "Decisions and requests awaiting your attention from the last 30 days.",
     open: (unread: number) => (unread ? `Updates, ${unread} new` : "Updates"),
     empty: {
       title: "You're all caught up",
@@ -363,8 +365,12 @@ export const copy = {
     },
     note: (by: string | null, outcome?: string) =>
       outcome === "requested"
-        ? (by ? `${by} wrote:` : "Reason:")
-        : (by ? `${by} wrote:` : "Note:"),
+        ? by
+          ? `${by} wrote:`
+          : "Reason:"
+        : by
+          ? `${by} wrote:`
+          : "Note:",
     by: (name: string, outcome?: string) =>
       outcome === "requested" ? `Requested by ${name}` : `Decided by ${name}`,
     openPage: (kind: string) =>

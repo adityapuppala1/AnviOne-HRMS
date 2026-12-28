@@ -50,6 +50,15 @@ import {
 } from "@anvi/contracts";
 import type { z } from "zod";
 import type { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
+import { buildHelpdeskEmail } from "./mail.workflow.templates";
+import {
+  dispatchWorkflowMail,
+  isEmailNotificationsEnabled,
+  lookupNotificationEmployees,
+  lookupRoleNotificationRecipients,
+  portalLink,
+} from "./mail.notifier";
 
 const stamp = (column: string) =>
   `to_char(${column} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
@@ -158,7 +167,13 @@ const STOP = new Set(
 // outbox rows that carry ids, statuses, kinds and counts but never subjects, descriptions,
 // comments, article text, ratings, categories or the confidential flag of a case.
 export class HelpdeskStore {
-  constructor(private readonly platform: PlatformStore) {}
+  private readonly mail: MailService;
+  constructor(
+    private readonly platform: PlatformStore,
+    mail?: MailService,
+  ) {
+    this.mail = mail ?? new MailService(platform.config);
+  }
 
   private scope(actor: Principal) {
     if (scopeFor(actor, "helpdesk.manage")) return "manage" as const;
@@ -627,7 +642,7 @@ export class HelpdeskStore {
     requestId: string,
   ) {
     const scope = this.see(actor);
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const id = randomUUID();
         await client.query(
@@ -654,9 +669,31 @@ export class HelpdeskStore {
           1,
           { status: "open", priority: input.priority },
         );
-        return this.detail(client, actor, scope, id);
+        const detail = await this.detail(client, actor, scope, id);
+        const recipients = (await isEmailNotificationsEnabled(client, actor))
+          ? await lookupRoleNotificationRecipients(client, actor, ["hr_admin"])
+          : [];
+        return { detail, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "helpdesk_case_created",
+        rendered: buildHelpdeskEmail({
+          event: "created",
+          caseCode: outcome.detail.case.code,
+          subjectTitle: outcome.detail.case.subject,
+          priority: outcome.detail.case.priority,
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/helpdesk"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.detail;
   }
   async addComment(
     actor: Principal,
@@ -665,7 +702,7 @@ export class HelpdeskStore {
     requestId: string,
   ) {
     const scope = this.see(actor);
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         await this.visibleCase(client, id);
         // Each comment is its own outbox aggregate (the case version does not change). Internal
@@ -690,9 +727,51 @@ export class HelpdeskStore {
           1,
           { kind: input.kind },
         );
-        return this.detail(client, actor, scope, id);
+        const detail = await this.detail(client, actor, scope, id);
+        let recipients: Awaited<
+          ReturnType<typeof lookupNotificationEmployees>
+        > = [];
+        // Internal notes are NEVER emailed to requesters.
+        if (
+          input.kind !== "internal" &&
+          (await isEmailNotificationsEnabled(client, actor))
+        ) {
+          if (actor.employeeId === detail.case.requesterEmployeeId) {
+            recipients = detail.case.assigneeEmployeeId
+              ? await lookupNotificationEmployees(client, actor, [
+                  detail.case.assigneeEmployeeId,
+                ])
+              : await lookupRoleNotificationRecipients(client, actor, [
+                  "hr_admin",
+                ]);
+          } else {
+            recipients = await lookupNotificationEmployees(client, actor, [
+              detail.case.requesterEmployeeId,
+            ]);
+          }
+        }
+        return { detail, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0 && input.kind !== "internal") {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "helpdesk_public_reply",
+        rendered: buildHelpdeskEmail({
+          event: "public_reply",
+          caseCode: outcome.detail.case.code,
+          subjectTitle: outcome.detail.case.subject,
+          priority: outcome.detail.case.priority,
+          replyBody: input.body,
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/helpdesk"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.detail;
   }
   async assign(
     actor: Principal,
@@ -701,7 +780,7 @@ export class HelpdeskStore {
     requestId: string,
   ) {
     const scope = this.see(actor);
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const row = await this.lockCase(client, id, input.version);
         await client.query(
@@ -721,9 +800,37 @@ export class HelpdeskStore {
             reassigned: row.assigneeEmployeeId !== null,
           },
         );
-        return this.detail(client, actor, scope, id);
+        const detail = await this.detail(client, actor, scope, id);
+        const recipients =
+          input.assigneeEmployeeId &&
+          input.assigneeEmployeeId !== actor.employeeId &&
+          (await isEmailNotificationsEnabled(client, actor))
+            ? await lookupNotificationEmployees(client, actor, [
+                input.assigneeEmployeeId,
+              ])
+            : [];
+        return { detail, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "helpdesk_agent_assigned",
+        rendered: buildHelpdeskEmail({
+          event: "assigned",
+          caseCode: outcome.detail.case.code,
+          subjectTitle: outcome.detail.case.subject,
+          priority: outcome.detail.case.priority,
+          recipientName: outcome.recipients[0]?.name,
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/helpdesk"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.detail;
   }
   async setPriority(
     actor: Principal,
@@ -801,7 +908,7 @@ export class HelpdeskStore {
   ) {
     const scope = this.see(actor);
     const { from, to } = caseSteps[step];
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
         const row = await this.lockCase(client, id, input.version);
         if (!(from as readonly string[]).includes(String(row.status)))
@@ -824,9 +931,38 @@ export class HelpdeskStore {
           row.version + 1,
           { from: row.status, to, noteGiven: Boolean(input.note) },
         );
-        return this.detail(client, actor, scope, id);
+        const detail = await this.detail(client, actor, scope, id);
+        const recipients =
+          to === "resolved" &&
+          detail.case.requesterEmployeeId !== actor.employeeId &&
+          (await isEmailNotificationsEnabled(client, actor))
+            ? await lookupNotificationEmployees(client, actor, [
+                detail.case.requesterEmployeeId,
+              ])
+            : [];
+        return { detail, recipients };
       }),
     );
+
+    if (outcome.recipients.length > 0 && to === "resolved") {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "helpdesk_case_resolved",
+        rendered: buildHelpdeskEmail({
+          event: "resolved",
+          caseCode: outcome.detail.case.code,
+          subjectTitle: outcome.detail.case.subject,
+          priority: outcome.detail.case.priority,
+          recipientName: outcome.recipients[0]?.name,
+          replyBody: input.note ?? null,
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/helpdesk"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.detail;
   }
   async closeCase(
     actor: Principal,

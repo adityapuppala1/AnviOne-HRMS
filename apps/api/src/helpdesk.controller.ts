@@ -1,6 +1,7 @@
 import {
   Controller,
   Inject,
+  Optional,
   Get,
   Post,
   Put,
@@ -31,6 +32,7 @@ import {
   hdSuggestQuerySchema,
 } from "@anvi/contracts";
 import { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
 import { HelpdeskStore } from "./helpdesk.store";
 import { parse } from "./http";
 import { type AppRequest } from "./auth";
@@ -52,8 +54,11 @@ const articleStep = z.enum(["publish", "archive"]);
 @Controller("api/v1/helpdesk")
 export class HelpdeskController {
   private readonly helpdesk;
-  constructor(@Inject(PlatformStore) store: PlatformStore) {
-    this.helpdesk = new HelpdeskStore(store);
+  constructor(
+    @Inject(PlatformStore) store: PlatformStore,
+    @Optional() @Inject(MailService) mail?: MailService,
+  ) {
+    this.helpdesk = new HelpdeskStore(store, mail);
   }
 
   @Get("categories") categories(@Req() req: AppRequest) {

@@ -1,6 +1,7 @@
 import {
   Controller,
   Inject,
+  Optional,
   Get,
   Post,
   Body,
@@ -15,8 +16,10 @@ import {
   attendanceCorrectionCreateSchema,
   attendanceCancelSchema,
   attendanceDecisionSchema,
+  attendanceTeamQuerySchema,
 } from "@anvi/contracts";
 import { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
 import { AttendanceStore } from "./attendance.store";
 import { parse } from "./http";
 import { type AppRequest } from "./auth";
@@ -25,8 +28,11 @@ import { type AppRequest } from "./auth";
 @Controller()
 export class AttendanceController {
   private readonly attendance;
-  constructor(@Inject(PlatformStore) store: PlatformStore) {
-    this.attendance = new AttendanceStore(store);
+  constructor(
+    @Inject(PlatformStore) store: PlatformStore,
+    @Optional() @Inject(MailService) mail?: MailService,
+  ) {
+    this.attendance = new AttendanceStore(store, mail);
   }
   @Get("api/v1/attendance") attendanceOverview(
     @Req() req: AppRequest,
@@ -36,26 +42,42 @@ export class AttendanceController {
   }
   @Get("api/v1/attendance/team") attendanceTeam(
     @Req() req: AppRequest,
-    @Query("date") date?: string,
+    @Query() query: unknown,
   ) {
-    return this.attendance.team(req.actor, date);
+    return this.attendance.team(
+      req.actor,
+      parse(attendanceTeamQuerySchema, query),
+    );
+  }
+  @Get("api/v1/employees/:id/attendance") employeeAttendance(
+    @Req() req: AppRequest,
+    @Param("id") id: string,
+    @Query("month") month?: string,
+  ) {
+    return this.attendance.employeeOverview(
+      req.actor,
+      parse(z.uuid(), id),
+      month,
+    );
+  }
+  @Get("api/v1/attendance/attempts") attendanceAttempts(
+    @Req() req: AppRequest,
+  ) {
+    return this.attendance.attempts(req.actor);
   }
   @Post("api/v1/attendance/check-in") checkIn(
     @Req() req: AppRequest,
     @Body() body: unknown,
   ) {
-    parse(attendanceCheckInSchema, body ?? {});
-    return this.attendance.checkIn(req.actor, req.requestId);
+    const parsed = parse(attendanceCheckInSchema, body ?? {});
+    return this.attendance.checkIn(req.actor, parsed, req.requestId);
   }
   @Post("api/v1/attendance/check-out") checkOut(
     @Req() req: AppRequest,
     @Body() body: unknown,
   ) {
-    return this.attendance.checkOut(
-      req.actor,
-      parse(attendanceCheckOutSchema, body).version,
-      req.requestId,
-    );
+    const parsed = parse(attendanceCheckOutSchema, body);
+    return this.attendance.checkOut(req.actor, parsed, req.requestId);
   }
   @Post("api/v1/attendance/corrections") requestCorrection(
     @Req() req: AppRequest,

@@ -4423,6 +4423,9 @@
                           "department": {
                             "type": "string"
                           },
+                          "location": {
+                            "type": ["string", "null"]
+                          },
                           "managerId": {
                             "anyOf": [
                               {
@@ -4755,6 +4758,9 @@
                           "department": {
                             "type": "string"
                           },
+                          "location": {
+                            "type": ["string", "null"]
+                          },
                           "managerId": {
                             "anyOf": [
                               {
@@ -4885,6 +4891,9 @@
                           "department": {
                             "type": "string"
                           },
+                          "location": {
+                            "type": ["string", "null"]
+                          },
                           "managerId": {
                             "anyOf": [
                               {
@@ -5000,6 +5009,53 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "facets": {
+                      "type": "object",
+                      "properties": {
+                        "departments": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "locations": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "managers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "name"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["departments", "locations", "managers"],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -5255,6 +5311,9 @@
                     },
                     "department": {
                       "type": "string"
+                    },
+                    "location": {
+                      "type": ["string", "null"]
                     },
                     "managerId": {
                       "anyOf": [
@@ -5597,6 +5656,9 @@
                     },
                     "department": {
                       "type": "string"
+                    },
+                    "location": {
+                      "type": ["string", "null"]
                     },
                     "managerId": {
                       "anyOf": [
@@ -5955,6 +6017,9 @@
                     },
                     "department": {
                       "type": "string"
+                    },
+                    "location": {
+                      "type": ["string", "null"]
                     },
                     "managerId": {
                       "anyOf": [
@@ -6400,6 +6465,73 @@
                             "exclusiveMinimum": 0,
                             "maximum": 9007199254740991
                           },
+                          "sessions": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "checkIn": {
+                                  "type": "string",
+                                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                },
+                                "checkOut": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "minutes": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "enum": ["web", "correction"]
+                                },
+                                "isLate": {
+                                  "type": "boolean"
+                                },
+                                "lateMinutes": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "checkIn",
+                                "checkOut",
+                                "minutes",
+                                "source"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
                           "shift": {
                             "anyOf": [
                               {
@@ -6649,6 +6781,45 @@
                     },
                     "selectedMonth": {
                       "type": "string"
+                    },
+                    "assignedShift": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "startTime": {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                            },
+                            "endTime": {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                            },
+                            "breakMinutes": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "name",
+                            "startTime",
+                            "endTime",
+                            "breakMinutes"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -6867,6 +7038,9 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "employeeCode": {
+                            "type": ["string", "null"]
+                          },
                           "name": {
                             "type": "string"
                           },
@@ -6875,6 +7049,12 @@
                           },
                           "department": {
                             "type": "string"
+                          },
+                          "designation": {
+                            "type": ["string", "null"]
+                          },
+                          "location": {
+                            "type": ["string", "null"]
                           },
                           "managerId": {
                             "anyOf": [
@@ -6940,6 +7120,29 @@
                           },
                           "isLate": {
                             "type": "boolean"
+                          },
+                          "lateMinutes": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "sessionsCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "missingCheckout": {
+                            "type": "boolean"
+                          },
+                          "leaveType": {
+                            "type": ["string", "null"]
                           },
                           "shiftName": {
                             "type": ["string", "null"]
@@ -7196,6 +7399,105 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "summary": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "present": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "halfDay": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "absent": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "notIn": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "onLeave": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "late": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "missingCheckout": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "pendingCorrections": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "present",
+                        "halfDay",
+                        "absent",
+                        "notIn",
+                        "onLeave",
+                        "late",
+                        "missingCheckout",
+                        "pendingCorrections"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "facets": {
+                      "type": "object",
+                      "properties": {
+                        "departments": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "locations": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "managers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "name"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["departments", "locations", "managers"],
+                      "additionalProperties": false
                     }
                   },
                   "required": [

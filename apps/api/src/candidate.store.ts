@@ -4,8 +4,10 @@ import {
   UnauthorizedException,
   BadRequestException,
   NotFoundException,
+  ServiceUnavailableException,
 } from "@nestjs/common";
 import { makePool, transaction, type PoolClient } from "@anvi/database";
+import { readDefaultPortalAccess } from "./settings.store";
 import {
   candidatePortalSchema,
   candidateDraftSchema,
@@ -66,7 +68,19 @@ export class CandidateStore {
     if (rows[0]?.role !== "anvione_candidate" || rows[0].unsafe)
       throw new Error("The restricted candidate database role is required");
   }
+  private async assertPortalOpen() {
+    const access = await readDefaultPortalAccess(this.pool);
+    if (access.maintenanceMode) {
+      throw new ServiceUnavailableException(access.maintenanceMessage);
+    }
+    if (!access.candidatePortalEnabled) {
+      throw new ServiceUnavailableException(
+        "Candidate portal access is currently disabled by HR settings.",
+      );
+    }
+  }
   async challenge(token: string) {
+    await this.assertPortalOpen();
     const challengeId = randomUUID(),
       code = String(randomInt(100000, 1000000));
     const { rows } = await this.pool.query<{
@@ -97,6 +111,7 @@ export class CandidateStore {
     return { challengeId };
   }
   async exchange(token: string, challengeId: string, code: string) {
+    await this.assertPortalOpen();
     const session = opaque(),
       csrf = opaque();
     const { rows } = await this.pool.query<{ ok: boolean }>(
@@ -128,10 +143,11 @@ export class CandidateStore {
       );
     return { ...rows[0].actor, tokenHash: hash(token) };
   }
-  private scoped<T>(
+  private async scoped<T>(
     actor: CandidateActor,
     work: (client: PoolClient) => Promise<T>,
   ) {
+    await this.assertPortalOpen();
     return transaction(this.pool, async (client) => {
       const check = await client.query(
         "SELECT resolve_candidate_session($1) AS actor",

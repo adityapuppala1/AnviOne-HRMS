@@ -1,6 +1,7 @@
 import {
   Controller,
   Inject,
+  Optional,
   Get,
   Post,
   Put,
@@ -20,6 +21,7 @@ import {
   assetUpdateSchema,
 } from "@anvi/contracts";
 import { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
 import { AssetStore } from "./asset.store";
 import { parse } from "./http";
 import { type AppRequest } from "./auth";
@@ -28,8 +30,11 @@ import { type AppRequest } from "./auth";
 @Controller()
 export class AssetController {
   private readonly assets;
-  constructor(@Inject(PlatformStore) store: PlatformStore) {
-    this.assets = new AssetStore(store);
+  constructor(
+    @Inject(PlatformStore) store: PlatformStore,
+    @Optional() @Inject(MailService) mail?: MailService,
+  ) {
+    this.assets = new AssetStore(store, mail);
   }
   @Get("api/v1/assets/mine") mine(@Req() req: AppRequest) {
     return this.assets.mine(req.actor);

@@ -100,6 +100,7 @@ const policy: Record<Role, Partial<Record<Permission, Scope>>> = {
     "profile.review": "entity",
     "report.run": "entity",
     "report.export": "entity",
+    "settings.manage": "entity",
   },
   platform_admin: { "branding.write": "entity", "admin.read": "entity" },
   auditor: { "audit.read": "entity", "admin.read": "entity" },
@@ -172,6 +173,8 @@ export const permissionDescriptions: Record<Permission, string> = {
   "report.run": "Run reports on screen",
   "report.export": "Export reports as audited CSV",
   "admin.read": "Read the permission matrix and integration readiness",
+  "settings.manage":
+    "Manage organization attendance, geolocation, WFH, leave and portal settings",
 };
 // The role x permission table as shipped in code: changes need a reviewed deploy.
 export function permissionMatrix() {

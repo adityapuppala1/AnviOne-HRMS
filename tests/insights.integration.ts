@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createApp } from "../apps/api/src/app";
 import { readConfig } from "../apps/api/src/config";
+import { makePool, transaction } from "../packages/database/src/index";
 import type {
   Directory,
   Insights,
@@ -119,6 +120,72 @@ await test("Workforce insights respect each role's scope", async (t) => {
       for (const key of ["email", "employeeId", "code", "initials", "title"])
         assert.ok(!text.includes(`"${key}"`), key);
     });
+
+    await t.test(
+      "attendance trend counts distinct employees rather than multiple punch sessions",
+      async () => {
+        await changeRole("hr_admin");
+        const admin = makePool(process.env.MIGRATION_DATABASE_URL!);
+        const syntheticIds = [randomUUID(), randomUUID()];
+        const tenant = "10000000-0000-4000-8000-000000000001";
+        const entity = "20000000-0000-4000-8000-000000000001";
+        const arjun = "30000000-0000-4000-8000-000000000002";
+        try {
+          const before = await insights();
+          const candidateDate = (
+            await admin.query<{ d: string }>(
+              `SELECT to_char(d,'YYYY-MM-DD') AS d
+               FROM generate_series($1::date - 13, $1::date, interval '1 day') d
+               WHERE NOT EXISTS (
+                 SELECT 1 FROM attendance_record a
+                 WHERE a.employee_id=$2 AND a.work_date=d::date
+               )
+               ORDER BY d DESC LIMIT 1`,
+              [before.today, arjun],
+            )
+          ).rows[0]?.d;
+          assert.ok(
+            candidateDate,
+            "Expected an unpunched day in 14-day window",
+          );
+          const prevDayCount =
+            before.attendance.days.find((d) => d.date === candidateDate)
+              ?.present ?? 0;
+
+          await transaction(admin, async (client) => {
+            await client.query("SET LOCAL session_replication_role = replica");
+            await client.query(
+              `INSERT INTO attendance_record(id,tenant_id,entity_id,employee_id,work_date,check_in,check_out,source,version)
+               VALUES ($1,$3,$4,$5,$6,'09:00','12:30','web',1),
+                      ($2,$3,$4,$5,$6,'13:30','18:00','web',1)`,
+              [
+                syntheticIds[0],
+                syntheticIds[1],
+                tenant,
+                entity,
+                arjun,
+                candidateDate,
+              ],
+            );
+          });
+
+          const after = await insights();
+          const afterDayCount =
+            after.attendance.days.find((d) => d.date === candidateDate)
+              ?.present ?? 0;
+          assert.equal(afterDayCount, prevDayCount + 1);
+        } finally {
+          await transaction(admin, async (client) => {
+            await client.query("SET LOCAL session_replication_role = replica");
+            await client.query(
+              "DELETE FROM attendance_record WHERE id = ANY($1::uuid[])",
+              [syntheticIds],
+            );
+          });
+          await admin.end();
+        }
+      },
+    );
   } finally {
     await app.close();
     await store.pool.end();

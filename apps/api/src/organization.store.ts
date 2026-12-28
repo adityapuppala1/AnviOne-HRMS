@@ -21,6 +21,10 @@ import {
   employeeClassificationSchema,
   type EmployeeClassification,
   type employeeClassificationUpdateSchema,
+  employeeManagerSchema,
+  type EmployeeManager,
+  type employeeManagerUpdateSchema,
+  type ReportingManagerSummary,
   type OrganizationUnit,
   type organizationChartQuerySchema,
   type organizationCreateSchema,
@@ -525,6 +529,67 @@ export class OrganizationStore {
           });
         }),
       true,
+    );
+  }
+
+  async setManager(
+    actor: Principal,
+    employeeId: string,
+    input: z.infer<typeof employeeManagerUpdateSchema>,
+    requestId: string,
+  ): Promise<EmployeeManager> {
+    this.platform.require(actor, "organization.write");
+    return this.rules(async () =>
+      scoped(this.platform.pool, actor, async (client) => {
+        const { rows } = await client.query<{
+          result: {
+            changed: boolean;
+            version: number;
+            beforeManagerId: string | null;
+            afterManagerId: string | null;
+          };
+        }>("SELECT set_employee_manager($1,$2) AS result", [
+          employeeId,
+          input.managerId,
+        ]);
+        const result = rows[0]!.result;
+        if (result.changed) {
+          await audit(
+            client,
+            actor,
+            "employee.manager_changed",
+            `employee:${employeeId}:manager:v${result.version}`,
+            requestId,
+            {
+              reason: input.reason,
+              details: {
+                employeeId,
+                beforeManagerId: result.beforeManagerId,
+                afterManagerId: result.afterManagerId,
+              },
+            },
+          );
+          await client.query(
+            `INSERT INTO outbox_event(id,tenant_id,entity_id,event_type,aggregate_id,aggregate_version)
+             VALUES ($1,$2,$3,'employee.manager_changed.v1',$4,$5)`,
+            [
+              randomUUID(),
+              actor.tenantId,
+              actor.entityId,
+              employeeId,
+              result.version,
+            ],
+          );
+        }
+        const mgrRes = await client.query<{
+          manager: ReportingManagerSummary | null;
+        }>("SELECT resolve_employee_manager($1) AS manager", [employeeId]);
+        return employeeManagerSchema.parse({
+          employeeId,
+          manager: mgrRes.rows[0]?.manager ?? null,
+          changed: result.changed,
+        });
+      }),
     );
   }
 

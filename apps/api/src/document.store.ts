@@ -17,6 +17,12 @@ import type { z } from "zod";
 import type { PlatformStore } from "./platform.store";
 import { MailService } from "./mail.service";
 import { buildDocumentRejectedEmail } from "./mail.templates";
+import { buildDocumentVerifiedEmail } from "./mail.workflow.templates";
+import {
+  dispatchDirectMail,
+  isEmailNotificationsEnabled,
+  portalLink,
+} from "./mail.notifier";
 import {
   MAX_DOCUMENT_BYTES,
   detectType,
@@ -278,6 +284,11 @@ export class DocumentStore {
       documentCategory: string;
       reason: string;
     } | null = null;
+    let verifiedMail: {
+      to: string;
+      recipientName: string;
+      documentLabel: string;
+    } | null = null;
 
     const item = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
@@ -319,7 +330,10 @@ export class DocumentStore {
           `document.${status}.v1`,
         );
 
-        if (status === "rejected") {
+        if (
+          (status === "rejected" || status === "verified") &&
+          updated.employeeId !== actor.employeeId
+        ) {
           const empRes = await client.query<{ email: string; name: string }>(
             `SELECT e.email, p.name
              FROM employee e
@@ -328,15 +342,23 @@ export class DocumentStore {
             [updated.employeeId],
           );
           if (empRes.rows[0]?.email) {
-            rejectionMail = {
-              to: empRes.rows[0].email,
-              recipientName: empRes.rows[0].name,
-              documentTitle: updated.title,
-              documentCategory: updated.category,
-              reason:
-                note?.trim() ||
-                "The uploaded document did not meet verification requirements.",
-            };
+            if (status === "rejected") {
+              rejectionMail = {
+                to: empRes.rows[0].email,
+                recipientName: empRes.rows[0].name,
+                documentTitle: updated.title,
+                documentCategory: updated.category,
+                reason:
+                  note?.trim() ||
+                  "The uploaded document did not meet verification requirements.",
+              };
+            } else if (await isEmailNotificationsEnabled(client, actor)) {
+              verifiedMail = {
+                to: empRes.rows[0].email,
+                recipientName: empRes.rows[0].name,
+                documentLabel: updated.title,
+              };
+            }
           }
         }
 
@@ -364,6 +386,25 @@ export class DocumentStore {
         to: dispatch.to,
         ...rendered,
         category: "document_rejected",
+        correlationId: requestId,
+      });
+    }
+
+    if (verifiedMail) {
+      const dispatch = verifiedMail as {
+        to: string;
+        recipientName: string;
+        documentLabel: string;
+      };
+      await dispatchDirectMail(this.mail, {
+        to: dispatch.to,
+        category: "document_verified",
+        rendered: buildDocumentVerifiedEmail({
+          recipientName: dispatch.recipientName,
+          documentLabel: dispatch.documentLabel,
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/documents"),
+          isCandidate: false,
+        }),
         correlationId: requestId,
       });
     }

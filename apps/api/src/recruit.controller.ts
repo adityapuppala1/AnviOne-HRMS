@@ -1,6 +1,7 @@
 import {
   Controller,
   Inject,
+  Optional,
   Get,
   Post,
   Put,
@@ -38,6 +39,7 @@ import {
   recruitStageChangeSchema,
 } from "@anvi/contracts";
 import { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
 import { RecruitStore } from "./recruit.store";
 import { parse } from "./http";
 import { type AppRequest } from "./auth";
@@ -65,8 +67,11 @@ const offerTarget = {
 @Controller("api/v1/recruit")
 export class RecruitController {
   private readonly recruit;
-  constructor(@Inject(PlatformStore) store: PlatformStore) {
-    this.recruit = new RecruitStore(store);
+  constructor(
+    @Inject(PlatformStore) store: PlatformStore,
+    @Optional() @Inject(MailService) mail?: MailService,
+  ) {
+    this.recruit = new RecruitStore(store, mail);
   }
 
   @Get("requisitions") requisitions(

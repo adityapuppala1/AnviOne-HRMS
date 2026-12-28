@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { X } from "@phosphor-icons/react/dist/csr/X";
 import { Button, Input, Select } from "@anvi/ui";
@@ -65,7 +66,13 @@ export function OrgFilterBar({
   manager,
   onManager,
   managers,
+  location = "",
+  onLocation,
+  locations = [],
   hasUnassignedManager = false,
+  extraActive = false,
+  onClearExtra,
+  children,
   labels,
 }: {
   search: string;
@@ -76,7 +83,13 @@ export function OrgFilterBar({
   manager: string;
   onManager: (value: string) => void;
   managers: OrgManagerOption[];
+  location?: string;
+  onLocation?: (value: string) => void;
+  locations?: string[];
   hasUnassignedManager?: boolean;
+  extraActive?: boolean;
+  onClearExtra?: () => void;
+  children?: ReactNode;
   labels: {
     searchPlaceholder: string;
     searchAria: string;
@@ -85,10 +98,14 @@ export function OrgFilterBar({
     managerAria: string;
     allManagers: string;
     noManager: string;
+    locationAria?: string;
+    allLocations?: string;
     clear: string;
   };
 }) {
-  const hasActive = Boolean(search.trim() || department || manager);
+  const hasActive = Boolean(
+    search.trim() || department || manager || location || extraActive,
+  );
   return (
     <div className="org-filter-bar">
       <Input
@@ -131,6 +148,26 @@ export function OrgFilterBar({
           <Select.Item key={mgr.id} id={mgr.id} label={mgr.name} />
         ))}
       </Select>
+      {onLocation && (
+        <Select
+          aria-label={labels.locationAria ?? "Filter by location"}
+          selectedKey={location || ORG_ALL}
+          onSelectionChange={(key) => {
+            const next = String(key);
+            onLocation(next === ORG_ALL ? "" : next);
+          }}
+          className="org-filter-select"
+        >
+          <Select.Item
+            id={ORG_ALL}
+            label={labels.allLocations ?? "All locations"}
+          />
+          {locations.map((loc) => (
+            <Select.Item key={loc} id={loc} label={loc} />
+          ))}
+        </Select>
+      )}
+      {children}
       {hasActive && (
         <Button
           variant="ghost"
@@ -138,6 +175,8 @@ export function OrgFilterBar({
             onSearch("");
             onDepartment("");
             onManager("");
+            onLocation?.("");
+            onClearExtra?.();
           }}
         >
           <X size={16} weight="bold" />

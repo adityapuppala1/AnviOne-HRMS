@@ -32,16 +32,26 @@ export async function personalCalendar(
   client: PoolClient,
   from: string,
   to: string,
+  locationId?: string | null,
 ): Promise<PersonalCalendar> {
   const week = await client.query<{ days: number[] }>(
     "SELECT days FROM work_week",
   );
-  const holidays = await client.query<{ date: string; name: string }>(
-    `SELECT to_char(h.holiday_date,'YYYY-MM-DD') AS date, h.name FROM holiday h
+  const holidays =
+    locationId === undefined
+      ? await client.query<{ date: string; name: string }>(
+          `SELECT to_char(h.holiday_date,'YYYY-MM-DD') AS date, h.name FROM holiday h
      WHERE h.active AND h.holiday_date BETWEEN $1 AND $2 AND ${appliesToMe}
      ORDER BY h.holiday_date`,
-    [from, to],
-  );
+          [from, to],
+        )
+      : await client.query<{ date: string; name: string }>(
+          `SELECT to_char(h.holiday_date,'YYYY-MM-DD') AS date, h.name FROM holiday h
+     WHERE h.active AND h.holiday_date BETWEEN $1 AND $2
+       AND (h.location_id IS NULL OR ($3::uuid IS NOT NULL AND h.location_id=$3::uuid))
+     ORDER BY h.holiday_date`,
+          [from, to, locationId],
+        );
   return {
     workDays: week.rows[0]?.days ?? [1, 2, 3, 4, 5],
     holidays: holidays.rows,

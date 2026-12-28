@@ -1,6 +1,7 @@
 import {
   Controller,
   Inject,
+  Optional,
   Get,
   Post,
   Put,
@@ -30,6 +31,7 @@ import {
   shfWeekStartSchema,
 } from "@anvi/contracts";
 import { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
 import { ShiftStore } from "./shift.store";
 import { parse } from "./http";
 import { type AppRequest } from "./auth";
@@ -44,8 +46,11 @@ const claimStep = z.enum(["approve", "reject", "withdraw"]);
 @Controller("api/v1/shifts")
 export class ShiftController {
   private readonly shifts;
-  constructor(@Inject(PlatformStore) store: PlatformStore) {
-    this.shifts = new ShiftStore(store);
+  constructor(
+    @Inject(PlatformStore) store: PlatformStore,
+    @Optional() @Inject(MailService) mail?: MailService,
+  ) {
+    this.shifts = new ShiftStore(store, mail);
   }
 
   @Get("settings") settings(@Req() req: AppRequest) {

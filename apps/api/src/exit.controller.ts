@@ -1,6 +1,7 @@
 import {
   Controller,
   Inject,
+  Optional,
   Get,
   Post,
   Put,
@@ -21,6 +22,7 @@ import {
   exitWithdrawSchema,
 } from "@anvi/contracts";
 import { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
 import { ExitStore } from "./exit.store";
 import { parse } from "./http";
 import { type AppRequest } from "./auth";
@@ -29,8 +31,11 @@ import { type AppRequest } from "./auth";
 @Controller()
 export class ExitController {
   private readonly exits;
-  constructor(@Inject(PlatformStore) store: PlatformStore) {
-    this.exits = new ExitStore(store);
+  constructor(
+    @Inject(PlatformStore) store: PlatformStore,
+    @Optional() @Inject(MailService) mail?: MailService,
+  ) {
+    this.exits = new ExitStore(store, mail);
   }
   @Get("api/v1/exits/mine") mine(@Req() req: AppRequest) {
     return this.exits.mine(req.actor);

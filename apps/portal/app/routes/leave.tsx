@@ -1,6 +1,8 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { AirplaneTilt } from "@phosphor-icons/react/dist/csr/AirplaneTilt";
+import { ArrowUpRight } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { CalendarCheck } from "@phosphor-icons/react/dist/csr/CalendarCheck";
 import { Check } from "@phosphor-icons/react/dist/csr/Check";
 import { Plus } from "@phosphor-icons/react/dist/csr/Plus";
@@ -33,11 +35,16 @@ import {
   type PersonalCalendar,
   type LeaveState,
 } from "@anvi/contracts";
-import { api, useLeave, useLeaveApprovals } from "../lib/api";
 import {
+  api,
+  useLeave,
+  useLeaveApprovals,
+  useRuntimeSettings,
+} from "../lib/api";
+import {
+  ORG_ALL,
   OrgFilterBar,
   collectOrgOptions,
-  matchesOrgFilters,
 } from "../components/org-filter-bar";
 import { useWorkspace } from "./workspace";
 import { usePreferences } from "../lib/preferences";
@@ -75,8 +82,36 @@ export default function Leave() {
   const { me } = useWorkspace();
   const canRequest = me.permissions.includes("leave.request");
   const canApprove = me.permissions.includes("leave.approve");
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
+  const [deptFilter, setDeptFilter] = useState("");
+  const [managerFilter, setManagerFilter] = useState("");
+  const [locationFilter, setLocationFilter] = useState("");
+  const [stateFilter, setStateFilter] = useState<LeaveState | "">("");
+  const [fromFilter, setFromFilter] = useState("");
+  const [toFilter, setToFilter] = useState("");
+  const [offset, setOffset] = useState(0);
+  useEffect(() => {
+    const id = setTimeout(() => {
+      setDebouncedQ(searchInput.trim());
+      setOffset(0);
+    }, 200);
+    return () => clearTimeout(id);
+  }, [searchInput]);
+  const effectiveQ = searchInput.trim() === "" ? "" : debouncedQ;
   const mine = useLeave(canRequest);
-  const approvals = useLeaveApprovals(canApprove);
+  const runtime = useRuntimeSettings(true).data;
+  const approvals = useLeaveApprovals(canApprove, {
+    q: effectiveQ || undefined,
+    department: deptFilter || undefined,
+    managerId: managerFilter || undefined,
+    location: locationFilter || undefined,
+    state: stateFilter || undefined,
+    from: fromFilter || undefined,
+    to: toFilter || undefined,
+    limit: 100,
+    offset,
+  });
   const client = useQueryClient();
   const { reduceMotion } = usePreferences();
   const [composing, setComposing] = useState(false);
@@ -113,9 +148,14 @@ export default function Leave() {
         }
         actions={
           canRequest && (
-            <Button onPress={() => setComposing(true)}>
+            <Button
+              isDisabled={runtime?.leaveRequestsEnabled === false}
+              onPress={() => setComposing(true)}
+            >
               <Plus size={18} weight="bold" />
-              {text.hero.requestLeave}
+              {runtime?.leaveRequestsEnabled === false
+                ? "Leave requests paused"
+                : text.hero.requestLeave}
             </Button>
           )
         }
@@ -176,13 +216,89 @@ export default function Leave() {
             <MyLeave query={mine} send={send} refresh={refresh} />
           </UTabs.Panel>
           <UTabs.Panel id="team" className="tab-panel">
-            <Approvals query={approvals} send={send} refresh={refresh} />
+            <Approvals
+              query={approvals}
+              send={send}
+              refresh={refresh}
+              searchQuery={searchInput}
+              onSearch={setSearchInput}
+              deptFilter={deptFilter}
+              onDeptFilter={(v) => {
+                setDeptFilter(v);
+                setOffset(0);
+              }}
+              managerFilter={managerFilter}
+              onManagerFilter={(v) => {
+                setManagerFilter(v);
+                setOffset(0);
+              }}
+              locationFilter={locationFilter}
+              onLocationFilter={(v) => {
+                setLocationFilter(v);
+                setOffset(0);
+              }}
+              stateFilter={stateFilter}
+              onStateFilter={(v) => {
+                setStateFilter(v);
+                setOffset(0);
+              }}
+              fromFilter={fromFilter}
+              onFromFilter={(v) => {
+                setFromFilter(v);
+                setOffset(0);
+              }}
+              toFilter={toFilter}
+              onToFilter={(v) => {
+                setToFilter(v);
+                setOffset(0);
+              }}
+              offset={offset}
+              onOffsetChange={setOffset}
+            />
           </UTabs.Panel>
         </UTabs>
       ) : canRequest ? (
         <MyLeave query={mine} send={send} refresh={refresh} />
       ) : (
-        <Approvals query={approvals} send={send} refresh={refresh} />
+        <Approvals
+          query={approvals}
+          send={send}
+          refresh={refresh}
+          searchQuery={searchInput}
+          onSearch={setSearchInput}
+          deptFilter={deptFilter}
+          onDeptFilter={(v) => {
+            setDeptFilter(v);
+            setOffset(0);
+          }}
+          managerFilter={managerFilter}
+          onManagerFilter={(v) => {
+            setManagerFilter(v);
+            setOffset(0);
+          }}
+          locationFilter={locationFilter}
+          onLocationFilter={(v) => {
+            setLocationFilter(v);
+            setOffset(0);
+          }}
+          stateFilter={stateFilter}
+          onStateFilter={(v) => {
+            setStateFilter(v);
+            setOffset(0);
+          }}
+          fromFilter={fromFilter}
+          onFromFilter={(v) => {
+            setFromFilter(v);
+            setOffset(0);
+          }}
+          toFilter={toFilter}
+          onToFilter={(v) => {
+            setToFilter(v);
+            setOffset(0);
+          }}
+          offset={offset}
+          onOffsetChange={setOffset}
+        />
       )}
       {canRequest && mine.data && (
         <RequestDialog
@@ -418,11 +534,21 @@ function getRequestDetail(
     ),
     body: (r) => (
       <>
+        <div style={{ marginBottom: "12px" }}>
+          <Link
+            className="text-link"
+            to={`/people/${r.employeeId}?tab=attendance`}
+          >
+            View employee Attendance & Leave{" "}
+            <ArrowUpRight size={15} weight="bold" />
+          </Link>
+        </div>
         <DetailFields
           title="Request"
           fields={[
             { label: "Person", value: r.employeeName },
             { label: "Department", value: r.department },
+            { label: "Location", value: r.location },
             { label: "Manager", value: r.managerName },
             { label: "Leave type", value: r.leaveType.name },
             { label: "From", value: range(r.startDate, r.startDate) },
@@ -512,9 +638,16 @@ const requestColumns = (
     sortValue: (r) => (showPerson ? r.employeeName : r.leaveType.name),
     render: (r) => (
       <span className="flex flex-col">
-        <strong className="text-sm text-primary">
-          {showPerson ? r.employeeName : r.leaveType.name}
-        </strong>
+        {showPerson ? (
+          <Link
+            to={`/people/${r.employeeId}?tab=attendance`}
+            className="text-sm font-semibold text-primary hover:underline"
+          >
+            {r.employeeName}
+          </Link>
+        ) : (
+          <strong className="text-sm text-primary">{r.leaveType.name}</strong>
+        )}
         {showPerson && (
           <span className="text-sm text-tertiary">{r.leaveType.name}</span>
         )}
@@ -658,17 +791,46 @@ function Approvals({
   query,
   send,
   refresh,
+  searchQuery,
+  onSearch,
+  deptFilter,
+  onDeptFilter,
+  managerFilter,
+  onManagerFilter,
+  locationFilter,
+  onLocationFilter,
+  stateFilter,
+  onStateFilter,
+  fromFilter,
+  onFromFilter,
+  toFilter,
+  onToFilter,
+  offset,
+  onOffsetChange,
 }: {
   query: ReturnType<typeof useLeaveApprovals>;
   send: Send;
   refresh: () => Promise<void>;
+  searchQuery: string;
+  onSearch: (v: string) => void;
+  deptFilter: string;
+  onDeptFilter: (v: string) => void;
+  managerFilter: string;
+  onManagerFilter: (v: string) => void;
+  locationFilter: string;
+  onLocationFilter: (v: string) => void;
+  stateFilter: LeaveState | "";
+  onStateFilter: (v: LeaveState | "") => void;
+  fromFilter: string;
+  onFromFilter: (v: string) => void;
+  toFilter: string;
+  onToFilter: (v: string) => void;
+  offset: number;
+  onOffsetChange: (next: number) => void;
 }) {
   const [declining, setDeclining] = useState<LeaveRequest | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [deptFilter, setDeptFilter] = useState("");
-  const [managerFilter, setManagerFilter] = useState("");
   async function decide(
     r: LeaveRequest,
     decision: "approve" | "reject",
@@ -712,21 +874,29 @@ function Approvals({
       />
     );
   if (!query.data) return <LoadingState />;
-  const { pending, decided } = query.data;
-  const orgOptions = collectOrgOptions([...pending, ...decided]);
-  const filterLeave = (items: LeaveRequest[]) =>
-    items.filter((r) =>
-      matchesOrgFilters(r, searchQuery, deptFilter, managerFilter, (item) => [
-        item.employeeName,
-        item.department,
-        item.managerName,
-        item.leaveType.name,
-        item.reason,
-      ]),
-    );
-  const filteredPending = filterLeave(pending);
-  const filteredDecided = filterLeave(decided);
-  const hasFilters = Boolean(searchQuery.trim() || deptFilter || managerFilter);
+  const {
+    pending,
+    decided,
+    pendingTotal,
+    decidedTotal,
+    limit = 100,
+    facets,
+  } = query.data;
+  const fallbackOptions = collectOrgOptions([...pending, ...decided]);
+  const departments = facets?.departments ?? fallbackOptions.departments;
+  const locations = facets?.locations ?? [];
+  const managers = facets?.managers ?? fallbackOptions.managers;
+  const hasFilters = Boolean(
+    searchQuery.trim() ||
+    deptFilter ||
+    managerFilter ||
+    locationFilter ||
+    stateFilter ||
+    fromFilter ||
+    toFilter,
+  );
+  const showPending = !stateFilter || stateFilter === "pending";
+  const showDecided = !stateFilter || stateFilter !== "pending";
   return (
     <div className="leave-approvals">
       {error && !declining && (
@@ -734,113 +904,170 @@ function Approvals({
           {error}
         </p>
       )}
-      {(pending.length > 0 || decided.length > 0) && (
-        <OrgFilterBar
-          search={searchQuery}
-          onSearch={setSearchQuery}
-          department={deptFilter}
-          onDepartment={setDeptFilter}
-          departments={orgOptions.departments}
-          manager={managerFilter}
-          onManager={setManagerFilter}
-          managers={orgOptions.managers}
-          hasUnassignedManager={orgOptions.hasUnassigned}
-          labels={text.approvals.filters}
-        />
-      )}
-      <section aria-labelledby="awaiting">
-        <h2 id="awaiting" className="leave-section-title">
-          {text.approvals.awaitingTitle}
-        </h2>
-        {pending.length === 0 ? (
-          <div className="panel">
+      <div className="panel leave-filter-panel">
+        <div className="leave-filter-toolbar">
+          <OrgFilterBar
+            search={searchQuery}
+            onSearch={onSearch}
+            department={deptFilter}
+            onDepartment={onDeptFilter}
+            departments={departments}
+            manager={managerFilter}
+            onManager={onManagerFilter}
+            managers={managers}
+            location={locationFilter}
+            onLocation={onLocationFilter}
+            locations={locations}
+            extraActive={Boolean(stateFilter || fromFilter || toFilter)}
+            onClearExtra={() => {
+              onStateFilter("");
+              onFromFilter("");
+              onToFilter("");
+            }}
+            labels={text.approvals.filters}
+          >
+            <Select
+              aria-label={text.approvals.filters.stateAria}
+              selectedKey={stateFilter || ORG_ALL}
+              onSelectionChange={(key) => {
+                const next = String(key);
+                onStateFilter(next === ORG_ALL ? "" : (next as LeaveState));
+              }}
+              className="org-filter-select"
+            >
+              <Select.Item
+                id={ORG_ALL}
+                label={text.approvals.filters.allStates}
+              />
+              <Select.Item id="pending" label={text.states.pending} />
+              <Select.Item id="approved" label={text.states.approved} />
+              <Select.Item id="rejected" label={text.states.rejected} />
+              <Select.Item id="cancelled" label={text.states.cancelled} />
+            </Select>
+            <div className="org-filter-dates">
+              <input
+                type="date"
+                aria-label={text.approvals.filters.fromLabel}
+                title={text.approvals.filters.fromLabel}
+                value={fromFilter}
+                onChange={(e) => onFromFilter(e.target.value)}
+                className="org-filter-date"
+              />
+              <input
+                type="date"
+                aria-label={text.approvals.filters.toLabel}
+                title={text.approvals.filters.toLabel}
+                value={toFilter}
+                onChange={(e) => onToFilter(e.target.value)}
+                className="org-filter-date"
+              />
+            </div>
+          </OrgFilterBar>
+        </div>
+      </div>
+      {showPending && (
+        <section className="panel leave-awaiting" aria-labelledby="awaiting">
+          <div className="panel-heading">
+            <div>
+              <h2 id="awaiting">{text.approvals.awaitingTitle}</h2>
+            </div>
+          </div>
+          {pending.length === 0 ? (
             <EmptyBlock
               icon={CalendarCheck}
-              title={text.approvals.caughtUpTitle}
-              description={text.approvals.caughtUpBody}
+              title={
+                hasFilters
+                  ? text.approvals.noMatchesTitle
+                  : text.approvals.caughtUpTitle
+              }
+              description={
+                hasFilters
+                  ? text.approvals.noMatchesBody
+                  : text.approvals.caughtUpBody
+              }
             />
-          </div>
-        ) : filteredPending.length === 0 ? (
-          <div className="panel">
-            <EmptyBlock
-              icon={CalendarCheck}
-              title={text.approvals.noMatchesTitle}
-              description={text.approvals.noMatchesBody}
-            />
-          </div>
-        ) : (
-          <CollectionView
-            id="leave-pending"
-            label={text.approvals.awaitingTitle}
-            noun="requests"
-            items={filteredPending}
-            getKey={(r) => r.id}
-            columns={requestColumns(undefined, true)}
-            detail={detail}
-            defaultView="cards"
-            renderCard={(r) => (
-              <div className="leave-card">
-                <div className="leave-card-person">
-                  <Avatar initials={r.initials} />
-                  <div>
-                    <strong>{r.employeeName}</strong>
+          ) : (
+            <CollectionView
+              id="leave-pending"
+              label={text.approvals.awaitingTitle}
+              noun="requests"
+              items={pending}
+              getKey={(r) => r.id}
+              columns={requestColumns(undefined, true)}
+              detail={detail}
+              defaultView="cards"
+              renderCard={(r) => (
+                <div className="leave-card">
+                  <div className="leave-card-person">
+                    <Avatar initials={r.initials} />
+                    <div>
+                      <Link
+                        to={`/people/${r.employeeId}?tab=attendance`}
+                        className="font-semibold text-primary hover:underline"
+                      >
+                        {r.employeeName}
+                      </Link>
+                      <span>
+                        {[r.department, r.location, r.managerName]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="leave-card-when">
+                    <strong>{range(r.startDate, r.endDate)}</strong>
                     <span>
-                      {r.department}
-                      {r.managerName ? ` · ${r.managerName}` : ""}
+                      {text.approvals.cardType(r.leaveType.name, r.days)}
                     </span>
                   </div>
+                  <p className="leave-reason">{r.reason}</p>
+                  {r.canDecide ? (
+                    <div className="leave-actions">
+                      <Button
+                        isDisabled={busy === r.id}
+                        onPress={() => void decide(r, "approve", null)}
+                        aria-label={text.approvals.approveAria(r.employeeName)}
+                      >
+                        <Check size={17} weight="bold" />
+                        {busy === r.id
+                          ? text.approvals.saving
+                          : text.approvals.approve}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        isDisabled={busy === r.id}
+                        onPress={() => {
+                          setError("");
+                          setDeclining(r);
+                        }}
+                        aria-label={text.approvals.declineAria(r.employeeName)}
+                      >
+                        <X size={17} />
+                        {text.approvals.decline}
+                      </Button>
+                    </div>
+                  ) : (
+                    <p className="leave-routed">
+                      {text.approvals.routed(r.approver === "manager")}
+                    </p>
+                  )}
                 </div>
-                <div className="leave-card-when">
-                  <strong>{range(r.startDate, r.endDate)}</strong>
-                  <span>
-                    {text.approvals.cardType(r.leaveType.name, r.days)}
-                  </span>
-                </div>
-                <p className="leave-reason">{r.reason}</p>
-                {r.canDecide ? (
-                  <div className="leave-actions">
-                    <Button
-                      isDisabled={busy === r.id}
-                      onPress={() => void decide(r, "approve", null)}
-                      aria-label={text.approvals.approveAria(r.employeeName)}
-                    >
-                      <Check size={17} weight="bold" />
-                      {busy === r.id
-                        ? text.approvals.saving
-                        : text.approvals.approve}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      isDisabled={busy === r.id}
-                      onPress={() => {
-                        setError("");
-                        setDeclining(r);
-                      }}
-                      aria-label={text.approvals.declineAria(r.employeeName)}
-                    >
-                      <X size={17} />
-                      {text.approvals.decline}
-                    </Button>
-                  </div>
-                ) : (
-                  <p className="leave-routed">
-                    {text.approvals.routed(r.approver === "manager")}
-                  </p>
-                )}
-              </div>
-            )}
-          />
-        )}
-      </section>
-      {decided.length > 0 && (
+              )}
+            />
+          )}
+        </section>
+      )}
+      {showDecided && (decided.length > 0 || stateFilter) && (
         <section className="panel leave-decided" aria-labelledby="decided">
           <div className="panel-heading">
             <div>
               <h2 id="decided">{text.approvals.decidedTitle}</h2>
-              <p>{text.approvals.decidedHint}</p>
+              <p>
+                Showing {decided.length} of {decidedTotal} decided requests.
+              </p>
             </div>
           </div>
-          {filteredDecided.length === 0 && hasFilters ? (
+          {decided.length === 0 ? (
             <EmptyBlock
               icon={CalendarCheck}
               title={text.approvals.noMatchesTitle}
@@ -851,7 +1078,7 @@ function Approvals({
               id="leave-decided"
               label={text.approvals.decidedTitle}
               noun="decisions"
-              items={filteredDecided}
+              items={decided}
               getKey={(r) => r.id}
               columns={requestColumns(undefined, true)}
               detail={defaultRequestDetail}
@@ -861,7 +1088,12 @@ function Approvals({
                   <DateBlock request={r} />
                   <div className="leave-item-body">
                     <div className="leave-item-head">
-                      <strong>{r.employeeName}</strong>
+                      <Link
+                        to={`/people/${r.employeeId}?tab=attendance`}
+                        className="font-semibold text-primary hover:underline"
+                      >
+                        {r.employeeName}
+                      </Link>
                       <StateBadge state={r.state} />
                     </div>
                     <p>
@@ -882,6 +1114,35 @@ function Approvals({
             />
           )}
         </section>
+      )}
+      {(offset > 0 ||
+        pendingTotal > offset + limit ||
+        decidedTotal > offset + limit) && (
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "flex-end",
+            alignItems: "center",
+            gap: "8px",
+          }}
+        >
+          <Button
+            variant="secondary"
+            isDisabled={offset === 0}
+            onPress={() => onOffsetChange(Math.max(0, offset - limit))}
+          >
+            &larr; Previous page
+          </Button>
+          <Button
+            variant="secondary"
+            isDisabled={
+              pendingTotal <= offset + limit && decidedTotal <= offset + limit
+            }
+            onPress={() => onOffsetChange(offset + limit)}
+          >
+            Next page &rarr;
+          </Button>
+        </div>
       )}
       <DialogPanel
         open={Boolean(declining)}
@@ -958,7 +1219,8 @@ function RequestDialog({
   send: Send;
   refresh: () => Promise<void>;
 }) {
-  const [type, setType] = useState(balances[0]?.id ?? "");
+  const activeBalances = balances.filter((b) => b.active !== false);
+  const [type, setType] = useState(activeBalances[0]?.id ?? "");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [busy, setBusy] = useState(false);
@@ -1026,7 +1288,7 @@ function RequestDialog({
           onSelectionChange={(key) => setType(String(key))}
           autoFocus
         >
-          {balances.map((b) => (
+          {activeBalances.map((b) => (
             <Select.Item
               key={b.id}
               id={b.id}

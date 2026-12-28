@@ -1,6 +1,7 @@
 import {
   Controller,
   Inject,
+  Optional,
   Get,
   Post,
   Put,
@@ -22,6 +23,7 @@ import {
   lrnVersionSchema,
 } from "@anvi/contracts";
 import { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
 import { LearnStore } from "./learn.store";
 import { parse } from "./http";
 import { type AppRequest } from "./auth";
@@ -36,8 +38,11 @@ const recordKind = z.enum(["complete", "waive"]);
 @Controller("api/v1/learning")
 export class LearnController {
   private readonly learn;
-  constructor(@Inject(PlatformStore) store: PlatformStore) {
-    this.learn = new LearnStore(store);
+  constructor(
+    @Inject(PlatformStore) store: PlatformStore,
+    @Optional() @Inject(MailService) mail?: MailService,
+  ) {
+    this.learn = new LearnStore(store, mail);
   }
 
   @Get("courses") courses(@Req() req: AppRequest, @Query() query: unknown) {

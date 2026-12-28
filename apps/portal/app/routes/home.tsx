@@ -224,7 +224,7 @@ function PeopleHome() {
           </div>
         </section>
         <Assist suggestions={nextSteps(permissions, waiting)} />
-        <Link to={`/people/${me.employeeId}`} className="profile-shortcut">
+        <Link to="/my-profile" className="profile-shortcut">
           <div className="shortcut-top">
             <span className="shortcut-icon" aria-hidden="true">
               <Fingerprint size={22} weight="bold" />

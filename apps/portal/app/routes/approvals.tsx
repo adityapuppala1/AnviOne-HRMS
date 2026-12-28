@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { AirplaneTilt } from "@phosphor-icons/react/dist/csr/AirplaneTilt";
@@ -377,7 +378,16 @@ const approvalColumns: Column<ApprovalItem>[] = [
     sortValue: (item) => person(item),
     render: (item) => (
       <span className="flex min-w-0 flex-col">
-        <strong className="text-sm text-primary">{person(item)}</strong>
+        {item.kind === "leave" || item.kind === "attendance_correction" ? (
+          <Link
+            to={`/people/${item.employeeId}?tab=attendance`}
+            className="text-sm font-semibold text-primary hover:underline"
+          >
+            {person(item)}
+          </Link>
+        ) : (
+          <strong className="text-sm text-primary">{person(item)}</strong>
+        )}
         <span className="text-sm text-tertiary">{item.department}</span>
       </span>
     ),
@@ -505,7 +515,10 @@ function getApprovalDetail(
               variant="secondary"
               isDisabled={busyId === item.id}
               onPress={() => onDecide(item, "reject")}
-              aria-label={text.actions.declineLabel(subject(item), person(item))}
+              aria-label={text.actions.declineLabel(
+                subject(item),
+                person(item),
+              )}
             >
               <X size={17} />
               {text.actions.decline}
@@ -516,7 +529,10 @@ function getApprovalDetail(
                 (item.kind === "readiness_review" && !item.evidenceReady)
               }
               onPress={() => onDecide(item, "approve")}
-              aria-label={text.actions.approveLabel(subject(item), person(item))}
+              aria-label={text.actions.approveLabel(
+                subject(item),
+                person(item),
+              )}
             >
               <Check size={17} weight="bold" />
               {busyId === item.id ? text.actions.saving : text.actions.approve}
@@ -579,7 +595,16 @@ function ApprovalCard({
       <div className="leave-card-person">
         <Avatar initials={item.initials} />
         <div>
-          <strong>{name}</strong>
+          {item.kind === "leave" || item.kind === "attendance_correction" ? (
+            <Link
+              to={`/people/${item.employeeId}?tab=attendance`}
+              className="font-semibold text-primary hover:underline"
+            >
+              {name}
+            </Link>
+          ) : (
+            <strong>{name}</strong>
+          )}
           <span>
             {item.kind === "readiness_review"
               ? text.card.candidate(item.candidateTitle, item.department)

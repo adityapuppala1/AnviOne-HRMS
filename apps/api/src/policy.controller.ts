@@ -1,6 +1,7 @@
 import {
   Controller,
   Inject,
+  Optional,
   Get,
   Post,
   Put,
@@ -17,6 +18,7 @@ import {
   policyWithdrawSchema,
 } from "@anvi/contracts";
 import { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
 import { PolicyStore } from "./policy.store";
 import { parse } from "./http";
 import { type AppRequest } from "./auth";
@@ -25,8 +27,11 @@ import { type AppRequest } from "./auth";
 @Controller()
 export class PolicyController {
   private readonly policies;
-  constructor(@Inject(PlatformStore) store: PlatformStore) {
-    this.policies = new PolicyStore(store);
+  constructor(
+    @Inject(PlatformStore) store: PlatformStore,
+    @Optional() @Inject(MailService) mail?: MailService,
+  ) {
+    this.policies = new PolicyStore(store, mail);
   }
   @Get("api/v1/policies/mine") mine(@Req() req: AppRequest) {
     return this.policies.mine(req.actor);

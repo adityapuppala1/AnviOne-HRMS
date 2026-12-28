@@ -35,6 +35,14 @@ import {
 } from "@anvi/contracts";
 import type { z } from "zod";
 import type { PlatformStore } from "./platform.store";
+import { MailService } from "./mail.service";
+import { buildLearningAssignedEmail } from "./mail.workflow.templates";
+import {
+  dispatchWorkflowMail,
+  isEmailNotificationsEnabled,
+  lookupNotificationEmployees,
+  portalLink,
+} from "./mail.notifier";
 
 const stamp = (column: string) =>
   `to_char(${column} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
@@ -102,7 +110,13 @@ export type RecordKind = "complete" | "waive";
 // shapes replies, takes the same advisory locks first, and writes audit and outbox rows with ids,
 // statuses and counts only: never titles, descriptions, notes or reasons.
 export class LearnStore {
-  constructor(private readonly platform: PlatformStore) {}
+  private readonly mail: MailService;
+  constructor(
+    private readonly platform: PlatformStore,
+    mail?: MailService,
+  ) {
+    this.mail = mail ?? new MailService(platform.config);
+  }
 
   private scope(actor: Principal): Scope | undefined {
     if (scopeFor(actor, "learn.manage")) return "manage";
@@ -326,10 +340,10 @@ export class LearnStore {
     requestId: string,
   ): Promise<LrnAssignResult> {
     this.manage(actor);
-    return this.rules(() =>
+    const outcome = await this.rules(() =>
       scoped(this.platform.pool, actor, async (client) => {
-        const course = await client.query<{ status: string }>(
-          "SELECT status FROM lrn_course WHERE id=$1",
+        const course = await client.query<{ status: string; title: string }>(
+          "SELECT status, title FROM lrn_course WHERE id=$1",
           [courseId],
         );
         if (!course.rows[0]) throw new NotFoundException(courseUnavailable);
@@ -364,12 +378,23 @@ export class LearnStore {
             1,
             { courseId, audience: "employee" },
           );
-          return lrnAssignResultSchema.parse({
-            batchId: null,
-            assigned: 1,
-            skipped: 0,
-            assignmentIds: [id],
-          });
+          const recipients =
+            target.employeeId !== actor.employeeId &&
+            (await isEmailNotificationsEnabled(client, actor))
+              ? await lookupNotificationEmployees(client, actor, [
+                  target.employeeId,
+                ])
+              : [];
+          return {
+            result: lrnAssignResultSchema.parse({
+              batchId: null,
+              assigned: 1,
+              skipped: 0,
+              assignmentIds: [id],
+            }),
+            courseTitle: course.rows[0].title,
+            recipients,
+          };
         }
         // Snapshot: the unit's current employees now; later joiners are not added.
         const audience = (
@@ -388,13 +413,13 @@ export class LearnStore {
             `Assign to at most ${LRN_MAX_AUDIENCE} people at a time.`,
           );
         const batchId = randomUUID();
-        const { rows } = await client.query<{ id: string }>(
+        const { rows } = await client.query<{ id: string; employeeId: string }>(
           `INSERT INTO lrn_assignment(id,tenant_id,entity_id,course_id,employee_id,source,audience,batch_id,due_on,
             mandatory,audience_unit_id)
            SELECT gen_random_uuid(),$1,$2,$3,x.employee_id,'assigned',$4,$5,$6,$7,$8 FROM lrn_audience($4,$8) x
            WHERE NOT EXISTS(SELECT 1 FROM lrn_assignment a WHERE a.course_id=$3 AND a.employee_id=x.employee_id
              AND ${OPEN})
-           ORDER BY x.employee_id RETURNING id`,
+           ORDER BY x.employee_id RETURNING id, employee_id AS "employeeId"`,
           [
             actor.tenantId,
             actor.entityId,
@@ -421,14 +446,47 @@ export class LearnStore {
             skipped: audience - rows.length,
           },
         );
-        return lrnAssignResultSchema.parse({
-          batchId,
-          assigned: rows.length,
-          skipped: audience - rows.length,
-          assignmentIds: rows.map((r) => r.id),
-        });
+        const recipients =
+          rows.length > 0 && (await isEmailNotificationsEnabled(client, actor))
+            ? await lookupNotificationEmployees(
+                client,
+                actor,
+                rows.map((r) => r.employeeId),
+              )
+            : [];
+        return {
+          result: lrnAssignResultSchema.parse({
+            batchId,
+            assigned: rows.length,
+            skipped: audience - rows.length,
+            assignmentIds: rows.map((r) => r.id),
+          }),
+          courseTitle: course.rows[0].title,
+          recipients,
+        };
       }),
     );
+
+    if (outcome.recipients.length > 0) {
+      await dispatchWorkflowMail(this.mail, {
+        recipients: outcome.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "learning_course_assigned",
+        rendered: buildLearningAssignedEmail({
+          employeeName:
+            outcome.recipients.length === 1
+              ? outcome.recipients[0]!.name
+              : "Team Member",
+          courseTitle: outcome.courseTitle,
+          dueOn: input.dueOn ?? null,
+          required: Boolean(input.mandatory),
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/learning"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.result;
   }
   async enrol(
     actor: Principal,

@@ -80,7 +80,7 @@ export class InsightsStore {
       ).rows[0]!;
 
       const attendance = await client.query<{ date: string; present: number }>(
-        `SELECT to_char(d,'YYYY-MM-DD') AS date, count(a.id)::int AS present
+        `SELECT to_char(d,'YYYY-MM-DD') AS date, count(DISTINCT a.employee_id)::int AS present
          FROM generate_series($1::date - 13, $1::date, interval '1 day') d
          LEFT JOIN attendance_record a ON a.work_date=d::date
          GROUP BY d ORDER BY d`,

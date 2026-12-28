@@ -505,6 +505,94 @@ await test("Leave ledger and approval workflow", async (t) => {
       ])
         assert.ok(kinds.has(kind), kind);
     });
+
+    await t.test(
+      "HR and managers inspect authorized employee leave and balances; filters apply in API",
+      async () => {
+        await changeRole("hr_admin");
+        const baseOverview = await overview();
+        const year = baseOverview.year;
+
+        const hrLeaveRes = await request(
+          `/employees/${rohan}/leave?year=${year}`,
+        );
+        assert.equal(hrLeaveRes.status, 200);
+        const hrLeave = (await hrLeaveRes.json()) as LeaveOverview;
+        assert.equal(hrLeave.year, year);
+        const codes = new Set(hrLeave.balances.map((b) => b.code));
+        for (const code of ["CL", "SL", "EL", "LOP"]) {
+          assert.ok(codes.has(code), `Missing leave balance ${code}`);
+        }
+        for (const bal of hrLeave.balances) {
+          if (bal.annualDays !== null) {
+            assert.equal(
+              bal.available,
+              bal.annualDays - bal.used - bal.pending,
+            );
+          } else {
+            assert.equal(bal.available, null);
+          }
+        }
+
+        await changeRole("manager");
+        const mgrDirect = await request(
+          `/employees/${arjun}/leave?year=${year}`,
+        );
+        assert.equal(mgrDirect.status, 200);
+        const mgrPeer = await request(`/employees/${rohan}/leave?year=${year}`);
+        assert.ok([403, 404].includes(mgrPeer.status), String(mgrPeer.status));
+
+        await changeRole("employee");
+        const empOther = await request(
+          `/employees/${arjun}/leave?year=${year}`,
+        );
+        assert.equal(empOther.status, 403);
+
+        await changeRole("hr_admin");
+        const allAppRes = await request("/leave/approvals");
+        assert.equal(allAppRes.status, 200);
+        const allApp = (await allAppRes.json()) as LeaveApprovals;
+        assert.ok((allApp.facets?.departments.length ?? 0) > 0);
+
+        const approvedOnlyRes = await request(
+          "/leave/approvals?state=approved",
+        );
+        assert.equal(approvedOnlyRes.status, 200);
+        const approvedOnly = (await approvedOnlyRes.json()) as LeaveApprovals;
+        assert.equal(approvedOnly.pending.length, 0);
+        assert.ok(approvedOnly.decided.every((r) => r.state === "approved"));
+
+        const noLocRes = await request(
+          "/leave/approvals?location=__NoSuchLocation__",
+        );
+        assert.equal(noLocRes.status, 200);
+        const noLoc = (await noLocRes.json()) as LeaveApprovals;
+        assert.equal(noLoc.pending.length, 0);
+        assert.equal(noLoc.decided.length, 0);
+
+        const loc = allApp.facets?.locations[0];
+        if (loc) {
+          const byLocRes = await request(
+            `/leave/approvals?location=${encodeURIComponent(loc)}`,
+          );
+          assert.equal(byLocRes.status, 200);
+          const byLoc = (await byLocRes.json()) as LeaveApprovals;
+          assert.ok(
+            [...byLoc.pending, ...byLoc.decided].every(
+              (r) => r.location === loc,
+            ),
+          );
+        }
+
+        const futureEmptyRes = await request(
+          "/leave/approvals?from=2099-01-01&to=2099-01-31",
+        );
+        assert.equal(futureEmptyRes.status, 200);
+        const futureEmpty = (await futureEmptyRes.json()) as LeaveApprovals;
+        assert.equal(futureEmpty.pending.length, 0);
+        assert.equal(futureEmpty.decided.length, 0);
+      },
+    );
   } finally {
     // Synthetic cleanup only: leave history is append-only for runtime roles.
     await transaction(admin, async (client) => {

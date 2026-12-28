@@ -44,9 +44,24 @@ import {
   buildCandidateInvitationEmail,
   buildDocumentRejectedEmail,
 } from "./mail.templates";
+import {
+  buildCandidateChangesRequestedEmail,
+  buildDocumentVerifiedEmail,
+  buildOnboardingTaskAssignedEmail,
+} from "./mail.workflow.templates";
+import {
+  dispatchDirectMail,
+  dispatchWorkflowMail,
+  isEmailNotificationsEnabled,
+  lookupNotificationEmployees,
+  portalLink,
+} from "./mail.notifier";
 import { previewKey, seal, unseal } from "./onboarding.crypto";
 import { profileKeys, sealValue } from "./profile.crypto";
-import { generateTemporaryPassword, hashPassword } from "./employee-auth.crypto";
+import {
+  generateTemporaryPassword,
+  hashPassword,
+} from "./employee-auth.crypto";
 import { buildOrderBy } from "./sort";
 import { readTasks, changeTask } from "./checklist";
 import { organizationUnitColumns } from "./organization.store";
@@ -339,7 +354,8 @@ export class OnboardingStore {
         [actor.tenantId, actor.entityId, id],
       );
       const code = codeRes.rows[0]?.code;
-      if (!code) throw new Error("Failed to allocate candidate reference number.");
+      if (!code)
+        throw new Error("Failed to allocate candidate reference number.");
 
       await client.query(
         `INSERT INTO candidate_case(
@@ -386,6 +402,11 @@ export class OnboardingStore {
       to: string;
       candidateName: string;
       invitationUrl: string;
+    } | null = null;
+    let changesRequestedDispatch: {
+      to: string;
+      candidateName: string;
+      reason: string;
     } | null = null;
     const result = await scoped(this.platform.pool, actor, async (client) => {
       const before = await this.record(client, id, true);
@@ -441,6 +462,17 @@ export class OnboardingStore {
           "UPDATE candidate_case SET state=$2,review_note=$3,version=version+1 WHERE id=$1",
           [id, decision, input.reason],
         );
+        if (
+          decision === "changes_requested" &&
+          before.email &&
+          (await isEmailNotificationsEnabled(client, actor))
+        ) {
+          changesRequestedDispatch = {
+            to: before.email,
+            candidateName: before.name,
+            reason: input.reason,
+          };
+        }
       }
       const record = await this.record(client, id);
       await this.event(
@@ -455,7 +487,7 @@ export class OnboardingStore {
       return record;
     });
 
-    // Dispatch candidate invitation email strictly AFTER transaction commits.
+    // Dispatch candidate emails strictly AFTER transaction commits.
     if (inviteDispatch && this.mail.mode === "graph") {
       const dispatch = inviteDispatch as {
         to: string;
@@ -471,6 +503,24 @@ export class OnboardingStore {
         to: dispatch.to,
         ...rendered,
         category: "candidate_invitation",
+        correlationId: requestId,
+      });
+    }
+
+    if (changesRequestedDispatch) {
+      const dispatch = changesRequestedDispatch as {
+        to: string;
+        candidateName: string;
+        reason: string;
+      };
+      await dispatchDirectMail(this.mail, {
+        to: dispatch.to,
+        category: "candidate_changes_requested",
+        rendered: buildCandidateChangesRequestedEmail({
+          candidateName: dispatch.candidateName,
+          reason: dispatch.reason,
+          portalUrl: this.platform.config.CANDIDATE_ORIGIN,
+        }),
         correlationId: requestId,
       });
     }
@@ -618,8 +668,12 @@ export class OnboardingStore {
     requestId: string,
   ) {
     this.allow(actor);
-    return scoped(this.platform.pool, actor, async (client) => {
-      await this.checklistCase(client, id, input.caseVersion);
+    const outcome = await scoped(this.platform.pool, actor, async (client) => {
+      const candidateCase = await this.checklistCase(
+        client,
+        id,
+        input.caseVersion,
+      );
       const task = (await readTasks(client, id)).find(
         (item) => item.id === taskId,
       );
@@ -671,8 +725,55 @@ export class OnboardingStore {
         input.reason,
         { taskId, employeeId: input.employeeId },
       );
-      return { changed: true };
+
+      let taskMail: {
+        recipients: Awaited<ReturnType<typeof lookupNotificationEmployees>>;
+        candidateName: string;
+        taskTitle: string;
+        category: string;
+        dueOn: string | null;
+      } | null = null;
+      if (
+        input.employeeId !== actor.employeeId &&
+        (await isEmailNotificationsEnabled(client, actor))
+      ) {
+        const recipients = await lookupNotificationEmployees(client, actor, [
+          input.employeeId,
+        ]);
+        if (recipients.length > 0) {
+          taskMail = {
+            recipients,
+            candidateName: candidateCase.name,
+            taskTitle: task.label,
+            category: task.owner,
+            dueOn: task.dueOn ?? null,
+          };
+        }
+      }
+
+      return { result: { changed: true }, taskMail };
     });
+
+    if (outcome.taskMail) {
+      const m = outcome.taskMail;
+      const first = m.recipients[0]!;
+      await dispatchWorkflowMail(this.mail, {
+        recipients: m.recipients,
+        excludeEmployeeId: actor.employeeId,
+        category: "onboarding_task_assigned",
+        rendered: buildOnboardingTaskAssignedEmail({
+          assigneeName: first.name,
+          candidateName: m.candidateName,
+          taskTitle: m.taskTitle,
+          category: m.category,
+          dueOn: m.dueOn,
+          portalUrl: portalLink(this.platform.config.APP_ORIGIN, "/onboarding"),
+        }),
+        correlationId: requestId,
+      });
+    }
+
+    return outcome.result;
   }
   async assignedTasks(actor: Principal) {
     this.platform.require(actor, "onboarding.task.update");
@@ -1013,6 +1114,11 @@ export class OnboardingStore {
       documentCategory: string;
       reason: string;
     } | null = null;
+    let verifiedMail: {
+      to: string;
+      recipientName: string;
+      documentLabel: string;
+    } | null = null;
 
     const updatedDoc = await scoped(
       this.platform.pool,
@@ -1040,7 +1146,9 @@ export class OnboardingStore {
           input.decision === "rejected" &&
           (!input.reason || input.reason.trim().length < 10)
         ) {
-          throw new BadRequestException("Explain why the document is rejected.");
+          throw new BadRequestException(
+            "Explain why the document is rejected.",
+          );
         }
 
         const cleanReason =
@@ -1098,9 +1206,23 @@ export class OnboardingStore {
           rejectionMail = {
             to: candidate.email,
             recipientName: candidate.name,
-            documentTitle: String(current.title ?? current.fileName ?? "Document"),
+            documentTitle: String(
+              current.title ?? current.fileName ?? "Document",
+            ),
             documentCategory: String(current.category ?? "document"),
             reason: cleanReason,
+          };
+        } else if (
+          input.decision === "verified" &&
+          candidate.email &&
+          (await isEmailNotificationsEnabled(client, actor))
+        ) {
+          verifiedMail = {
+            to: candidate.email,
+            recipientName: candidate.name,
+            documentLabel: String(
+              current.title ?? current.fileName ?? "Document",
+            ),
           };
         }
 
@@ -1129,6 +1251,25 @@ export class OnboardingStore {
         to: dispatch.to,
         ...rendered,
         category: "document_rejected",
+        correlationId: requestId,
+      });
+    }
+
+    if (verifiedMail) {
+      const dispatch = verifiedMail as {
+        to: string;
+        recipientName: string;
+        documentLabel: string;
+      };
+      await dispatchDirectMail(this.mail, {
+        to: dispatch.to,
+        category: "document_verified",
+        rendered: buildDocumentVerifiedEmail({
+          recipientName: dispatch.recipientName,
+          documentLabel: dispatch.documentLabel,
+          portalUrl: this.platform.config.CANDIDATE_ORIGIN,
+          isCandidate: true,
+        }),
         correlationId: requestId,
       });
     }
@@ -1175,7 +1316,11 @@ export class OnboardingStore {
   async replaceDocument(
     actor: Principal,
     candidateId: string,
-    input: { category: CandidateDocumentCategory; title: string; reason: string },
+    input: {
+      category: CandidateDocumentCategory;
+      title: string;
+      reason: string;
+    },
     file: UploadedFile | undefined,
     requestId: string,
   ): Promise<CandidateDocument> {
@@ -1461,7 +1606,10 @@ export class OnboardingStore {
         throw new ConflictException("Candidate intake form is not approved.");
       }
 
-      const reviewRes = await client.query<{ proposed_by: string; decided_by: string }>(
+      const reviewRes = await client.query<{
+        proposed_by: string;
+        decided_by: string;
+      }>(
         "SELECT proposed_by, decided_by FROM candidate_local_review WHERE candidate_id=$1 AND state='approved' ORDER BY decided_at DESC LIMIT 1",
         [candidateId],
       );
@@ -1567,9 +1715,12 @@ export class OnboardingStore {
       }
 
       // 9. Insert Employee Record
-      const rawDob = (c.draft && typeof c.draft === "object")
-        ? (c.draft as Record<string, string>).dobIfDifferent || (c.draft as Record<string, string>).dobAsPerSsc || null
-        : null;
+      const rawDob =
+        c.draft && typeof c.draft === "object"
+          ? (c.draft as Record<string, string>).dobIfDifferent ||
+            (c.draft as Record<string, string>).dobAsPerSsc ||
+            null
+          : null;
       let dateOfBirth: string | null = null;
       if (rawDob) {
         const parsedDate = new Date(rawDob);
@@ -1610,17 +1761,30 @@ export class OnboardingStore {
       // 10b. Seed Employee Profile with verified contact details from candidate intake
       try {
         const ring = profileKeys(this.platform.config);
-        const draft = (c.draft && typeof c.draft === "object") ? (c.draft as Record<string, string>) : {};
+        const draft =
+          c.draft && typeof c.draft === "object"
+            ? (c.draft as Record<string, string>)
+            : {};
         const personalPhone = c.mobile || draft.mobile || null;
         const personalEmail = draft.emailId || c.email || null;
-        const emergencyName = draft.fatherName || draft.spouseName || draft.motherName || null;
-        const emergencyPhone = draft.homeNumber || draft.workNumber || draft.mobile || null;
+        const emergencyName =
+          draft.fatherName || draft.spouseName || draft.motherName || null;
+        const emergencyPhone =
+          draft.homeNumber || draft.workNumber || draft.mobile || null;
         const emergencyRel = emergencyName
-          ? (draft.fatherName ? "Father" : draft.spouseName ? "Spouse" : draft.motherName ? "Mother" : "Emergency Contact")
+          ? draft.fatherName
+            ? "Father"
+            : draft.spouseName
+              ? "Spouse"
+              : draft.motherName
+                ? "Mother"
+                : "Emergency Contact"
           : null;
         const addr1 = draft.addressPresent || draft.addressPermanent || null;
         const addr2 =
-          draft.addressPresent && draft.addressPermanent && draft.addressPresent !== draft.addressPermanent
+          draft.addressPresent &&
+          draft.addressPermanent &&
+          draft.addressPresent !== draft.addressPermanent
             ? draft.addressPermanent
             : null;
 
@@ -1647,7 +1811,10 @@ export class OnboardingStore {
           JSON.stringify({
             event: "onboarding.profile_seed_warning",
             employeeId,
-            error: profileErr instanceof Error ? profileErr.message : String(profileErr),
+            error:
+              profileErr instanceof Error
+                ? profileErr.message
+                : String(profileErr),
           }),
         );
       }
@@ -1780,7 +1947,14 @@ export class OnboardingStore {
              failed_attempts = 0,
              locked_until = NULL,
              updated_at = now()`,
-        [actor.tenantId, actor.entityId, employeeId, input.officialEmail.toLowerCase(), pwHash, pwSalt],
+        [
+          actor.tenantId,
+          actor.entityId,
+          employeeId,
+          input.officialEmail.toLowerCase(),
+          pwHash,
+          pwSalt,
+        ],
       );
 
       if (
@@ -1802,7 +1976,12 @@ export class OnboardingStore {
           await client.query(
             `INSERT INTO employee_delivery_preview(tenant_id, entity_id, employee_id, kind, ciphertext, expires_at)
              VALUES ($1, $2, $3, 'first_login_credential', $4, now() + interval '72 hours')`,
-            [actor.tenantId, actor.entityId, employeeId, seal(key, previewPayload)],
+            [
+              actor.tenantId,
+              actor.entityId,
+              employeeId,
+              seal(key, previewPayload),
+            ],
           );
         } catch {
           /* optional preview key */

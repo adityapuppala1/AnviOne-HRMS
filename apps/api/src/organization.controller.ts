@@ -15,6 +15,7 @@ import type { RateLimitRequestHandler } from "express-rate-limit";
 import { z } from "zod";
 import {
   employeeClassificationUpdateSchema,
+  employeeManagerUpdateSchema,
   organizationChartQuerySchema,
   organizationCreateSchema,
   organizationMergeSchema,
@@ -151,6 +152,19 @@ export class OrganizationController {
       req.actor,
       parse(z.uuid(), employeeId),
       parse(employeeClassificationUpdateSchema, body),
+      req.requestId,
+    );
+  }
+  @Put("api/v1/people/:employeeId/manager") updateEmployeeManager(
+    @Req() req: AppRequest,
+    @Param("employeeId") employeeId: string,
+    @Body() body: unknown,
+  ) {
+    this.organization.requireWrite(req.actor);
+    return this.organization.setManager(
+      req.actor,
+      parse(z.uuid(), employeeId),
+      parse(employeeManagerUpdateSchema, body),
       req.requestId,
     );
   }
